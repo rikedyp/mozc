@@ -308,6 +308,15 @@ message KeyEvent {
 
   // Timestamp of this key event in millisecond.
   optional int64 timestamp_msec = 10;
+
+  // The physical key that generated this event, as a W3C UI Events
+  // KeyboardEvent.code value (https://www.w3.org/TR/uievents-code/), e.g.
+  // "KeyA", "Backquote", "IntlBackslash", "Numpad4". Independent of the
+  // active keyboard layout and of modifiers. Unset when the client cannot
+  // determine the physical key (synthetic or Unicode-injected input, unknown
+  // native codes, clients that do not support it); the server then falls
+  // back to key_code / key_string / special_key. Never "Unidentified".
+  optional string physical_key = 11;
 }
 
 message SessionCommand {
