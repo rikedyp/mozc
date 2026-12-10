@@ -138,8 +138,8 @@ BEGIN
     IDS_IME_DISPLAYNAME     "Google 日本語入力"
     IDS_TEXTSERVICE_DISPLAYNAME_SYNONYM  "Google 日本語入力"
 #else
-    IDS_IME_DISPLAYNAME     "Mozc"
-    IDS_TEXTSERVICE_DISPLAYNAME_SYNONYM  "Mozc"
+    IDS_IME_DISPLAYNAME     "APL IME (UK)"
+    IDS_TEXTSERVICE_DISPLAYNAME_SYNONYM  "APL IME (UK)"
 #endif
     IDS_WIN8_TRAY_ITEM      "右クリックで IME のオプションを表示します"
     IDS_DIRECT              "直接入力"
@@ -178,8 +178,8 @@ BEGIN
     IDS_IME_DISPLAYNAME     "Google Japanese Input"
     IDS_TEXTSERVICE_DISPLAYNAME_SYNONYM  "Google Japanese Input"
 #else
-    IDS_IME_DISPLAYNAME     "Mozc"
-    IDS_TEXTSERVICE_DISPLAYNAME_SYNONYM  "Mozc"
+    IDS_IME_DISPLAYNAME     "APL IME (UK)"
+    IDS_TEXTSERVICE_DISPLAYNAME_SYNONYM  "APL IME (UK)"
 #endif
     IDS_WIN8_TRAY_ITEM      "Right click to show IME options"
     IDS_DIRECT              "Direct Input"

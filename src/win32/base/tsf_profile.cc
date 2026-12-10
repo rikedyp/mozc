@@ -54,24 +54,25 @@ static const GUID kGoogleJapaneseInputProfile = {
 
 #else  // GOOGLE_JAPANESE_INPUT_BUILD
 
-// {10A67BC8-22FA-4A59-90DC-2546652C56BF}
-static const GUID kMozcTextService = {
-    0x10a67bc8,
-    0x22fa,
-    0x4a59,
-    {0x90, 0xdc, 0x25, 0x46, 0x65, 0x2c, 0x56, 0xbf}};
+// {DBD48670-8B9A-42BF-9726-CB6C1433F8B7}
+static const GUID kAplImeTextService = {
+    0xdbd48670,
+    0x8b9a,
+    0x42bf,
+    {0x97, 0x26, 0xcb, 0x6c, 0x14, 0x33, 0xf8, 0xb7}};
 
-// {186F700C-71CF-43FE-A00E-AACB1D9E6D3D}
-static const GUID kMozcProfile = {
-    0x186f700c,
-    0x71cf,
-    0x43fe,
-    {0xa0, 0x0e, 0xaa, 0xcb, 0x1d, 0x9e, 0x6d, 0x3d}};
+// {BC87A71D-1DD9-4F7B-BC72-1741B7E9041B}
+static const GUID kAplImeProfile = {
+    0xbc87a71d,
+    0x1dd9,
+    0x4f7b,
+    {0xbc, 0x72, 0x17, 0x41, 0xb7, 0xe9, 0x04, 0x1b}};
 
 #endif  // GOOGLE_JAPANESE_INPUT_BUILD
 
 // Represents the language ID of this text service.
-const LANGID kTextServiceLanguage = MAKELANGID(LANG_JAPANESE, SUBLANG_DEFAULT);
+const LANGID kTextServiceLanguage =
+    MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_UK);
 
 }  // namespace
 
@@ -79,7 +80,7 @@ const GUID& TsfProfile::GetTextServiceGuid() {
 #ifdef GOOGLE_JAPANESE_INPUT_BUILD
   return kGoogleJapaneseInputTextService;
 #else   // GOOGLE_JAPANESE_INPUT_BUILD
-  return kMozcTextService;
+  return kAplImeTextService;
 #endif  // GOOGLE_JAPANESE_INPUT_BUILD
 }
 
@@ -87,7 +88,7 @@ const GUID& TsfProfile::GetProfileGuid() {
 #ifdef GOOGLE_JAPANESE_INPUT_BUILD
   return kGoogleJapaneseInputProfile;
 #else   // GOOGLE_JAPANESE_INPUT_BUILD
-  return kMozcProfile;
+  return kAplImeProfile;
 #endif  // GOOGLE_JAPANESE_INPUT_BUILD
 }
 
