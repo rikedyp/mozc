@@ -544,6 +544,156 @@ TEST_F(KeyEventHandlerTest, PhysicalKey) {
   EXPECT_EQ(key.modifier_keys(0), commands::KeyEvent::SHIFT);
 }
 
+namespace {
+// IBus keycodes are evdev codes.
+constexpr uint kEvRightAlt = 100;
+constexpr uint kEvLeftAlt = 56;
+constexpr uint kEvLeftShift = 42;
+constexpr uint kEvE = 18;
+constexpr uint kEvR = 19;
+constexpr uint kEvTab = 15;
+constexpr uint kKeysymSmallElementOf = 0x0100220A;  // U+220A
+
+bool HasModifier(const commands::KeyEvent& key,
+                 commands::KeyEvent::ModifierKey modifier) {
+  for (const int m : key.modifier_keys()) {
+    if (m == modifier) {
+      return true;
+    }
+  }
+  return false;
+}
+}  // namespace
+
+TEST_F(KeyEventHandlerTest, AplShiftWithAltGrLayout) {
+  // A layout where Right Alt is the level-3 shift (gb, or us with
+  // lv3:ralt_switch): the key is ISO_Level3_Shift and sets Mod5.
+  commands::KeyEvent key;
+
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  // The layout turns AltGr+E into a non-ASCII keysym; only the position
+  // matters.
+  ASSERT_TRUE(handler_->GetAplShiftKeyEvent(kKeysymSmallElementOf, kEvE,
+                                            IBUS_MOD5_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyE");
+  EXPECT_FALSE(key.has_key_code());
+  EXPECT_FALSE(key.has_special_key());
+  EXPECT_EQ(key.modifier_keys_size(), 2);
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::ALT));
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::RIGHT_ALT));
+
+  // The key release is not an APL event.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      kKeysymSmallElementOf, kEvE, IBUS_MOD5_MASK | IBUS_RELEASE_MASK, &key));
+
+  // Still held: a second key works without pressing Right Alt again.
+  ASSERT_TRUE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD5_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyR");
+
+  // After the release, keys are ordinary again.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_ISO_Level3_Shift, kEvRightAlt, IBUS_MOD5_MASK | IBUS_RELEASE_MASK,
+      &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, 0, &key));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftWithPlainAltLayout) {
+  // A layout where Right Alt is an ordinary Alt (stock us): the key is Alt_R
+  // and sets Mod1.
+  commands::KeyEvent key;
+
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_Alt_R, kEvRightAlt, 0, &key));
+  ASSERT_TRUE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD1_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyR");
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::RIGHT_ALT));
+  EXPECT_FALSE(HasModifier(key, commands::KeyEvent::SHIFT));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftWithShift) {
+  // Shift is reported explicitly so that the second level is reachable, even
+  // though the keyval is printable.
+  commands::KeyEvent key;
+
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  // Pressing Shift while the APL shift is held is not an APL event.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Shift_L, kEvLeftShift,
+                                             IBUS_MOD5_MASK, &key));
+  ASSERT_TRUE(handler_->GetAplShiftKeyEvent(
+      IBUS_R, kEvR, IBUS_MOD5_MASK | IBUS_SHIFT_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyR");
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::SHIFT));
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::RIGHT_ALT));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftOnlyForRightAlt) {
+  commands::KeyEvent key;
+
+  // Nothing held.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, 0, &key));
+  // Left Alt is not the APL shift.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Alt_L, kEvLeftAlt, 0, &key));
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD1_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_Tab, kEvTab, IBUS_MOD1_MASK, &key));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftLeavesShortcutsAlone) {
+  commands::KeyEvent key;
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  // Ctrl and Super chords are never APL events.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_r, kEvR, IBUS_MOD5_MASK | IBUS_CONTROL_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_r, kEvR, IBUS_MOD5_MASK | IBUS_MOD4_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_space, 57, IBUS_MOD5_MASK | IBUS_SUPER_MASK, &key));
+  // Keys without a known physical position.
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, 0, IBUS_MOD5_MASK, &key));
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, 0x3FF, IBUS_MOD5_MASK, &key));
+  // Right Alt + Tab is offered to the server, which has no glyph for it and
+  // so leaves it to the application.
+  ASSERT_TRUE(handler_->GetAplShiftKeyEvent(IBUS_Tab, kEvTab, IBUS_MOD5_MASK,
+                                            &key));
+  EXPECT_EQ(key.physical_key(), "Tab");
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftDoesNotStick) {
+  commands::KeyEvent key;
+
+  // The release was missed (e.g. the focus moved while Right Alt was held):
+  // the next key has neither Mod1 nor Mod5, so the APL shift is dropped.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, 0, &key));
+  // ... and stays dropped even if a later key has Mod1 from the left Alt.
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD1_MASK, &key));
+
+  // ClearAplShift drops it explicitly.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  handler_->ClearAplShift();
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD5_MASK, &key));
+
+  // Clear(), which the modifier bookkeeping calls during ordinary typing,
+  // must not drop it.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  handler_->Clear();
+  EXPECT_TRUE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD5_MASK, &key));
+}
+
 #undef EXPECT_MODIFIERS_PRESSED
 #undef EXPECT_NO_MODIFIERS_PRESSED
 

@@ -30,9 +30,13 @@
 #include "unix/ibus/key_event_handler.h"
 
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
+#include "absl/strings/string_view.h"
+#include "base/dom_code.h"
 
 namespace mozc {
 namespace ibus {
@@ -49,6 +53,25 @@ bool IsModifierToBeSentOnKeyUp(const commands::KeyEvent& key_event) {
   }
 
   return true;
+}
+
+// Modifiers that make a key event a desktop shortcut. Such events are never
+// sent to the server. Super (Mod4) + Space is IBus's default for switching
+// input methods.
+constexpr uint kExtraModMask =
+    IBUS_MOD4_MASK | IBUS_SUPER_MASK | IBUS_HYPER_MASK | IBUS_META_MASK;
+
+// evdev KEY_RIGHTALT (<linux/input-event-codes.h>). IBus keycodes are evdev
+// codes.
+constexpr uint kEvdevKeyRightAlt = 100;
+
+// Returns true if |keyval| is a modifier or lock key: Shift_L ... Hyper_R
+// (0xffe1 - 0xffee) or ISO_Lock ... ISO_Last_Group_Lock (0xfe01 - 0xfe0f),
+// ISO_Level5_Shift ... ISO_Level5_Lock (0xfe11 - 0xfe13).
+bool IsModifierKeyval(uint keyval) {
+  return (keyval >= IBUS_Shift_L && keyval <= IBUS_Hyper_R) ||
+         (keyval >= IBUS_ISO_Lock && keyval <= IBUS_ISO_Last_Group_Lock) ||
+         (keyval >= IBUS_ISO_Level5_Shift && keyval <= IBUS_ISO_Level5_Lock);
 }
 }  // namespace
 
@@ -71,8 +94,6 @@ bool KeyEventHandler::GetKeyEvent(uint keyval, uint keycode, uint modifiers,
   // IBus's default for switching input methods.
   // https://github.com/google/mozc/issues/853
   // https://github.com/google/mozc/issues/1590
-  constexpr uint kExtraModMask =
-      IBUS_MOD4_MASK | IBUS_SUPER_MASK | IBUS_HYPER_MASK | IBUS_META_MASK;
   if (modifiers & kExtraModMask) {
     return false;
   }
@@ -86,6 +107,53 @@ bool KeyEventHandler::GetKeyEvent(uint keyval, uint keycode, uint modifiers,
   const bool is_key_up = ((modifiers & IBUS_RELEASE_MASK) != 0);
   return ProcessModifiers(is_key_up, keyval, key);
 }
+
+bool KeyEventHandler::GetAplShiftKeyEvent(uint keyval, uint keycode,
+                                          uint modifiers,
+                                          commands::KeyEvent* key) {
+  DCHECK(key);
+  const bool is_key_up = ((modifiers & IBUS_RELEASE_MASK) != 0);
+
+  if (keycode == kEvdevKeyRightAlt) {
+    is_apl_shift_pressed_ = !is_key_up;
+    return false;
+  }
+  if (!is_apl_shift_pressed_) {
+    return false;
+  }
+  // While Right Alt is held, every key event carries Mod1 (when the layout
+  // makes it Alt) or Mod5 (AltGr). If neither is set we missed the release,
+  // or the layout uses Right Alt for something else, e.g. Compose.
+  if ((modifiers & (IBUS_MOD1_MASK | IBUS_MOD5_MASK)) == 0) {
+    is_apl_shift_pressed_ = false;
+    return false;
+  }
+  if (is_key_up || IsModifierKeyval(keyval)) {
+    return false;
+  }
+  if (modifiers & (kExtraModMask | IBUS_CONTROL_MASK)) {
+    return false;
+  }
+  if (keycode > 0xFFFF) {
+    return false;
+  }
+  const std::optional<absl::string_view> code =
+      dom_code::FromEvdev(static_cast<uint16_t>(keycode));
+  if (!code.has_value()) {
+    return false;
+  }
+
+  key->Clear();
+  key->set_physical_key(*code);
+  key->add_modifier_keys(commands::KeyEvent::ALT);
+  key->add_modifier_keys(commands::KeyEvent::RIGHT_ALT);
+  if (modifiers & IBUS_SHIFT_MASK) {
+    key->add_modifier_keys(commands::KeyEvent::SHIFT);
+  }
+  return true;
+}
+
+void KeyEventHandler::ClearAplShift() { is_apl_shift_pressed_ = false; }
 
 void KeyEventHandler::Clear() {
   is_non_modifier_key_pressed_ = false;

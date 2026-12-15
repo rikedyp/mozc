@@ -282,6 +282,7 @@ void MozcEngine::Disable(IbusEngineWrapper* engine) {
   RevertSession(engine);
   GetCandidateWindowHandler(engine)->Hide(engine);
   key_event_handler_->Clear();
+  key_event_handler_->ClearAplShift();
 }
 
 namespace {
@@ -341,11 +342,13 @@ void MozcEngine::Enable(IbusEngineWrapper* engine) {
 }
 
 void MozcEngine::FocusIn(IbusEngineWrapper* engine) {
+  key_event_handler_->ClearAplShift();
   property_handler_->Register(engine);
   UpdatePreeditMethod();
 }
 
 void MozcEngine::FocusOut(IbusEngineWrapper* engine) {
+  key_event_handler_->ClearAplShift();
   GetCandidateWindowHandler(engine)->Hide(engine);
   property_handler_->ResetContentType(engine);
 
@@ -376,6 +379,25 @@ bool MozcEngine::ProcessKeyEvent(IbusEngineWrapper* engine, uint keyval,
                << ", modifiers: " << modifiers;
   if (property_handler_->IsDisabled()) {
     return false;
+  }
+
+  // APL shifting input: a key pressed while the APL shift (Right Alt) is held.
+  // Only the server knows whether APL input is configured and which physical
+  // keys have a glyph, so the chord is always offered to it. If the server
+  // does not consume it (no glyph, APL input off, or the IME off), the event
+  // continues down the usual path below.
+  if (commands::KeyEvent apl_key; key_event_handler_->GetAplShiftKeyEvent(
+          keyval, keycode, modifiers, &apl_key)) {
+    apl_key.set_activated(property_handler_->IsActivated());
+    apl_key.set_mode(property_handler_->GetOriginalCompositionMode());
+    MOZC_VLOG(2) << apl_key;
+    commands::Output apl_output;
+    if (client_->SendKeyWithContext(apl_key, commands::Context(),
+                                    &apl_output) &&
+        apl_output.consumed()) {
+      UpdateAll(engine, apl_output);
+      return true;
+    }
   }
 
   // layout_is_jp is only used determine Kana input with US layout.
