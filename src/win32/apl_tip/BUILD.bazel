@@ -1,0 +1,77 @@
+# Spike C for Windows: an APL-only TSF text service without a Mozc session.
+#
+# Throwaway spike. apl_tip64.dll resolves APL shift chords itself with //apl
+# and commits the glyph through TSF. It links no client, IPC, session,
+# renderer, converter or engine, and nothing from //win32/tip.
+
+load(
+    "//:build_defs.bzl",
+    "MOZC_TAGS",
+    "mozc_win32_cc_prod_binary",
+)
+
+package(default_visibility = ["//visibility:private"])
+
+mozc_win32_cc_prod_binary(
+    name = "apl_tip64",
+    srcs = ["apl_tip.cc"],
+    executable_name_map = {
+        "Mozc": "apl_tip64.dll",
+        "GoogleJapaneseInput": "apl_tip64.dll",
+    },
+    linkshared = True,
+    platform = "//:windows-x86_64",
+    static_crt = True,
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    win_def_file = "apl_tip.def",
+    deps = [
+        "//apl:layout",
+        "//apl:shift_resolver",
+        "//base:dom_code",
+        "//protocol:commands_cc_proto",
+        "//protocol:config_cc_proto",
+        "//win32/base:tsf_profile",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+# Size experiment: the same text service without protobuf (KeyEvent and
+# AplConfig), calling apl::Layout directly.
+mozc_win32_cc_prod_binary(
+    name = "apl_tip64_noproto",
+    srcs = ["apl_tip.cc"],
+    defines = ["APL_TIP_NO_PROTO"],
+    executable_name_map = {
+        "Mozc": "apl_tip64_noproto.dll",
+        "GoogleJapaneseInput": "apl_tip64_noproto.dll",
+    },
+    linkshared = True,
+    platform = "//:windows-x86_64",
+    static_crt = True,
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    win_def_file = "apl_tip.def",
+    deps = [
+        "//apl:layout",
+        "//base:dom_code",
+        "//win32/base:tsf_profile",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_win32_cc_prod_binary(
+    name = "apl_tip_register",
+    srcs = ["apl_tip_register_main.cc"],
+    executable_name_map = {
+        "Mozc": "apl_tip_register.exe",
+        "GoogleJapaneseInput": "apl_tip_register.exe",
+    },
+    platform = "//:windows-x86_64",
+    static_crt = True,
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        "//win32/base:tsf_profile",
+    ],
+)
