@@ -82,6 +82,7 @@ mozc_cc_library(
     srcs = ["server_launcher.cc"],
     hdrs = ["server_launcher.h"],
     visibility = [
+        "//unix/ibus:__pkg__",
         "//win32/base:__pkg__",
     ],
     deps = [
@@ -138,6 +139,7 @@ mozc_cc_library(
         oss = ["MOZC_USE_SVS_JAPANESE"],
     ),
     visibility = [
+        "//unix/ibus:__pkg__",
         "//win32/base:__pkg__",
     ],
     deps = [

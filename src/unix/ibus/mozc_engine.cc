@@ -61,6 +61,7 @@
 #include "unix/ibus/ibus_candidate_window_handler.h"
 #include "unix/ibus/ibus_config.h"
 #include "unix/ibus/ibus_wrapper.h"
+#include "unix/ibus/in_process_client.h"
 #include "unix/ibus/key_event_handler.h"
 #include "unix/ibus/message_translator.h"
 #include "unix/ibus/path_util.h"
@@ -162,8 +163,8 @@ bool GetSurroundingText(IbusEngineWrapper* engine, SurroundingTextInfo* info) {
 }
 
 std::unique_ptr<client::ClientInterface> CreateAndConfigureClient() {
-  std::unique_ptr<client::ClientInterface> client(
-      client::ClientFactory::NewClient());
+  // SPIKE B: the session handler lives in this process.
+  std::unique_ptr<client::ClientInterface> client = CreateInProcessClient();
   // Currently client capability is fixed.
   commands::Capability capability;
   capability.set_text_deletion(commands::Capability::DELETE_PRECEDING_TEXT);
@@ -344,6 +345,11 @@ void MozcEngine::Enable(IbusEngineWrapper* engine) {
 void MozcEngine::FocusIn(IbusEngineWrapper* engine) {
   key_event_handler_->ClearAplShift();
   property_handler_->Register(engine);
+  // SPIKE B: nobody restarts a server for us, so pick up a config file that
+  // was changed on disk (RELOAD re-reads it and updates the sessions).
+  if (ConfigFileChanged()) {
+    client_->Reload();
+  }
   UpdatePreeditMethod();
 }
 

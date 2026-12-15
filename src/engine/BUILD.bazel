@@ -280,6 +280,7 @@ mozc_cc_library(
         "//converter:__pkg__",
         "//server:__pkg__",
         "//session:__pkg__",
+        "//unix/ibus:__pkg__",
     ],
     deps = mozc_select(
         android = [":android_engine_factory"],
