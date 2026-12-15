@@ -1,0 +1,62 @@
+# Dyalog APL en-US (US PC keyboard) shifting layout.
+#
+# Source: the "Dyalog APL/en-US keyboard" diagram at
+# https://dfns.dyalog.com/n_keyboards.htm (read 2026-12-15). Every glyph is on
+# the same physical key as in en_GB.tsv, with one difference: the left tack
+# and right tack are on the "\|" key at the end of the top letter row (code
+# "Backslash"). US keyboards have no key left of Z (code "IntlBackslash"), so
+# that key has no row here.
+#
+# See en_GB.tsv for the file format.
+
+# Number row
+Backquote	⋄	⌺
+Digit1	¨	⌶
+Digit2	¯	⍫
+Digit3	<	⍒
+Digit4	≤	⍋
+Digit5	=	⌽
+Digit6	≥	⍉
+Digit7	>	⊖
+Digit8	≠	⍟
+Digit9	∨	⍱
+Digit0	∧	⍲
+Minus	×	!
+Equal	÷	⌹
+# Top letter row
+KeyQ	?
+KeyW	⍵
+KeyE	∊	⍷
+KeyR	⍴
+KeyT	~	⍨
+KeyY	↑
+KeyU	↓
+KeyI	⍳	⍸
+KeyO	○	⍥
+KeyP	*	⍣
+BracketLeft	←	⍞
+BracketRight	→	⍬
+Backslash	⊢	⊣
+# Home row
+KeyA	⍺
+KeyS	⌈
+KeyD	⌊
+KeyF	_	⍛
+KeyG	∇
+KeyH	∆
+KeyJ	∘	⍤
+KeyK	'	⌸
+KeyL	⎕	⌷
+Semicolon	⍎	≡
+Quote	⍕	≢
+# Bottom row
+KeyZ	⊂	⊆
+KeyX	⊃
+KeyC	∩
+KeyV	∪
+KeyB	⊥
+KeyN	⊤
+KeyM	|
+Comma	⍝	⍪
+Period	⍀	⍙
+Slash	⌿	⍠
