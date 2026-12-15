@@ -62,7 +62,10 @@ mozc_cc_library(
         ":en_gb_layout_tsv_inc",
         ":en_us_layout_tsv_inc",
     ],
-    visibility = ["//session:__pkg__"],
+    visibility = [
+        "//session:__pkg__",
+        "//unix/ibus:__pkg__",
+    ],
     deps = [
         "//base:dom_code",
         "//base/strings:unicode",
@@ -91,7 +94,10 @@ mozc_cc_library(
     name = "shift_resolver",
     srcs = ["shift_resolver.cc"],
     hdrs = ["shift_resolver.h"],
-    visibility = ["//session:__pkg__"],
+    visibility = [
+        "//session:__pkg__",
+        "//unix/ibus:__pkg__",
+    ],
     deps = [
         ":layout",
         "//composer:key_event_util",

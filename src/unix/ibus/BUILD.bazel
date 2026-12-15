@@ -242,6 +242,41 @@ mozc_cc_library(
     ],
 )
 
+# SPIKE C: everything the APL-only engine binary links from this package.
+mozc_cc_library(
+    name = "apl_engine_lib",
+    srcs = [
+        "apl_engine.cc",
+        "engine_registrar.cc",
+        "key_event_handler.cc",
+        "key_translator.cc",
+    ],
+    hdrs = [
+        "apl_engine.h",
+        "engine_interface.h",
+        "engine_registrar.h",
+        "key_event_handler.h",
+        "key_translator.h",
+    ],
+    deps = [
+        ":ibus_header",
+        ":ibus_wrapper",
+        "//apl:default_config",
+        "//apl:layout",
+        "//apl:shift_resolver",
+        "//base:config_file_stream",
+        "//base:dom_code",
+        "//base:vlog",
+        "//base/container:flat_map",
+        "//config:config_handler",
+        "//protocol:commands_cc_proto",
+        "//protocol:config_cc_proto",
+        "@com_google_absl//absl/log",
+        "@com_google_absl//absl/log:check",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
 proto_library(
     name = "ibus_config_proto",
     srcs = [
@@ -312,10 +347,11 @@ mozc_cc_binary(
     ],
     visibility = ["//unix:__subpackages__"],
     deps = [
+        ":apl_engine_lib",
         ":ibus_config",
         ":ibus_header",
-        ":ibus_mozc_lib",
         ":ibus_utils",
+        ":ibus_wrapper",
         "//base:init_mozc",
         "//base:version",
         "@com_google_absl//absl/flags:flag",

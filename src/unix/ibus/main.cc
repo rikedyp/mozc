@@ -40,7 +40,7 @@
 #include "base/version.h"
 #include "unix/ibus/engine_registrar.h"
 #include "unix/ibus/ibus_config.h"
-#include "unix/ibus/mozc_engine.h"
+#include "unix/ibus/apl_engine.h"
 #include "unix/ibus/path_util.h"
 
 ABSL_FLAG(bool, ibus, false, "The engine is started by ibus-daemon");
@@ -49,16 +49,6 @@ ABSL_FLAG(bool, xml, false, "Output xml data for the engine.");
 namespace mozc {
 namespace ibus {
 namespace {
-
-void IgnoreSigChild() {
-  // Don't wait() child process termination.
-  struct sigaction sa;
-  sa.sa_handler = SIG_IGN;
-  ::sigemptyset(&sa.sa_mask);
-  sa.sa_flags = 0;
-  CHECK_EQ(::sigaction(SIGCHLD, &sa, nullptr), 0);
-  // TODO(taku): move this function inside client::Session::LaunchTool
-}
 
 // Callback function to the "disconnected" signal to the bus object.
 void OnDisconnected(IBusBus* bus, void* null_data) { IbusWrapper::Quit(); }
@@ -82,7 +72,7 @@ IbusComponentWrapper GetIbusComponent() {
 }
 
 // Initializes ibus components and adds Mozc engine.
-void InitIbusComponent(IbusBusWrapper* bus, MozcEngine* engine,
+void InitIbusComponent(IbusBusWrapper* bus, EngineInterface* engine,
                        bool executed_by_ibus_daemon) {
   // Set callback on disconnected from Ibus.
   constexpr void* null_data = nullptr;
@@ -110,9 +100,9 @@ void OutputXml() {
 void RunIbus() {
   IbusWrapper::Init();
   IbusBusWrapper bus;
-  MozcEngine engine;
+  // SPIKE C: no Mozc session, no client, no server; no child processes.
+  AplEngine engine;
   InitIbusComponent(&bus, &engine, absl::GetFlag(FLAGS_ibus));
-  IgnoreSigChild();
   IbusWrapper::Main();
 }
 
