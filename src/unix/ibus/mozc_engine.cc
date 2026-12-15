@@ -381,11 +381,11 @@ bool MozcEngine::ProcessKeyEvent(IbusEngineWrapper* engine, uint keyval,
     return false;
   }
 
-  // APL shifting input: a key pressed while the APL shift (Right Alt) is held.
-  // Only the server knows whether APL input is configured and which physical
-  // keys have a glyph, so the chord is always offered to it. If the server
-  // does not consume it (no glyph, APL input off, or the IME off), the event
-  // continues down the usual path below.
+  // APL shifting input: a key pressed while an enabled APL shift key is held.
+  // Only the server knows which physical keys have a glyph, so the chord is
+  // offered to it first. If the server does not consume it (no glyph, or the
+  // IME is off), the event continues down the usual path below, exactly as it
+  // did before.
   if (commands::KeyEvent apl_key; key_event_handler_->GetAplShiftKeyEvent(
           keyval, keycode, modifiers, &apl_key)) {
     apl_key.set_activated(property_handler_->IsActivated());
@@ -542,6 +542,17 @@ void MozcEngine::UpdatePreeditMethod() {
   }
   preedit_method_ = config.has_preedit_method() ? config.preedit_method()
                                                 : config::Config::ROMAN;
+
+  // Which keys act as the APL shift. With no layout, APL input is off.
+  KeyEventHandler::AplShiftKeys apl_shift_keys;
+  if (const config::Config::AplConfig& apl_config = config.apl_config();
+      !apl_config.layout().empty()) {
+    apl_shift_keys.altgr = apl_config.shift_altgr();
+    apl_shift_keys.left_ctrl = apl_config.shift_left_ctrl();
+    apl_shift_keys.right_ctrl = apl_config.shift_right_ctrl();
+    apl_shift_keys.meta = apl_config.shift_meta();
+  }
+  key_event_handler_->SetAplShiftKeys(apl_shift_keys);
 }
 
 void MozcEngine::SyncData(bool force) {
