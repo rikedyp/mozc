@@ -101,11 +101,11 @@ class ShiftResolverTest : public ::testing::Test {
   const Layout* layout_ = nullptr;
 };
 
-TEST_F(ShiftResolverTest, DefaultConfigIsAltGrOnly) {
+TEST_F(ShiftResolverTest, DefaultConfigIsAltGrAndRightCtrl) {
   const AplConfig config;
   EXPECT_TRUE(config.shift_altgr());
   EXPECT_FALSE(config.shift_left_ctrl());
-  EXPECT_FALSE(config.shift_right_ctrl());
+  EXPECT_TRUE(config.shift_right_ctrl());
 
   EXPECT_THAT(Resolve(MakeKey("KeyR", kAltGr), config), Optional(Eq("⍴")));
   EXPECT_THAT(Resolve(MakeKey("KeyE", kAltGrShift), config),
@@ -115,9 +115,10 @@ TEST_F(ShiftResolverTest, DefaultConfigIsAltGrOnly) {
               Optional(Eq("⍋")));
   EXPECT_THAT(Resolve(MakeKey("Backquote", kAltGr), config),
               Optional(Eq("⋄")));
-  // Ctrl alone and real Ctrl+Alt are application shortcuts.
+  EXPECT_THAT(Resolve(MakeKey("KeyR", kRightCtrl), config), Optional(Eq("⍴")));
+  EXPECT_THAT(Resolve(MakeKey("KeyC", kRightCtrl), config), Optional(Eq("∩")));
+  // Left Ctrl and real Ctrl+Alt are application shortcuts.
   EXPECT_EQ(Resolve(MakeKey("KeyC", kLeftCtrl), config), std::nullopt);
-  EXPECT_EQ(Resolve(MakeKey("KeyC", kRightCtrl), config), std::nullopt);
   EXPECT_EQ(Resolve(MakeKey("KeyR", kCtrlLeftAlt), config), std::nullopt);
   EXPECT_EQ(Resolve(MakeKey("KeyR", kLeftAlt), config), std::nullopt);
 }

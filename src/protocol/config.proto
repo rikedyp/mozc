@@ -390,9 +390,11 @@ message Config {
     // Which keys act as the APL shift key. Any combination may be enabled.
     // AltGr is the right Alt key. On layouts with AltGr, Windows also reports
     // a (fake) left Ctrl with it, which is not treated as Left Ctrl here.
+    // Right Ctrl is on by default because a Windows text service runs on the
+    // US layout, where the right Alt is a plain Alt that does not reach it.
     optional bool shift_altgr = 2 [default = true];
     optional bool shift_left_ctrl = 3 [default = false];
-    optional bool shift_right_ctrl = 4 [default = false];
+    optional bool shift_right_ctrl = 4 [default = true];
   }
   optional AplConfig apl_config = 2000;
 }

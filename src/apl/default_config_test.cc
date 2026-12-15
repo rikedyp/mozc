@@ -41,10 +41,10 @@ TEST(DefaultConfigTest, FillsMissingAplConfig) {
   EXPECT_TRUE(ApplyDefaultAplConfig(&config));
   ASSERT_TRUE(config.has_apl_config());
   EXPECT_EQ(config.apl_config().layout(), "en-GB");
-  // The shift keys keep their proto defaults: AltGr only.
+  // The shift keys keep their proto defaults: AltGr and Right Ctrl.
   EXPECT_TRUE(config.apl_config().shift_altgr());
   EXPECT_FALSE(config.apl_config().shift_left_ctrl());
-  EXPECT_FALSE(config.apl_config().shift_right_ctrl());
+  EXPECT_TRUE(config.apl_config().shift_right_ctrl());
 
   // A second call changes nothing.
   EXPECT_FALSE(ApplyDefaultAplConfig(&config));

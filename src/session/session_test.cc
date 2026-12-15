@@ -10684,10 +10684,15 @@ TEST_F(SessionTest, AplShortcutsAndUnmappedChordsPassThrough) {
   session.SetConfig(MakeAplConfig());
   commands::Command command;
 
-  // Ctrl+C is not an APL shift chord when only AltGr is enabled.
+  // Left Ctrl is not an APL shift key by default, so Ctrl+C stays a shortcut.
   TestThenSendAplKey("LeftCtrl c", "KeyC", &session, &command);
   EXPECT_FALSE(command.output().consumed());
   EXPECT_FALSE(command.output().has_result());
+
+  // Right Ctrl is, by default.
+  TestThenSendAplKey("RightCtrl r", "KeyR", &session, &command);
+  EXPECT_TRUE(command.output().consumed());
+  EXPECT_RESULT("⍴", command);
 
   // Real Ctrl+Alt is not AltGr.
   TestThenSendAplKey("LeftCtrl LeftAlt r", "KeyR", &session, &command);
@@ -10708,6 +10713,7 @@ TEST_F(SessionTest, AplCtrlShiftKeys) {
   config::Config config = MakeAplConfig();
   config.mutable_apl_config()->set_shift_altgr(false);
   config.mutable_apl_config()->set_shift_left_ctrl(true);
+  config.mutable_apl_config()->set_shift_right_ctrl(false);
   session.SetConfig(config);
   commands::Command command;
 
