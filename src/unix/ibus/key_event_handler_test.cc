@@ -500,6 +500,50 @@ TEST_F(KeyEventHandlerTest, ProcessModifiersRandomTest) {
 }
 
 #undef EXPECT_MODIFIERS_TO_BE_SENT
+TEST_F(KeyEventHandlerTest, PhysicalKey) {
+  // IBus keycodes are evdev codes.
+  constexpr uint kKeyA = 30;
+  constexpr uint kKeyLeftShift = 42;
+  constexpr uint kKeyLeftCtrl = 29;
+  commands::KeyEvent key;
+
+  // A printable key carries its physical key, with and without modifiers.
+  EXPECT_TRUE(handler_->GetKeyEvent(IBUS_a, kKeyA, 0, config::Config::ROMAN,
+                                    true, &key));
+  EXPECT_EQ(key.physical_key(), "KeyA");
+
+  // AltGr (Mod5) + a key whose level-3 keysym is ASCII: the physical key is
+  // still the base key.
+  EXPECT_TRUE(handler_->GetKeyEvent(IBUS_at, kKeyA, IBUS_MOD5_MASK,
+                                    config::Config::ROMAN, true, &key));
+  EXPECT_EQ(key.physical_key(), "KeyA");
+  EXPECT_EQ(key.key_code(), '@');
+
+  // Ctrl down => a down: the chord carries the letter key, not the modifier.
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_Control_L, kKeyLeftCtrl, 0,
+                                     config::Config::ROMAN, true, &key));
+  EXPECT_TRUE(handler_->GetKeyEvent(IBUS_a, kKeyA, IBUS_CONTROL_MASK,
+                                    config::Config::ROMAN, true, &key));
+  EXPECT_EQ(key.physical_key(), "KeyA");
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_a, kKeyA,
+                                     IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+                                     config::Config::ROMAN, true, &key));
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_Control_L, kKeyLeftCtrl,
+                                     IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+                                     config::Config::ROMAN, true, &key));
+
+  // A modifier pressed and released alone is sent on key up, and carries the
+  // physical key of the modifier that was released.
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_Shift_L, kKeyLeftShift, 0,
+                                     config::Config::ROMAN, true, &key));
+  EXPECT_TRUE(handler_->GetKeyEvent(IBUS_Shift_L, kKeyLeftShift,
+                                    IBUS_SHIFT_MASK | IBUS_RELEASE_MASK,
+                                    config::Config::ROMAN, true, &key));
+  EXPECT_EQ(key.physical_key(), "ShiftLeft");
+  ASSERT_EQ(key.modifier_keys_size(), 1);
+  EXPECT_EQ(key.modifier_keys(0), commands::KeyEvent::SHIFT);
+}
+
 #undef EXPECT_MODIFIERS_PRESSED
 #undef EXPECT_NO_MODIFIERS_PRESSED
 
