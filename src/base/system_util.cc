@@ -99,6 +99,22 @@ constexpr absl::string_view kMozcDocumentDir = MOZC_DOCUMENT_DIR;
 constexpr absl::string_view kMozcDocumentDir = "/usr/lib/mozc/documents";
 #endif  // MOZC_DOCUMENT_DIR
 
+#if defined(__linux__)
+// APL IME: name of the Linux user profile directory, set from
+// LINUX_MOZC_PROFILE_DIR_NAME in config.bzl. It must differ from upstream's
+// "mozc" so that this product never reads or writes an installed Mozc's
+// profile (config, history, IPC key file, lock files).
+#if defined(MOZC_PROFILE_DIR_NAME)
+#define MOZC_PROFILE_DIR_NAME_ MOZC_PROFILE_DIR_NAME
+#else  // MOZC_PROFILE_DIR_NAME
+#define MOZC_PROFILE_DIR_NAME_ "mozc"
+#endif  // MOZC_PROFILE_DIR_NAME
+constexpr char kLegacyProfileDirName[] = "." MOZC_PROFILE_DIR_NAME_;
+constexpr char kProfileDirName[] = MOZC_PROFILE_DIR_NAME_;
+constexpr char kDefaultProfileDir[] = ".config/" MOZC_PROFILE_DIR_NAME_;
+#undef MOZC_PROFILE_DIR_NAME_
+#endif  // __linux__
+
 class ProgramInvocationNameHolder final {
  public:
   static ProgramInvocationNameHolder *GetInstance() {
@@ -242,19 +258,19 @@ std::string UserProfileDirectoryImpl::GetUserProfileDirectory() const {
           << "Can't get passwd entry for uid " << uid << ".";
       CHECK_LT(0, strlen(pw.pw_dir))
           << "Home directory for uid " << uid << " is not set.";
-      return FileUtil::JoinPath(pw.pw_dir, ".mozc");
+      return FileUtil::JoinPath(pw.pw_dir, kLegacyProfileDirName);
     }
 
-    std::string old_dir = FileUtil::JoinPath(home, ".mozc");
+    std::string old_dir = FileUtil::JoinPath(home, kLegacyProfileDirName);
     if (FileUtil::DirectoryExists(old_dir).ok()) {
       return old_dir;
     }
 
     const std::string xdg_config_home = Environ::GetEnv("XDG_CONFIG_HOME");
     if (!xdg_config_home.empty()) {
-      return FileUtil::JoinPath(xdg_config_home, "mozc");
+      return FileUtil::JoinPath(xdg_config_home, kProfileDirName);
     }
-    return FileUtil::JoinPath(home, ".config/mozc");
+    return FileUtil::JoinPath(home, kDefaultProfileDir);
 
 #else  // Supported platforms
     LOG(ERROR) << "Undefined target platform.";
