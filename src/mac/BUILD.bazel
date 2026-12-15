@@ -27,9 +27,12 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+load("@build_bazel_rules_apple//apple:macos.bzl", "macos_application")
 load(
     "//:build_defs.bzl",
     "MOZC_TAGS",
+    "mozc_cc_library",
+    "mozc_cc_test",
     "mozc_macos_application",
     "mozc_objc_library",
     "mozc_objc_test",
@@ -48,6 +51,7 @@ load(
     "MACOS_CODESIGN_IDENTITY_TESTING",
     "MACOS_KEYCHAIN_INSTALLER_RELEASE",
     "MACOS_KEYCHAIN_INSTALLER_TESTING",
+    "MACOS_MIN_OS_VER",
 )
 
 package(default_visibility = ["//visibility:private"])
@@ -569,4 +573,68 @@ genrule(
     local = True,
     tags = ["manual"],
     target_compatible_with = ["@platforms//os:macos"],
+)
+
+# The self-contained APL input method: an InputMethodKit application that
+# resolves each key with //apl in process. No server, IPC, renderer or Qt.
+# The plist is used as written (rules_apple fills in the executable name and
+# the bundle identifier), so that nothing of the Mozc branding gets in.
+macos_application(
+    name = "aplime_macos",
+    # Both icons are drawn by aplime_icon.swift.
+    app_icons = ["aplime_icon.icns"],
+    bundle_id = "com.dyalog.inputmethod.AplImeTest",
+    bundle_name = "AplImeTest",
+    infoplists = ["AplImeInfo.plist"],
+    minimum_os_version = MACOS_MIN_OS_VER,
+    resources = ["aplime_menu.tiff"],
+    tags = MOZC_TAGS.MAC_ONLY,
+    target_compatible_with = ["@platforms//os:macos"],
+    deps = [":aplime_macos_main_lib"],
+)
+
+mozc_objc_library(
+    name = "aplime_macos_main_lib",
+    srcs = [
+        "apl_input_controller.mm",
+        "apl_main.mm",
+    ],
+    hdrs = ["apl_input_controller.h"],
+    sdk_frameworks = [
+        "Carbon",
+        "Cocoa",
+        "InputMethodKit",
+    ],
+    tags = ["manual"],
+    deps = [
+        ":apl_key_translator",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_library(
+    name = "apl_key_translator",
+    srcs = ["apl_key_translator.cc"],
+    hdrs = ["apl_key_translator.h"],
+    deps = [
+        "//apl:layout",
+        "//apl:shift_resolver",
+        "//base:dom_code",
+        "//protocol:commands_cc_proto",
+        "//protocol:config_cc_proto",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "apl_key_translator_test",
+    size = "small",
+    srcs = ["apl_key_translator_test.cc"],
+    deps = [
+        ":apl_key_translator",
+        "//protocol:commands_cc_proto",
+        "//protocol:config_cc_proto",
+        "//testing:gunit_main",
+        "@com_google_absl//absl/strings",
+    ],
 )
