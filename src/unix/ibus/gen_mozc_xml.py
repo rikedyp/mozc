@@ -41,8 +41,10 @@ import sys
 
 # A dictionary from --branding to a product name which is embedded into the
 # properties above.
+# APL IME: the OSS branding is still called 'Mozc' in the build files, but the
+# product that IBus sees is 'APL IME'.
 PRODUCT_NAMES = {
-    'Mozc': 'Mozc',
+    'Mozc': 'APL IME',
     'GoogleJapaneseInput': 'Google Japanese Input',
 }
 
@@ -84,9 +86,9 @@ def OutputXml(component, ibus_mozc_path):
   print("""
 <!-- Settings of <engines> and <layout> are stored in ibus_config.textproto -->
 <!-- under the user configuration directory, which is either of: -->
-<!-- * $XDG_CONFIG_HOME/mozc/ibus_config.textproto -->
-<!-- * $HOME/.config/mozc/ibus_config.textproto -->
-<!-- * $HOME/.mozc/ibus_config.textproto -->
+<!-- * $XDG_CONFIG_HOME/aplime/ibus_config.textproto -->
+<!-- * $HOME/.config/aplime/ibus_config.textproto -->
+<!-- * $HOME/.aplime/ibus_config.textproto -->
 <!-- `ibus write-cache; ibus restart` might be necessary to apply changes. -->
 """)
 
@@ -153,11 +155,13 @@ def main():
   product_name = PRODUCT_NAMES[options.branding]
   ibus_mozc_path = options.ibus_mozc_path
   ibus_mozc_icon_path = options.ibus_mozc_icon_path
-  setup_path = os.path.join(options.server_dir, 'mozc_tool')
 
   # Information to generate <component> part of mozc.xml.
+  # APL IME: the component name is also the D-Bus name the engine requests, so
+  # it must differ from upstream's 'com.google.IBus.Mozc' for both products to
+  # be registered with one ibus-daemon.
   component = {
-      'name': 'com.google.IBus.Mozc',
+      'name': 'org.freedesktop.IBus.AplIme',
       'description': product_name + ' Component',
       'exec': ibus_mozc_path + ' --ibus',
       # TODO(mazda): Generate the version number.
@@ -165,17 +169,18 @@ def main():
       'author': 'Google LLC',
       'license': 'New BSD',
       'homepage': 'https://github.com/google/mozc',
-      'textdomain': 'ibus-mozc',
+      'textdomain': 'ibus-aplime',
   }
 
   engine_common = {
-      'description': product_name + ' (Japanese Input Method)',
-      'language': 'ja',
+      'description': product_name + ' (APL Input Method)',
+      'language': 'en',
       'icon': ibus_mozc_icon_path,
       # Make sure that the property key 'InputMode' matches to the property name
       # specified to |ibus_property_new| in unix/ibus/property_handler.cc
       'icon_prop_key': 'InputMode',
-      'setup': setup_path + ' --mode=config_dialog',
+      # APL IME: no configuration tool (mozc_tool) is shipped.
+      'setup': '',
   }
 
   if options.output_cpp:
