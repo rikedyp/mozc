@@ -1,0 +1,18 @@
+# SPIKE: settings dialog variants built with Bazel (Linux).
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+
+package(default_visibility = ["//visibility:private"])
+
+cc_binary(
+    name = "aplime_setup_gtk",
+    srcs = ["gtk_c/aplime_setup.c"],
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = ["@gtk3"],
+)
+
+cc_binary(
+    name = "aplime_setup_wx",
+    srcs = ["wx/aplime_setup.cc"],
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = ["@wx_linux//:wx"],
+)

@@ -231,6 +231,21 @@ pkg_config_repository(
     ],
 )
 
+# SPIKE: GTK 3 for the native Linux settings dialog.
+pkg_config_repository(
+    name = "gtk3",
+    exec_os = ["linux"],
+    packages = ["gtk+-3.0"],
+)
+
+# SPIKE: system wxWidgets (Linux only) for the wxWidgets settings dialog.
+wx_config_repository = use_repo_rule(
+    "//bazel:wx_config_repository.bzl",
+    "wx_config_repository",
+)
+
+wx_config_repository(name = "wx_linux")
+
 # Qt for Linux
 pkg_config_repository(
     name = "qt_linux",
