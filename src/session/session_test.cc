@@ -10763,5 +10763,71 @@ TEST_F(SessionTest, AplOffWithoutKnownLayout) {
   }
 }
 
+// The IBus frontend sends an APL shift chord differently from Windows: the
+// physical key with ALT, RIGHT_ALT and (if held) SHIFT, and no key_code,
+// because the layout's character for the chord is often not ASCII.
+namespace {
+void SetIbusAplChord(absl::string_view physical_key, bool shift,
+                     bool activated, commands::Command* command) {
+  command->Clear();
+  command->mutable_input()->set_type(commands::Input::SEND_KEY);
+  commands::KeyEvent* key = command->mutable_input()->mutable_key();
+  key->set_physical_key(physical_key);
+  key->add_modifier_keys(commands::KeyEvent::ALT);
+  key->add_modifier_keys(commands::KeyEvent::RIGHT_ALT);
+  if (shift) {
+    key->add_modifier_keys(commands::KeyEvent::SHIFT);
+  }
+  key->set_activated(activated);
+  key->set_mode(commands::HIRAGANA);
+}
+}  // namespace
+
+TEST_F(SessionTest, AplShiftChordFromIbus) {
+  MockEngine engine;
+  auto converter = CreateEngineConverterMock(&engine);
+  Session session(engine);
+  InitSessionToPrecomposition(&session);
+  session.SetConfig(MakeAplConfig());
+  commands::Command command;
+
+  SetIbusAplChord("KeyR", false, true, &command);
+  session.SendKey(&command);
+  EXPECT_TRUE(command.output().consumed());
+  EXPECT_RESULT("⍴", command);
+  EXPECT_FALSE(command.output().has_preedit());
+
+  SetIbusAplChord("KeyE", true, true, &command);
+  session.SendKey(&command);
+  EXPECT_TRUE(command.output().consumed());
+  EXPECT_RESULT("⍷", command);
+
+  // No glyph: Right Alt + Tab, and a key with no second level.
+  SetIbusAplChord("Tab", false, true, &command);
+  session.SendKey(&command);
+  EXPECT_FALSE(command.output().consumed());
+  EXPECT_FALSE(command.output().has_result());
+  SetIbusAplChord("KeyR", true, true, &command);
+  session.SendKey(&command);
+  EXPECT_FALSE(command.output().consumed());
+  EXPECT_FALSE(command.output().has_result());
+}
+
+TEST_F(SessionTest, AplShiftChordFromIbusWhileImeIsOff) {
+  // The IBus engine starts with the IME off unless active_on_launch is set.
+  // The chord is then not consumed, so the engine must be on for APL input.
+  MockEngine engine;
+  auto converter = CreateEngineConverterMock(&engine);
+  Session session(engine);
+  InitSessionToPrecomposition(&session);
+  session.SetConfig(MakeAplConfig());
+  commands::Command command;
+
+  SetIbusAplChord("KeyR", false, false, &command);
+  session.SendKey(&command);
+  EXPECT_FALSE(command.output().consumed());
+  EXPECT_FALSE(command.output().has_result());
+}
+
 }  // namespace session
 }  // namespace mozc
