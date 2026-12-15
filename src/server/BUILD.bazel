@@ -97,6 +97,7 @@ mozc_cc_library(
     ],
     copts = ["$(STACK_FRAME_UNLIMITED)"],  # mozc_server.cc
     deps = [
+        "//apl:default_config",
         "//base:init_mozc",
         "//base:port",
         "//base:process_mutex",
