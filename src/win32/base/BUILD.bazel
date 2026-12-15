@@ -244,6 +244,7 @@ mozc_cc_library(
         ":conversion_mode_util",
         ":input_state",
         ":keyboard",
+        "//base:dom_code",
         "//base:japanese_util",
         "//base:util",
         "//base/win32:wide_char",
@@ -251,6 +252,7 @@ mozc_cc_library(
         "//protocol:commands_cc_proto",
         "//session:key_info_util",
         "@com_google_absl//absl/log:check",
+        "@com_google_absl//absl/strings:string_view",
     ],
 )
 

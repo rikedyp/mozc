@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <limits>
 #include <memory>
@@ -50,6 +51,10 @@ int LParamKeyInfo::GetKeyRepeatCount() const { return (lparam_ & 0xffff); }
 
 BYTE LParamKeyInfo::GetScanCode() const {
   return static_cast<BYTE>((lparam_ >> 16) & 0xff);
+}
+
+uint16_t LParamKeyInfo::GetExtendedScanCode() const {
+  return static_cast<uint16_t>(GetScanCode() | (IsExtendedKey() ? 0xE000 : 0));
 }
 
 bool LParamKeyInfo::IsExtendedKey() const {

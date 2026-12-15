@@ -2907,6 +2907,192 @@ TEST_F(KeyEventHandlerTest, Issue8524269ComebackMode) {
   }
 }
 
+// Converts a single key with the given scan code and extended-key flag, and
+// returns the resulting KeyEvent. Whether the conversion itself succeeds
+// depends on the Japanese layout emulator and is not checked here: the
+// physical key is filled in before any early return.
+commands::KeyEvent ConvertWithScanCode(const VirtualKey& virtual_key,
+                                       uint8_t scan_code, bool is_extended_key,
+                                       const KeyboardStatus& keyboard_status) {
+  const LParamKeyInfo lparam(CreateLParam(0x0001,           // repeat_count
+                                          scan_code,        // scan_code
+                                          is_extended_key,  // is_extended_key
+                                          false,    // has_context_code
+                                          false,    // is_previous_state_down
+                                          false));  // is_in_transition_state
+  KeyboardMock keyboard(false);
+  InputBehavior behavior;
+  InputState ime_state;
+  ime_state.open = true;
+  ime_state.logical_conversion_mode = IME_CMODE_NATIVE | IME_CMODE_ROMAN;
+  ime_state.visible_conversion_mode = ime_state.logical_conversion_mode;
+
+  commands::KeyEvent key;
+  TestableKeyEventHandler::ConvertToKeyEvent(
+      virtual_key, lparam.GetExtendedScanCode(), /*is_key_down=*/true,
+      /*is_menu_active=*/false, behavior, ime_state, keyboard_status,
+      &keyboard, &key);
+  return key;
+}
+
+TEST(KeyEventHandlerPhysicalKeyTest, PhysicalKeyIsSet) {
+  struct {
+    BYTE virtual_key;
+    uint8_t scan_code;
+    bool is_extended_key;
+    absl::string_view expected;
+  } constexpr kTestCases[] = {
+      // Letter and digit.
+      {'A', 0x1E, false, "KeyA"},
+      {'1', 0x02, false, "Digit1"},
+      // UK ISO keys: left of 1, left of Z, and the #~ key.
+      {VK_OEM_8, 0x29, false, "Backquote"},
+      {VK_OEM_5, 0x56, false, "IntlBackslash"},
+      {VK_OEM_7, 0x2B, false, "Backslash"},
+      // Numpad vs. arrow. VK_LEFT also covers the special-key early return.
+      {VK_NUMPAD4, 0x4B, false, "Numpad4"},
+      {VK_LEFT, 0x4B, true, "ArrowLeft"},
+      // Enter vs. numpad Enter.
+      {VK_RETURN, 0x1C, false, "Enter"},
+      {VK_RETURN, 0x1C, true, "NumpadEnter"},
+      // Left vs. right modifiers. These cover the modifier early return.
+      {VK_CONTROL, 0x1D, false, "ControlLeft"},
+      {VK_CONTROL, 0x1D, true, "ControlRight"},
+      {VK_MENU, 0x38, false, "AltLeft"},
+      {VK_MENU, 0x38, true, "AltRight"},
+      {VK_SHIFT, 0x2A, false, "ShiftLeft"},
+      {VK_SHIFT, 0x36, false, "ShiftRight"},
+      // Pause vs. NumLock.
+      {VK_PAUSE, 0x45, false, "Pause"},
+      {VK_NUMLOCK, 0x45, true, "NumLock"},
+  };
+  for (const auto& test_case : kTestCases) {
+    SCOPED_TRACE(test_case.expected);
+    KeyboardStatus keyboard_status;
+    keyboard_status.SetState(test_case.virtual_key, kPressed);
+    const commands::KeyEvent key = ConvertWithScanCode(
+        VirtualKey::FromVirtualKey(test_case.virtual_key), test_case.scan_code,
+        test_case.is_extended_key, keyboard_status);
+    EXPECT_TRUE(key.has_physical_key());
+    EXPECT_EQ(key.physical_key(), test_case.expected);
+  }
+}
+
+TEST(KeyEventHandlerPhysicalKeyTest, AltGrSequence) {
+  // On layouts with KLLF_ALTGR, Windows sends a fake LCtrl (0x1D, not
+  // extended) before RAlt (0x38, extended). Both are reported as delivered.
+  KeyboardStatus keyboard_status;
+  keyboard_status.SetState(VK_CONTROL, kPressed);
+  keyboard_status.SetState(VK_LCONTROL, kPressed);
+  EXPECT_EQ(ConvertWithScanCode(VirtualKey::FromVirtualKey(VK_CONTROL), 0x1D,
+                                false, keyboard_status)
+                .physical_key(),
+            "ControlLeft");
+
+  keyboard_status.SetState(VK_MENU, kPressed);
+  keyboard_status.SetState(VK_RMENU, kPressed);
+  EXPECT_EQ(ConvertWithScanCode(VirtualKey::FromVirtualKey(VK_MENU), 0x38,
+                                true, keyboard_status)
+                .physical_key(),
+            "AltRight");
+}
+
+TEST(KeyEventHandlerPhysicalKeyTest, PhysicalKeyIsUnset) {
+  {
+    SCOPED_TRACE("Scan code 0");
+    KeyboardStatus keyboard_status;
+    keyboard_status.SetState('A', kPressed);
+    const commands::KeyEvent key = ConvertWithScanCode(
+        VirtualKey::FromVirtualKey('A'), 0x00, false, keyboard_status);
+    EXPECT_FALSE(key.has_physical_key());
+    // The rest of the conversion is unchanged.
+    EXPECT_EQ(key.key_code(), 'a');
+  }
+  {
+    SCOPED_TRACE("Scan code 0, extended");
+    KeyboardStatus keyboard_status;
+    const commands::KeyEvent key = ConvertWithScanCode(
+        VirtualKey::FromVirtualKey(VK_LEFT), 0x00, true, keyboard_status);
+    EXPECT_FALSE(key.has_physical_key());
+  }
+  {
+    SCOPED_TRACE("VK_PACKET");
+    KeyboardStatus keyboard_status;
+    const commands::KeyEvent key = ConvertWithScanCode(
+        VirtualKey::FromUnicode(U'a'), 0x1E, false, keyboard_status);
+    EXPECT_FALSE(key.has_physical_key());
+    EXPECT_EQ(key.key_string(), "a");
+  }
+  {
+    SCOPED_TRACE("Unknown scan code");
+    KeyboardStatus keyboard_status;
+    keyboard_status.SetState('A', kPressed);
+    const commands::KeyEvent key = ConvertWithScanCode(
+        VirtualKey::FromVirtualKey('A'), 0x7F, false, keyboard_status);
+    EXPECT_FALSE(key.has_physical_key());
+    EXPECT_EQ(key.key_code(), 'a');
+  }
+}
+
+TEST_F(KeyEventHandlerTest, PhysicalKeyIsSentToServer) {
+  constexpr bool kKanaLocked = false;
+
+  Output mock_output;
+  mock_output.set_mode(commands::HIRAGANA);
+  mock_output.mutable_status()->set_activated(true);
+  mock_output.mutable_status()->set_mode(commands::HIRAGANA);
+  mock_output.mutable_status()->set_comeback_mode(commands::HIRAGANA);
+  mock_output.set_consumed(true);
+
+  MockState mock(mock_output);
+  KeyboardMock keyboard(kKanaLocked);
+
+  InputBehavior behavior;
+  behavior.prefer_kana_input = kKanaLocked;
+  behavior.disabled = false;
+  behavior.direct_mode_keys = GetDefaultDirectModeKeys();
+
+  Context context;
+
+  {
+    constexpr VirtualKey kVirtualKey = VirtualKey::FromVirtualKey('A');
+    const LParamKeyInfo lparam(CreateLParam(0x0001,   // repeat_count
+                                            0x1e,     // scan_code
+                                            false,    // is_extended_key,
+                                            false,    // has_context_code,
+                                            false,    // is_previous_state_down,
+                                            false));  // is_in_transition_state
+    KeyboardStatus keyboard_status;
+    keyboard_status.SetState('A', kPressed);
+
+    InputState initial_state;
+    initial_state.logical_conversion_mode =
+        IME_CMODE_NATIVE | IME_CMODE_FULLSHAPE | IME_CMODE_ROMAN;
+    initial_state.visible_conversion_mode =
+        initial_state.logical_conversion_mode;
+    initial_state.open = true;
+
+    InputState next_state;
+    Output output;
+    const KeyEventHandlerResult result = TestableKeyEventHandler::ImeToAsciiEx(
+        kVirtualKey, lparam.GetExtendedScanCode(), /*is_key_down=*/true,
+        keyboard_status, behavior, initial_state, context,
+        mock.mutable_client(), &keyboard, &next_state, &output);
+
+    EXPECT_TRUE(result.succeeded);
+    EXPECT_TRUE(result.should_be_sent_to_server);
+  }
+  {
+    commands::Input actual_input;
+    EXPECT_TRUE(mock.GetGeneratedRequest(&actual_input));
+    EXPECT_EQ(actual_input.type(), commands::Input::SEND_KEY);
+    EXPECT_TRUE(actual_input.has_key());
+    EXPECT_EQ(actual_input.key().key_code(), 'a');
+    EXPECT_TRUE(actual_input.key().has_physical_key());
+    EXPECT_EQ(actual_input.key().physical_key(), "KeyA");
+  }
+}
+
 }  // namespace
 }  // namespace win32
 }  // namespace mozc

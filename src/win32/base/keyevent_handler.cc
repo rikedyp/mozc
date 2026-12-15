@@ -33,10 +33,14 @@
 #include <string.h>
 #include <windows.h>
 
+#include <cstdint>
+#include <optional>
 #include <set>
 #include <string>
 
 #include "absl/log/check.h"
+#include "absl/strings/string_view.h"
+#include "base/dom_code.h"
 #include "base/japanese_util.h"
 #include "base/util.h"
 #include "base/win32/wide_char.h"
@@ -387,7 +391,7 @@ bool IsNotimplementedKey(const VirtualKey& virtual_key) {
   }
 }
 
-bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
+bool ConvertToKeyEventMain(const VirtualKey& virtual_key, uint16_t scan_code,
                            bool is_key_down, bool is_menu_active,
                            const InputBehavior& behavior,
                            const InputState& ime_state,
@@ -399,6 +403,22 @@ bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
     return false;
   }
   key->Clear();
+
+  // Set the physical key before any early return, so that every KeyEvent
+  // carries it. Leave it unset for VK_PACKET (Unicode-injected input, where
+  // the scan code field holds part of the character), for scan code 0
+  // (injected input) and for scan codes that are not in the table. Do not fall
+  // back to MapVirtualKeyEx(): for keys with a numpad twin it returns the
+  // non-extended scan code, so VK_LEFT would become "Numpad4".
+  // On layouts with AltGr, the fake LCtrl that Windows sends before RAlt is
+  // reported as "ControlLeft", because that is what Windows delivered.
+  if (virtual_key.virtual_key() != VK_PACKET && (scan_code & 0xFF) != 0) {
+    if (const std::optional<absl::string_view> physical_key =
+            dom_code::FromWinScanCode(scan_code);
+        physical_key.has_value()) {
+      key->set_physical_key(*physical_key);
+    }
+  }
 
   if (modifer_keys == nullptr) {
     return false;
@@ -464,8 +484,9 @@ bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
 
   // The high-order bit of this value is set if the key is up.
   // http://msdn.microsoft.com/en-us/library/ms646322.aspx
+  // Pass the low byte of |scan_code| only, without the 0xE0 extended prefix.
   const UINT to_unicode_scancode =
-      static_cast<UINT>(scan_code) | (is_key_down ? 0 : 0x8000);
+      static_cast<UINT>(scan_code & 0xFF) | (is_key_down ? 0 : 0x8000);
 
   const DWORD to_unicode_flag = (is_menu_active ? 1 : 0);
 
@@ -637,7 +658,7 @@ KeyEventHandlerResult::KeyEventHandlerResult()
       succeeded(false) {}
 
 KeyEventHandlerResult KeyEventHandler::HandleKey(
-    const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+    const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
     const KeyboardStatus& initial_status, const InputBehavior& behavior,
     const InputState& ime_state, Win32KeyboardInterface* keyboard,
     mozc::commands::KeyEvent* key) {
@@ -768,7 +789,7 @@ KeyEventHandlerResult KeyEventHandler::HandleKey(
 }
 
 KeyEventHandlerResult KeyEventHandler::ImeProcessKey(
-    const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+    const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
     const KeyboardStatus& keyboard_status, const InputBehavior& behavior,
     const InputState& initial_state, const commands::Context& context,
     client::ClientInterface* client, Win32KeyboardInterface* keyboard,
@@ -860,7 +881,7 @@ KeyEventHandlerResult KeyEventHandler::ImeProcessKey(
 }
 
 KeyEventHandlerResult KeyEventHandler::ImeToAsciiEx(
-    const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+    const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
     const KeyboardStatus& keyboard_status, const InputBehavior& behavior,
     const InputState& initial_state, const commands::Context& context,
     client::ClientInterface* client, Win32KeyboardInterface* keyboard,
@@ -953,7 +974,7 @@ KeyEventHandlerResult KeyEventHandler::ImeToAsciiEx(
 }
 
 bool KeyEventHandler::ConvertToKeyEvent(
-    const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+    const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
     bool is_menu_active, const InputBehavior& behavior,
     const InputState& ime_state, const KeyboardStatus& keyboard_status,
     Win32KeyboardInterface* keyboard, mozc::commands::KeyEvent* key) {
