@@ -578,6 +578,19 @@ class TipTextServiceImpl
       return result;
     }
 
+#ifndef GOOGLE_JAPANESE_INPUT_BUILD
+    // APL IME: start switched on. Windows shows no on/off indicator for an
+    // English input profile, and Mozc's on/off keys (Hankaku/Zenkaku, Kanji,
+    // Alt+` on a US keyboard) do not exist on a UK keyboard, so a closed IME
+    // could not be opened. Done before the compartment sink is advised, so no
+    // change notification fires during activation; the initial mode below
+    // reads the new state, and the server follows KeyEvent::activated.
+    if (!TipStatus::IsOpen(thread_mgr) &&
+        !TipStatus::SetIMEOpen(thread_mgr, client_id, true)) {
+      LOG(WARNING) << "Failed to open the IME on activation";
+    }
+#endif  // !GOOGLE_JAPANESE_INPUT_BUILD
+
     // Start advising ITfCompartmentEventSink to this object.
     result = InitCompartmentEventSink();
     if (FAILED(result)) {
