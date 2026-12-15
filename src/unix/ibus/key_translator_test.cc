@@ -582,5 +582,101 @@ TEST_F(KeyTranslatorTest, TranslateModiferOnly) {
   EXPECT_EQ(out.modifier_keys(0), commands::KeyEvent::ALT);
 }
 
+TEST_F(KeyTranslatorTest, PhysicalKey) {
+  // IBus keycodes are evdev codes (KEY_* in <linux/input-event-codes.h>).
+  constexpr uint kKeyA = 30;
+  constexpr uint kKey1 = 2;
+  constexpr uint kKeyGrave = 41;
+  constexpr uint kKeyBackslash = 43;
+  constexpr uint kKey102nd = 86;
+  constexpr uint kKeyLeft = 105;
+  constexpr uint kKeyKp4 = 75;
+  constexpr uint kKeyLeftShift = 42;
+  constexpr uint kKeyRightAlt = 100;
+  constexpr uint kKeyE = 18;
+
+  commands::KeyEvent out;
+
+  // Printable keys.
+  EXPECT_TRUE(translator_->Translate(IBUS_a, kKeyA, 0, config::Config::ROMAN,
+                                     true, &out));
+  EXPECT_EQ(out.physical_key(), "KeyA");
+  EXPECT_EQ(out.key_code(), 'a');
+  EXPECT_TRUE(translator_->Translate(IBUS_1, kKey1, 0, config::Config::ROMAN,
+                                     true, &out));
+  EXPECT_EQ(out.physical_key(), "Digit1");
+  EXPECT_TRUE(translator_->Translate(IBUS_grave, kKeyGrave, 0,
+                                     config::Config::ROMAN, true, &out));
+  EXPECT_EQ(out.physical_key(), "Backquote");
+  // UK ISO: '#' is on the Backslash key and '\\' is on the key left of Z.
+  EXPECT_TRUE(translator_->Translate(IBUS_numbersign, kKeyBackslash, 0,
+                                     config::Config::ROMAN, true, &out));
+  EXPECT_EQ(out.physical_key(), "Backslash");
+  EXPECT_TRUE(translator_->Translate(IBUS_backslash, kKey102nd, 0,
+                                     config::Config::ROMAN, true, &out));
+  EXPECT_EQ(out.physical_key(), "IntlBackslash");
+
+  // The physical key does not depend on the layout or on modifiers: the same
+  // key reports "KeyA" when the layout produces 'q' (AZERTY), with Shift, and
+  // with Ctrl.
+  EXPECT_TRUE(translator_->Translate(IBUS_q, kKeyA, 0, config::Config::ROMAN,
+                                     true, &out));
+  EXPECT_EQ(out.physical_key(), "KeyA");
+  EXPECT_EQ(out.key_code(), 'q');
+  EXPECT_TRUE(translator_->Translate(IBUS_A, kKeyA, IBUS_SHIFT_MASK,
+                                     config::Config::ROMAN, true, &out));
+  EXPECT_EQ(out.physical_key(), "KeyA");
+  EXPECT_TRUE(translator_->Translate(IBUS_a, kKeyA, IBUS_CONTROL_MASK,
+                                     config::Config::ROMAN, true, &out));
+  EXPECT_EQ(out.physical_key(), "KeyA");
+
+  // Special keys, and numpad vs. navigation twins.
+  EXPECT_TRUE(translator_->Translate(IBUS_Left, kKeyLeft, 0,
+                                     config::Config::ROMAN, true, &out));
+  EXPECT_EQ(out.physical_key(), "ArrowLeft");
+  EXPECT_TRUE(translator_->Translate(IBUS_KP_4, kKeyKp4, 0,
+                                     config::Config::ROMAN, true, &out));
+  EXPECT_EQ(out.physical_key(), "Numpad4");
+
+  // Modifier-only events.
+  EXPECT_TRUE(translator_->Translate(IBUS_Shift_L, kKeyLeftShift, 0,
+                                     config::Config::ROMAN, true, &out));
+  EXPECT_EQ(out.physical_key(), "ShiftLeft");
+
+  // Kana input keeps the physical key too.
+  EXPECT_TRUE(translator_->Translate(IBUS_a, kKeyA, 0, config::Config::KANA,
+                                     true, &out));
+  EXPECT_EQ(out.physical_key(), "KeyA");
+  EXPECT_TRUE(out.has_key_string());
+
+  // Unknown codes leave the field unset: 0 (no keycode) and codes that are not
+  // in the table.
+  EXPECT_TRUE(translator_->Translate(IBUS_a, 0, 0, config::Config::ROMAN, true,
+                                     &out));
+  EXPECT_FALSE(out.has_physical_key());
+  EXPECT_TRUE(translator_->Translate(IBUS_a, 0x3FF, 0, config::Config::ROMAN,
+                                     true, &out));
+  EXPECT_FALSE(out.has_physical_key());
+  EXPECT_TRUE(translator_->Translate(IBUS_a, 0x1001E, 0, config::Config::ROMAN,
+                                     true, &out));
+  EXPECT_FALSE(out.has_physical_key());
+
+  // Events that Translate() rejects are still not sent to the server, so the
+  // field alone does not let them through. AltGr itself (ISO_Level3_Shift) and
+  // a non-ASCII level-3 keysym (AltGr+E on gb(extd)) are both rejected today.
+  EXPECT_FALSE(translator_->Translate(IBUS_ISO_Level3_Shift, kKeyRightAlt, 0,
+                                      config::Config::ROMAN, true, &out));
+  EXPECT_FALSE(translator_->Translate(IBUS_eacute, kKeyE, IBUS_MOD5_MASK,
+                                      config::Config::ROMAN, true, &out));
+  EXPECT_FALSE(translator_->Translate(IBUS_dead_acute, kKeyE, IBUS_MOD5_MASK,
+                                      config::Config::ROMAN, true, &out));
+  // A Unicode keysym (0x01000000 + code point), e.g. AltGr+E producing U+220A
+  // on the XKB "dyalog" layout.
+  constexpr uint kKeysymSmallElementOf = 0x0100220A;
+  EXPECT_FALSE(translator_->Translate(kKeysymSmallElementOf, kKeyE,
+                                      IBUS_MOD5_MASK, config::Config::ROMAN,
+                                      true, &out));
+}
+
 }  // namespace ibus
 }  // namespace mozc

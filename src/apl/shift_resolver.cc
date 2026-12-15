@@ -59,8 +59,13 @@ bool IsAplShiftHeld(const KeyEvent& key,
     // key: leave it to the application.
     return false;
   }
-  return (config.shift_left_ctrl() && left_ctrl) ||
-         (config.shift_right_ctrl() && right_ctrl);
+  if ((config.shift_left_ctrl() && left_ctrl) ||
+      (config.shift_right_ctrl() && right_ctrl)) {
+    return true;
+  }
+  // Meta on its own. With Ctrl it is left to the desktop or the application.
+  return config.shift_meta() && KeyEventUtil::HasMeta(modifiers) &&
+         !KeyEventUtil::HasCtrl(modifiers);
 }
 
 std::optional<absl::string_view> ResolveShiftedGlyph(

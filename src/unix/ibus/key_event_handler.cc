@@ -30,9 +30,13 @@
 #include "unix/ibus/key_event_handler.h"
 
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
+#include "absl/strings/string_view.h"
+#include "base/dom_code.h"
 
 namespace mozc {
 namespace ibus {
@@ -49,6 +53,43 @@ bool IsModifierToBeSentOnKeyUp(const commands::KeyEvent& key_event) {
   }
 
   return true;
+}
+
+// Modifiers that make a key event a desktop shortcut. Such events are never
+// sent to the server. Super (Mod4) + Space is IBus's default for switching
+// input methods.
+constexpr uint kExtraModMask =
+    IBUS_MOD4_MASK | IBUS_SUPER_MASK | IBUS_HYPER_MASK | IBUS_META_MASK;
+
+// The side-specific modifier keys, by physical position. IBus keycodes are
+// evdev codes (KEY_* in <linux/input-event-codes.h>). |state_mask| is the IBus
+// modifier state that every key event carries while the key is held; if none
+// of it is set, the key is not acting as that modifier (we missed its release,
+// or the layout uses it for something else, e.g. Compose or a level shift).
+struct SideModifier {
+  uint keycode;
+  commands::KeyEvent::ModifierKey side;
+  uint state_mask;
+};
+constexpr uint kMetaStateMask = IBUS_MOD4_MASK | IBUS_SUPER_MASK;
+constexpr SideModifier kSideModifiers[] = {
+    {29, commands::KeyEvent::LEFT_CTRL, IBUS_CONTROL_MASK},   // KEY_LEFTCTRL
+    {97, commands::KeyEvent::RIGHT_CTRL, IBUS_CONTROL_MASK},  // KEY_RIGHTCTRL
+    {56, commands::KeyEvent::LEFT_ALT, IBUS_MOD1_MASK},       // KEY_LEFTALT
+    // Right Alt is Alt (Mod1) or AltGr (Mod5), depending on the layout.
+    {100, commands::KeyEvent::RIGHT_ALT,
+     IBUS_MOD1_MASK | IBUS_MOD5_MASK},                        // KEY_RIGHTALT
+    {125, commands::KeyEvent::LEFT_META, kMetaStateMask},     // KEY_LEFTMETA
+    {126, commands::KeyEvent::RIGHT_META, kMetaStateMask},    // KEY_RIGHTMETA
+};
+
+// Returns true if |keyval| is a modifier or lock key: Shift_L ... Hyper_R
+// (0xffe1 - 0xffee) or ISO_Lock ... ISO_Last_Group_Lock (0xfe01 - 0xfe0f),
+// ISO_Level5_Shift ... ISO_Level5_Lock (0xfe11 - 0xfe13).
+bool IsModifierKeyval(uint keyval) {
+  return (keyval >= IBUS_Shift_L && keyval <= IBUS_Hyper_R) ||
+         (keyval >= IBUS_ISO_Lock && keyval <= IBUS_ISO_Last_Group_Lock) ||
+         (keyval >= IBUS_ISO_Level5_Shift && keyval <= IBUS_ISO_Level5_Lock);
 }
 }  // namespace
 
@@ -71,8 +112,6 @@ bool KeyEventHandler::GetKeyEvent(uint keyval, uint keycode, uint modifiers,
   // IBus's default for switching input methods.
   // https://github.com/google/mozc/issues/853
   // https://github.com/google/mozc/issues/1590
-  constexpr uint kExtraModMask =
-      IBUS_MOD4_MASK | IBUS_SUPER_MASK | IBUS_HYPER_MASK | IBUS_META_MASK;
   if (modifiers & kExtraModMask) {
     return false;
   }
@@ -86,6 +125,95 @@ bool KeyEventHandler::GetKeyEvent(uint keyval, uint keycode, uint modifiers,
   const bool is_key_up = ((modifiers & IBUS_RELEASE_MASK) != 0);
   return ProcessModifiers(is_key_up, keyval, key);
 }
+
+bool KeyEventHandler::GetAplShiftKeyEvent(uint keyval, uint keycode,
+                                          uint modifiers,
+                                          commands::KeyEvent* key) {
+  using commands::KeyEvent;
+  DCHECK(key);
+  const bool is_key_up = ((modifiers & IBUS_RELEASE_MASK) != 0);
+
+  // Track the side-specific modifier keys.
+  for (const SideModifier& modifier : kSideModifiers) {
+    if (keycode == modifier.keycode) {
+      if (is_key_up) {
+        pressed_side_modifiers_ &= ~modifier.side;
+      } else {
+        pressed_side_modifiers_ |= modifier.side;
+      }
+      return false;
+    }
+  }
+  // Drop the ones the modifier state contradicts.
+  for (const SideModifier& modifier : kSideModifiers) {
+    if ((modifiers & modifier.state_mask) == 0) {
+      pressed_side_modifiers_ &= ~modifier.side;
+    }
+  }
+  const uint32_t sides = pressed_side_modifiers_;
+  if (sides == 0 || is_key_up || IsModifierKeyval(keyval)) {
+    return false;
+  }
+
+  // Decide whether an enabled APL shift key is held, and nothing that would
+  // make the chord a shortcut instead. Left Alt always makes it a shortcut.
+  const bool has_ctrl = (modifiers & IBUS_CONTROL_MASK) != 0;
+  const bool has_alt = (modifiers & (IBUS_MOD1_MASK | IBUS_MOD5_MASK)) != 0;
+  const bool has_meta = (modifiers & kExtraModMask) != 0;
+  const bool altgr = apl_shift_keys_.altgr && (sides & KeyEvent::RIGHT_ALT) &&
+                     !(sides & KeyEvent::LEFT_ALT) && !has_ctrl && !has_meta;
+  const bool ctrl =
+      ((apl_shift_keys_.left_ctrl && (sides & KeyEvent::LEFT_CTRL)) ||
+       (apl_shift_keys_.right_ctrl && (sides & KeyEvent::RIGHT_CTRL))) &&
+      !has_alt && !has_meta;
+  const bool meta =
+      apl_shift_keys_.meta &&
+      (sides & (KeyEvent::LEFT_META | KeyEvent::RIGHT_META)) && !has_ctrl &&
+      !has_alt;
+  if (!altgr && !ctrl && !meta) {
+    return false;
+  }
+
+  if (keycode > 0xFFFF) {
+    return false;
+  }
+  const std::optional<absl::string_view> code =
+      dom_code::FromEvdev(static_cast<uint16_t>(keycode));
+  if (!code.has_value()) {
+    return false;
+  }
+
+  key->Clear();
+  key->set_physical_key(*code);
+  if (modifiers & IBUS_SHIFT_MASK) {
+    key->add_modifier_keys(KeyEvent::SHIFT);
+  }
+  if (sides & (KeyEvent::LEFT_CTRL | KeyEvent::RIGHT_CTRL)) {
+    key->add_modifier_keys(KeyEvent::CTRL);
+  }
+  if (sides & (KeyEvent::LEFT_ALT | KeyEvent::RIGHT_ALT)) {
+    key->add_modifier_keys(KeyEvent::ALT);
+  }
+  if (sides & (KeyEvent::LEFT_META | KeyEvent::RIGHT_META)) {
+    key->add_modifier_keys(KeyEvent::META);
+  }
+  for (const SideModifier& modifier : kSideModifiers) {
+    if (sides & modifier.side) {
+      key->add_modifier_keys(modifier.side);
+    }
+  }
+
+  // A key other than a modifier has now been pressed, so the modifiers that
+  // are held must not be sent as a modifier-only event when they are released
+  // (see ProcessModifiers).
+  if (!currently_pressed_modifiers_.empty()) {
+    is_non_modifier_key_pressed_ = true;
+  }
+  modifiers_to_be_sent_.clear();
+  return true;
+}
+
+void KeyEventHandler::ClearAplShift() { pressed_side_modifiers_ = 0; }
 
 void KeyEventHandler::Clear() {
   is_non_modifier_key_pressed_ = false;

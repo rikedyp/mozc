@@ -500,6 +500,353 @@ TEST_F(KeyEventHandlerTest, ProcessModifiersRandomTest) {
 }
 
 #undef EXPECT_MODIFIERS_TO_BE_SENT
+TEST_F(KeyEventHandlerTest, PhysicalKey) {
+  // IBus keycodes are evdev codes.
+  constexpr uint kKeyA = 30;
+  constexpr uint kKeyLeftShift = 42;
+  constexpr uint kKeyLeftCtrl = 29;
+  commands::KeyEvent key;
+
+  // A printable key carries its physical key, with and without modifiers.
+  EXPECT_TRUE(handler_->GetKeyEvent(IBUS_a, kKeyA, 0, config::Config::ROMAN,
+                                    true, &key));
+  EXPECT_EQ(key.physical_key(), "KeyA");
+
+  // AltGr (Mod5) + a key whose level-3 keysym is ASCII: the physical key is
+  // still the base key.
+  EXPECT_TRUE(handler_->GetKeyEvent(IBUS_at, kKeyA, IBUS_MOD5_MASK,
+                                    config::Config::ROMAN, true, &key));
+  EXPECT_EQ(key.physical_key(), "KeyA");
+  EXPECT_EQ(key.key_code(), '@');
+
+  // Ctrl down => a down: the chord carries the letter key, not the modifier.
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_Control_L, kKeyLeftCtrl, 0,
+                                     config::Config::ROMAN, true, &key));
+  EXPECT_TRUE(handler_->GetKeyEvent(IBUS_a, kKeyA, IBUS_CONTROL_MASK,
+                                    config::Config::ROMAN, true, &key));
+  EXPECT_EQ(key.physical_key(), "KeyA");
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_a, kKeyA,
+                                     IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+                                     config::Config::ROMAN, true, &key));
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_Control_L, kKeyLeftCtrl,
+                                     IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+                                     config::Config::ROMAN, true, &key));
+
+  // A modifier pressed and released alone is sent on key up, and carries the
+  // physical key of the modifier that was released.
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_Shift_L, kKeyLeftShift, 0,
+                                     config::Config::ROMAN, true, &key));
+  EXPECT_TRUE(handler_->GetKeyEvent(IBUS_Shift_L, kKeyLeftShift,
+                                    IBUS_SHIFT_MASK | IBUS_RELEASE_MASK,
+                                    config::Config::ROMAN, true, &key));
+  EXPECT_EQ(key.physical_key(), "ShiftLeft");
+  ASSERT_EQ(key.modifier_keys_size(), 1);
+  EXPECT_EQ(key.modifier_keys(0), commands::KeyEvent::SHIFT);
+}
+
+namespace {
+// IBus keycodes are evdev codes.
+constexpr uint kEvRightAlt = 100;
+constexpr uint kEvLeftAlt = 56;
+constexpr uint kEvLeftShift = 42;
+constexpr uint kEvLeftCtrl = 29;
+constexpr uint kEvRightCtrl = 97;
+constexpr uint kEvLeftMeta = 125;
+constexpr uint kEvE = 18;
+constexpr uint kEvR = 19;
+constexpr uint kEvTab = 15;
+constexpr uint kKeysymSmallElementOf = 0x0100220A;  // U+220A
+
+KeyEventHandler::AplShiftKeys AltGrOnly() {
+  KeyEventHandler::AplShiftKeys keys;
+  keys.altgr = true;
+  return keys;
+}
+
+bool HasModifier(const commands::KeyEvent& key,
+                 commands::KeyEvent::ModifierKey modifier) {
+  for (const int m : key.modifier_keys()) {
+    if (m == modifier) {
+      return true;
+    }
+  }
+  return false;
+}
+}  // namespace
+
+TEST_F(KeyEventHandlerTest, AplShiftWithAltGrLayout) {
+  // A layout where Right Alt is the level-3 shift (gb, or us with
+  // lv3:ralt_switch): the key is ISO_Level3_Shift and sets Mod5.
+  commands::KeyEvent key;
+  handler_->SetAplShiftKeys(AltGrOnly());
+
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  // The layout turns AltGr+E into a non-ASCII keysym; only the position
+  // matters.
+  ASSERT_TRUE(handler_->GetAplShiftKeyEvent(kKeysymSmallElementOf, kEvE,
+                                            IBUS_MOD5_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyE");
+  EXPECT_FALSE(key.has_key_code());
+  EXPECT_FALSE(key.has_special_key());
+  EXPECT_EQ(key.modifier_keys_size(), 2);
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::ALT));
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::RIGHT_ALT));
+
+  // The key release is not an APL event.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      kKeysymSmallElementOf, kEvE, IBUS_MOD5_MASK | IBUS_RELEASE_MASK, &key));
+
+  // Still held: a second key works without pressing Right Alt again.
+  ASSERT_TRUE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD5_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyR");
+
+  // After the release, keys are ordinary again.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_ISO_Level3_Shift, kEvRightAlt, IBUS_MOD5_MASK | IBUS_RELEASE_MASK,
+      &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, 0, &key));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftWithPlainAltLayout) {
+  // A layout where Right Alt is an ordinary Alt (stock us): the key is Alt_R
+  // and sets Mod1.
+  commands::KeyEvent key;
+  handler_->SetAplShiftKeys(AltGrOnly());
+
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_Alt_R, kEvRightAlt, 0, &key));
+  ASSERT_TRUE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD1_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyR");
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::RIGHT_ALT));
+  EXPECT_FALSE(HasModifier(key, commands::KeyEvent::SHIFT));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftWithShift) {
+  // Shift is reported explicitly so that the second level is reachable, even
+  // though the keyval is printable.
+  commands::KeyEvent key;
+  handler_->SetAplShiftKeys(AltGrOnly());
+
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  // Pressing Shift while the APL shift is held is not an APL event.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Shift_L, kEvLeftShift,
+                                             IBUS_MOD5_MASK, &key));
+  ASSERT_TRUE(handler_->GetAplShiftKeyEvent(
+      IBUS_R, kEvR, IBUS_MOD5_MASK | IBUS_SHIFT_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyR");
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::SHIFT));
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::RIGHT_ALT));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftOnlyForRightAlt) {
+  commands::KeyEvent key;
+  handler_->SetAplShiftKeys(AltGrOnly());
+
+  // Nothing held.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, 0, &key));
+  // Left Alt is not the APL shift.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Alt_L, kEvLeftAlt, 0, &key));
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD1_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_Tab, kEvTab, IBUS_MOD1_MASK, &key));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftLeavesShortcutsAlone) {
+  commands::KeyEvent key;
+  handler_->SetAplShiftKeys(AltGrOnly());
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  // Ctrl and Super chords are never APL events.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_r, kEvR, IBUS_MOD5_MASK | IBUS_CONTROL_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_r, kEvR, IBUS_MOD5_MASK | IBUS_MOD4_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_space, 57, IBUS_MOD5_MASK | IBUS_SUPER_MASK, &key));
+  // Keys without a known physical position.
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, 0, IBUS_MOD5_MASK, &key));
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, 0x3FF, IBUS_MOD5_MASK, &key));
+  // Right Alt + Tab is offered to the server, which has no glyph for it and
+  // so leaves it to the application.
+  ASSERT_TRUE(handler_->GetAplShiftKeyEvent(IBUS_Tab, kEvTab, IBUS_MOD5_MASK,
+                                            &key));
+  EXPECT_EQ(key.physical_key(), "Tab");
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftDoesNotStick) {
+  commands::KeyEvent key;
+  handler_->SetAplShiftKeys(AltGrOnly());
+
+  // The release was missed (e.g. the focus moved while Right Alt was held):
+  // the next key has neither Mod1 nor Mod5, so the APL shift is dropped.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, 0, &key));
+  // ... and stays dropped even if a later key has Mod1 from the left Alt.
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD1_MASK, &key));
+
+  // ClearAplShift drops it explicitly.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  handler_->ClearAplShift();
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD5_MASK, &key));
+
+  // Clear(), which the modifier bookkeeping calls during ordinary typing,
+  // must not drop it.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  handler_->Clear();
+  EXPECT_TRUE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD5_MASK, &key));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftOffByDefault) {
+  // Until SetAplShiftKeys enables a key, nothing is an APL event.
+  commands::KeyEvent key;
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_ISO_Level3_Shift,
+                                             kEvRightAlt, 0, &key));
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_MOD5_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Control_L, kEvLeftCtrl, 0,
+                                             &key));
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_CONTROL_MASK, &key));
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_Super_L, kEvLeftMeta, 0, &key));
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_SUPER_MASK, &key));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftWithCtrl) {
+  commands::KeyEvent key;
+  KeyEventHandler::AplShiftKeys keys;
+  keys.left_ctrl = true;
+  handler_->SetAplShiftKeys(keys);
+
+  // Left Ctrl is enabled.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Control_L, kEvLeftCtrl, 0,
+                                             &key));
+  ASSERT_TRUE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_CONTROL_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyR");
+  EXPECT_FALSE(key.has_key_code());
+  EXPECT_EQ(key.modifier_keys_size(), 2);
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::CTRL));
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::LEFT_CTRL));
+  // With Shift.
+  ASSERT_TRUE(handler_->GetAplShiftKeyEvent(
+      IBUS_R, kEvR, IBUS_CONTROL_MASK | IBUS_SHIFT_MASK, &key));
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::SHIFT));
+  // Ctrl+Alt and Ctrl+Super are shortcuts.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_r, kEvR, IBUS_CONTROL_MASK | IBUS_MOD1_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_r, kEvR, IBUS_CONTROL_MASK | IBUS_SUPER_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_Control_L, kEvLeftCtrl, IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+      &key));
+
+  // Right Ctrl is not enabled, so its chords are ordinary shortcuts.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Control_R, kEvRightCtrl, 0,
+                                             &key));
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_CONTROL_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_Control_R, kEvRightCtrl, IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+      &key));
+
+  // Enable the right one instead.
+  keys.left_ctrl = false;
+  keys.right_ctrl = true;
+  handler_->SetAplShiftKeys(keys);
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Control_R, kEvRightCtrl, 0,
+                                             &key));
+  ASSERT_TRUE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_CONTROL_MASK, &key));
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::RIGHT_CTRL));
+  EXPECT_FALSE(HasModifier(key, commands::KeyEvent::LEFT_CTRL));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftWithMeta) {
+  commands::KeyEvent key;
+  KeyEventHandler::AplShiftKeys keys;
+  keys.meta = true;
+  handler_->SetAplShiftKeys(keys);
+
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_Super_L, kEvLeftMeta, 0, &key));
+  ASSERT_TRUE(handler_->GetAplShiftKeyEvent(
+      IBUS_r, kEvR, IBUS_MOD4_MASK | IBUS_SUPER_MASK, &key));
+  EXPECT_EQ(key.physical_key(), "KeyR");
+  EXPECT_EQ(key.modifier_keys_size(), 2);
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::META));
+  EXPECT_TRUE(HasModifier(key, commands::KeyEvent::LEFT_META));
+  // Super+Space is offered to the server, which has no glyph for it.
+  ASSERT_TRUE(handler_->GetAplShiftKeyEvent(IBUS_space, 57, IBUS_SUPER_MASK,
+                                            &key));
+  EXPECT_EQ(key.physical_key(), "Space");
+  // Super with Ctrl or Alt is a shortcut.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_r, kEvR, IBUS_SUPER_MASK | IBUS_CONTROL_MASK, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_r, kEvR, IBUS_SUPER_MASK | IBUS_MOD1_MASK, &key));
+  // The existing path still never sends a Super chord.
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_r, kEvR, IBUS_SUPER_MASK,
+                                     config::Config::ROMAN, true, &key));
+}
+
+TEST_F(KeyEventHandlerTest, AplShiftChordSendsNoBareModifier) {
+  // The engine calls GetAplShiftKeyEvent first and, when the server consumes
+  // the chord, never passes the key to GetKeyEvent. Releasing Ctrl before the
+  // key (a rolling release) must then not send a Ctrl-only event.
+  commands::KeyEvent key;
+  KeyEventHandler::AplShiftKeys keys;
+  keys.left_ctrl = true;
+  handler_->SetAplShiftKeys(keys);
+
+  // Ctrl down.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Control_L, kEvLeftCtrl, 0,
+                                             &key));
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_Control_L, kEvLeftCtrl, 0,
+                                     config::Config::ROMAN, true, &key));
+  // R down: an APL chord, consumed by the server.
+  ASSERT_TRUE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_CONTROL_MASK, &key));
+  // Ctrl up.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_Control_L, kEvLeftCtrl, IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+      &key));
+  EXPECT_FALSE(handler_->GetKeyEvent(
+      IBUS_Control_L, kEvLeftCtrl, IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+      config::Config::ROMAN, true, &key));
+  // R up.
+  EXPECT_FALSE(
+      handler_->GetAplShiftKeyEvent(IBUS_r, kEvR, IBUS_RELEASE_MASK, &key));
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_r, kEvR, IBUS_RELEASE_MASK,
+                                     config::Config::ROMAN, true, &key));
+
+  // A Ctrl tap afterwards is still sent as a modifier-only event, as before.
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(IBUS_Control_L, kEvLeftCtrl, 0,
+                                             &key));
+  EXPECT_FALSE(handler_->GetKeyEvent(IBUS_Control_L, kEvLeftCtrl, 0,
+                                     config::Config::ROMAN, true, &key));
+  EXPECT_FALSE(handler_->GetAplShiftKeyEvent(
+      IBUS_Control_L, kEvLeftCtrl, IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+      &key));
+  EXPECT_TRUE(handler_->GetKeyEvent(
+      IBUS_Control_L, kEvLeftCtrl, IBUS_CONTROL_MASK | IBUS_RELEASE_MASK,
+      config::Config::ROMAN, true, &key));
+}
+
 #undef EXPECT_MODIFIERS_PRESSED
 #undef EXPECT_NO_MODIFIERS_PRESSED
 

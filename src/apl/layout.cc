@@ -51,6 +51,21 @@ namespace {
 
 // Defines absl::string_view kEnGbLayoutTsv.
 #include "apl/en_gb_layout_tsv.inc"
+// Defines absl::string_view kEnUsLayoutTsv.
+#include "apl/en_us_layout_tsv.inc"
+
+// Parses a built-in layout. Returns std::nullopt, after logging, if the
+// embedded data is invalid.
+std::optional<Layout> ParseBuiltIn(absl::string_view locale,
+                                   absl::string_view tsv) {
+  absl::StatusOr<Layout> layout = Layout::Parse(tsv);
+  if (!layout.ok()) {
+    LOG(DFATAL) << "Built-in " << locale
+                << " APL layout is invalid: " << layout.status();
+    return std::nullopt;
+  }
+  return *std::move(layout);
+}
 
 // Checks one glyph cell. An empty cell is allowed and means "no glyph".
 absl::Status CheckGlyph(absl::string_view glyph, size_t line_number) {
@@ -115,16 +130,13 @@ absl::StatusOr<Layout> Layout::Parse(absl::string_view tsv) {
 const Layout* Layout::Get(absl::string_view locale) {
   if (locale == "en-GB") {
     static const absl::NoDestructor<std::optional<Layout>> kEnGb(
-        []() -> std::optional<Layout> {
-          absl::StatusOr<Layout> layout = Parse(kEnGbLayoutTsv);
-          if (!layout.ok()) {
-            LOG(DFATAL) << "Built-in en-GB APL layout is invalid: "
-                        << layout.status();
-            return std::nullopt;
-          }
-          return *std::move(layout);
-        }());
+        ParseBuiltIn("en-GB", kEnGbLayoutTsv));
     return kEnGb->has_value() ? &**kEnGb : nullptr;
+  }
+  if (locale == "en-US") {
+    static const absl::NoDestructor<std::optional<Layout>> kEnUs(
+        ParseBuiltIn("en-US", kEnUsLayoutTsv));
+    return kEnUs->has_value() ? &**kEnUs : nullptr;
   }
   return nullptr;
 }

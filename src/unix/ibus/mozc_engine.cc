@@ -282,6 +282,7 @@ void MozcEngine::Disable(IbusEngineWrapper* engine) {
   RevertSession(engine);
   GetCandidateWindowHandler(engine)->Hide(engine);
   key_event_handler_->Clear();
+  key_event_handler_->ClearAplShift();
 }
 
 namespace {
@@ -341,11 +342,13 @@ void MozcEngine::Enable(IbusEngineWrapper* engine) {
 }
 
 void MozcEngine::FocusIn(IbusEngineWrapper* engine) {
+  key_event_handler_->ClearAplShift();
   property_handler_->Register(engine);
   UpdatePreeditMethod();
 }
 
 void MozcEngine::FocusOut(IbusEngineWrapper* engine) {
+  key_event_handler_->ClearAplShift();
   GetCandidateWindowHandler(engine)->Hide(engine);
   property_handler_->ResetContentType(engine);
 
@@ -376,6 +379,25 @@ bool MozcEngine::ProcessKeyEvent(IbusEngineWrapper* engine, uint keyval,
                << ", modifiers: " << modifiers;
   if (property_handler_->IsDisabled()) {
     return false;
+  }
+
+  // APL shifting input: a key pressed while an enabled APL shift key is held.
+  // Only the server knows which physical keys have a glyph, so the chord is
+  // offered to it first. If the server does not consume it (no glyph, or the
+  // IME is off), the event continues down the usual path below, exactly as it
+  // did before.
+  if (commands::KeyEvent apl_key; key_event_handler_->GetAplShiftKeyEvent(
+          keyval, keycode, modifiers, &apl_key)) {
+    apl_key.set_activated(property_handler_->IsActivated());
+    apl_key.set_mode(property_handler_->GetOriginalCompositionMode());
+    MOZC_VLOG(2) << apl_key;
+    commands::Output apl_output;
+    if (client_->SendKeyWithContext(apl_key, commands::Context(),
+                                    &apl_output) &&
+        apl_output.consumed()) {
+      UpdateAll(engine, apl_output);
+      return true;
+    }
   }
 
   // layout_is_jp is only used determine Kana input with US layout.
@@ -520,6 +542,17 @@ void MozcEngine::UpdatePreeditMethod() {
   }
   preedit_method_ = config.has_preedit_method() ? config.preedit_method()
                                                 : config::Config::ROMAN;
+
+  // Which keys act as the APL shift. With no layout, APL input is off.
+  KeyEventHandler::AplShiftKeys apl_shift_keys;
+  if (const config::Config::AplConfig& apl_config = config.apl_config();
+      !apl_config.layout().empty()) {
+    apl_shift_keys.altgr = apl_config.shift_altgr();
+    apl_shift_keys.left_ctrl = apl_config.shift_left_ctrl();
+    apl_shift_keys.right_ctrl = apl_config.shift_right_ctrl();
+    apl_shift_keys.meta = apl_config.shift_meta();
+  }
+  key_event_handler_->SetAplShiftKeys(apl_shift_keys);
 }
 
 void MozcEngine::SyncData(bool force) {

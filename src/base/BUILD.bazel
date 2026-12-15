@@ -41,6 +41,7 @@ load(
     "//:config.bzl",
     "LINUX_MOZC_BROWSER_COMMAND",
     "LINUX_MOZC_DOCUMENT_DIR",
+    "LINUX_MOZC_PROFILE_DIR_NAME",
     "LINUX_MOZC_SERVER_DIR",
 )
 load("//bazel:run_build_tool.bzl", "mozc_run_build_tool")
@@ -477,6 +478,7 @@ mozc_cc_library(
     local_defines = mozc_select(
         linux = [
             'MOZC_DOCUMENT_DIR=\\"' + LINUX_MOZC_DOCUMENT_DIR + '\\"',
+            'MOZC_PROFILE_DIR_NAME=\\"' + LINUX_MOZC_PROFILE_DIR_NAME + '\\"',
             'MOZC_SERVER_DIR=\\"' + LINUX_MOZC_SERVER_DIR + '\\"',
         ],
     ),

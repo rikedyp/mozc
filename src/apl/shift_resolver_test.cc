@@ -203,6 +203,37 @@ TEST_F(ShiftResolverTest, ReadsModifiersBitfield) {
   EXPECT_THAT(Resolve(key, AplConfig()), Optional(Eq("⍷")));
 }
 
+TEST_F(ShiftResolverTest, Meta) {
+  constexpr KeyEvent::ModifierKey kLeftMeta[] = {KeyEvent::META,
+                                                 KeyEvent::LEFT_META};
+  constexpr KeyEvent::ModifierKey kRightMetaShift[] = {
+      KeyEvent::SHIFT, KeyEvent::META, KeyEvent::RIGHT_META};
+  constexpr KeyEvent::ModifierKey kMetaCtrl[] = {
+      KeyEvent::META, KeyEvent::LEFT_META, KeyEvent::CTRL, KeyEvent::LEFT_CTRL};
+  constexpr KeyEvent::ModifierKey kMetaLeftAlt[] = {
+      KeyEvent::META, KeyEvent::LEFT_META, KeyEvent::ALT, KeyEvent::LEFT_ALT};
+
+  // Off by default.
+  const AplConfig defaults;
+  EXPECT_FALSE(defaults.shift_meta());
+  EXPECT_EQ(Resolve(MakeKey("KeyR", kLeftMeta), defaults), std::nullopt);
+
+  AplConfig config = MakeConfig(false, false, false);
+  config.set_shift_meta(true);
+  // Either side, with and without Shift.
+  EXPECT_THAT(Resolve(MakeKey("KeyR", kLeftMeta), config), Optional(Eq("⍴")));
+  EXPECT_THAT(Resolve(MakeKey("KeyE", kRightMetaShift), config),
+              Optional(Eq("⍷")));
+  // Meta with Ctrl or Alt is left to the desktop or the application.
+  EXPECT_EQ(Resolve(MakeKey("KeyR", kMetaCtrl), config), std::nullopt);
+  EXPECT_EQ(Resolve(MakeKey("KeyR", kMetaLeftAlt), config), std::nullopt);
+  // A key without a glyph falls through, e.g. Meta+Space.
+  EXPECT_EQ(Resolve(MakeKey("Space", kLeftMeta), config), std::nullopt);
+  // The other shift keys stay off.
+  EXPECT_EQ(Resolve(MakeKey("KeyR", kAltGr), config), std::nullopt);
+  EXPECT_EQ(Resolve(MakeKey("KeyR", kLeftCtrl), config), std::nullopt);
+}
+
 TEST(IsAplShiftHeldTest, MatchesResolver) {
   const AplConfig config;
   EXPECT_TRUE(IsAplShiftHeld(MakeKey("Space", kAltGr), config));

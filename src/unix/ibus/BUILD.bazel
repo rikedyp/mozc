@@ -208,6 +208,7 @@ mozc_cc_library(
         ":ibus_wrapper",
         "//base:clock",
         "//base:const",
+        "//base:dom_code",
         "//base:file_util",
         "//base:system_util",
         "//base:util",
