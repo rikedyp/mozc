@@ -48,6 +48,8 @@ constexpr uint32_t kCtrlMask =
     KeyEvent::CTRL | KeyEvent::LEFT_CTRL | KeyEvent::RIGHT_CTRL;
 constexpr uint32_t kShiftMask =
     KeyEvent::SHIFT | KeyEvent::LEFT_SHIFT | KeyEvent::RIGHT_SHIFT;
+constexpr uint32_t kMetaMask =
+    KeyEvent::META | KeyEvent::LEFT_META | KeyEvent::RIGHT_META;
 constexpr uint32_t kCapsMask = KeyEvent::CAPS;
 
 uint32_t Ignore(uint32_t modifiers, uint32_t modifiers_to_be_ignored) {
@@ -109,7 +111,7 @@ void KeyEventUtil::NormalizeModifiers(const KeyEvent& key_event,
   constexpr uint32_t kIgnorableModifierMask =
       (KeyEvent::CAPS | KeyEvent::LEFT_ALT | KeyEvent::RIGHT_ALT |
        KeyEvent::LEFT_CTRL | KeyEvent::RIGHT_CTRL | KeyEvent::LEFT_SHIFT |
-       KeyEvent::RIGHT_SHIFT);
+       KeyEvent::RIGHT_SHIFT | KeyEvent::LEFT_META | KeyEvent::RIGHT_META);
 
   RemoveModifiers(key_event, kIgnorableModifierMask, new_key_event);
 
@@ -196,6 +198,9 @@ void KeyEventUtil::RemoveModifiers(const KeyEvent& key_event,
   if (HasShift(remove_modifiers)) {
     remove_modifiers |= KeyEvent::LEFT_SHIFT | KeyEvent::RIGHT_SHIFT;
   }
+  if (HasMeta(remove_modifiers)) {
+    remove_modifiers |= KeyEvent::LEFT_META | KeyEvent::RIGHT_META;
+  }
 
   new_key_event->clear_modifier_keys();
   for (size_t i = 0; i < key_event.modifier_keys_size(); ++i) {
@@ -245,6 +250,10 @@ bool KeyEventUtil::HasCtrl(uint32_t modifiers) {
 
 bool KeyEventUtil::HasShift(uint32_t modifiers) {
   return Any(modifiers, kShiftMask);
+}
+
+bool KeyEventUtil::HasMeta(uint32_t modifiers) {
+  return Any(modifiers, kMetaMask);
 }
 
 bool KeyEventUtil::HasCaps(uint32_t modifiers) {

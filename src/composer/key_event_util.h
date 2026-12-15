@@ -80,6 +80,8 @@ class KeyEventUtil {
   static bool HasAlt(uint32_t modifiers);
   static bool HasCtrl(uint32_t modifiers);
   static bool HasShift(uint32_t modifiers);
+  // The Windows / Command / Super key: META, LEFT_META or RIGHT_META.
+  static bool HasMeta(uint32_t modifiers);
   static bool HasCaps(uint32_t modifiers);
 
   // These functions doesn't consider CAPS.

@@ -562,5 +562,31 @@ TEST(KeyEventUtilTest, IsNumpadKey) {
   }
 }
 
+TEST(KeyEventUtilTest, Meta) {
+  EXPECT_TRUE(KeyEventUtil::HasMeta(KeyEvent::META));
+  EXPECT_TRUE(KeyEventUtil::HasMeta(KeyEvent::LEFT_META));
+  EXPECT_TRUE(KeyEventUtil::HasMeta(KeyEvent::RIGHT_META | KeyEvent::SHIFT));
+  EXPECT_FALSE(KeyEventUtil::HasMeta(0));
+  EXPECT_FALSE(KeyEventUtil::HasMeta(KeyEvent::ALT | KeyEvent::CTRL));
+  // Meta is not Alt, although the keymap key name "Meta" is an alias of Alt.
+  EXPECT_FALSE(KeyEventUtil::HasAlt(KeyEvent::META | KeyEvent::LEFT_META));
+
+  // Normalization drops the side and keeps META, so that a Meta chord is
+  // never mistaken for the plain key.
+  KeyEvent key_event;
+  key_event.set_key_code('r');
+  key_event.add_modifier_keys(KeyEvent::META);
+  key_event.add_modifier_keys(KeyEvent::LEFT_META);
+  KeyEvent normalized;
+  KeyEventUtil::NormalizeModifiers(key_event, &normalized);
+  EXPECT_EQ(KeyEventUtil::GetModifiers(normalized), KeyEvent::META);
+  EXPECT_EQ(normalized.key_code(), 'r');
+
+  // The modifier bits still fit the 16 bits of a KeyInformation.
+  KeyInformation info = 0;
+  ASSERT_TRUE(KeyEventUtil::GetKeyInformation(key_event, &info));
+  EXPECT_EQ(info >> 48, KeyEvent::META | KeyEvent::LEFT_META);
+}
+
 }  // namespace
 }  // namespace mozc

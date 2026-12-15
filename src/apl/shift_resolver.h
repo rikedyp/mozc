@@ -28,8 +28,8 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Resolves a key event to an APL glyph for shifting input: the APL shift key
-// (AltGr, Left Ctrl or Right Ctrl, as configured) held with a key, alone or
-// with Shift.
+// (AltGr, Left Ctrl, Right Ctrl or Meta, as configured) held with a key, alone
+// or with Shift.
 //
 // The physical key comes from commands::KeyEvent::physical_key, so the result
 // does not depend on the OS keyboard layout. The level comes from the
@@ -56,6 +56,8 @@ namespace apl {
 //   Windows reports a fake left Ctrl with AltGr, and Windows treats Ctrl+RAlt
 //   as AltGr anyway.
 // - Left Ctrl / Right Ctrl: that side's Ctrl bit, with no Alt bit at all.
+// - Meta (the Windows / Command / Super key, either side): any Meta bit, with
+//   no Alt and no Ctrl bit.
 // A generic CTRL or ALT bit without side information never counts.
 bool IsAplShiftHeld(const commands::KeyEvent& key,
                     const config::Config::AplConfig& config);
