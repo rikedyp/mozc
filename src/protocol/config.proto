@@ -393,6 +393,10 @@ message Config {
     optional bool shift_altgr = 2 [default = true];
     optional bool shift_left_ctrl = 3 [default = false];
     optional bool shift_right_ctrl = 4 [default = false];
+    // The Windows key, the Command key on macOS, Super on Linux: either side.
+    // Desktop shortcuts that use this key and a key with an APL glyph stop
+    // working while the IME is active.
+    optional bool shift_meta = 5 [default = false];
   }
   optional AplConfig apl_config = 2000;
 }

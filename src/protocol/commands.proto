@@ -235,6 +235,15 @@ message KeyEvent {
     RIGHT_ALT = 512;
     RIGHT_SHIFT = 1024;
     CAPS = 2048;
+    // The Windows key, the Command key on macOS, Super on Linux. Named after
+    // the W3C KeyboardEvent.code values "MetaLeft" and "MetaRight". Clients
+    // set META together with the side that is held. Only APL shifting input
+    // uses these bits; clients need not send them otherwise. They are
+    // unrelated to the keymap key names "Meta", "Super" and "Hyper", which
+    // are aliases of Alt (composer/key_parser.cc).
+    META = 4096;
+    LEFT_META = 8192;
+    RIGHT_META = 16384;
   }
   // LINT.ThenChange(
   //     composer/key_parser.cc,
