@@ -41,8 +41,11 @@
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
 #include "absl/time/time.h"
+#include "apl/layout.h"
+#include "apl/shift_resolver.h"
 #include "base/clock.h"
 #include "base/port.h"
 #include "base/strings/unicode.h"
@@ -119,6 +122,20 @@ bool IsPureModifierKeyEvent(const commands::KeyEvent& key) {
     return false;
   }
   return true;
+}
+
+// Returns true if |key| is plain typing for APL shifting input: a printable
+// character or Space, with no Ctrl or Alt (Shift and Caps Lock are allowed).
+bool IsAplPlainKey(const commands::KeyEvent& key) {
+  const uint32_t modifiers = KeyEventUtil::GetModifiers(key);
+  if (KeyEventUtil::HasCtrl(modifiers) || KeyEventUtil::HasAlt(modifiers)) {
+    return false;
+  }
+  if (key.has_special_key()) {
+    return key.special_key() == commands::KeyEvent::SPACE;
+  }
+  return (key.has_key_code() && key.key_code() > 32) ||
+         !key.key_string().empty();
 }
 
 bool IsPureSpaceKey(const commands::KeyEvent& key) {
@@ -444,6 +461,18 @@ bool Session::TestSendKey(commands::Command* command) {
 
   // Precomposition
   if (state == ImeContext::PRECOMPOSITION) {
+    // APL shifting input decides before the keymap, the same way as
+    // MaybeHandleAplKey() does in SendKey.
+    absl::string_view apl_glyph;
+    switch (GetAplKeyAction(key, &apl_glyph)) {
+      case AplKeyAction::kGlyph:
+        return DoNothing(command);
+      case AplKeyAction::kPassThrough:
+        return EchoBack(command);
+      case AplKeyAction::kNone:
+        break;
+    }
+
     keymap::PrecompositionState::Commands key_command;
     const bool is_suggestion =
         context_->converter().CheckState(EngineConverterInterface::SUGGESTION);
@@ -615,6 +644,9 @@ bool Session::SendKeyDirectInputState(commands::Command* command) {
 }
 
 bool Session::SendKeyPrecompositionState(commands::Command* command) {
+  if (MaybeHandleAplKey(command)) {
+    return true;
+  }
   keymap::PrecompositionState::Commands key_command;
   const keymap::KeyMapManager* keymap = &context_->GetKeyMapManager();
   const bool result =
@@ -707,6 +739,9 @@ bool Session::SendKeyPrecompositionState(commands::Command* command) {
 }
 
 bool Session::SendKeyCompositionState(commands::Command* command) {
+  if (MaybeHandleAplKey(command)) {
+    return true;
+  }
   keymap::CompositionState::Commands key_command;
   const keymap::KeyMapManager* keymap = &context_->GetKeyMapManager();
   const bool result =
@@ -1473,6 +1508,65 @@ absl::Time Session::create_session_time() const {
 
 absl::Time Session::last_command_time() const {
   return context_->last_command_time();
+}
+
+Session::AplKeyAction Session::GetAplKeyAction(
+    const commands::KeyEvent& key, absl::string_view* glyph) const {
+  const config::Config::AplConfig& apl_config =
+      context_->GetConfig().apl_config();
+  if (apl_config.layout().empty()) {
+    return AplKeyAction::kNone;
+  }
+  const apl::Layout* layout = apl::Layout::Get(apl_config.layout());
+  if (layout == nullptr) {
+    return AplKeyAction::kNone;
+  }
+  if (const std::optional<absl::string_view> resolved =
+          apl::ResolveShiftedGlyph(key, apl_config, *layout);
+      resolved.has_value()) {
+    *glyph = *resolved;
+    return AplKeyAction::kGlyph;
+  }
+  if (IsAplPlainKey(key)) {
+    return AplKeyAction::kPassThrough;
+  }
+  return AplKeyAction::kNone;
+}
+
+bool Session::MaybeHandleAplKey(commands::Command* command) {
+  if (!command->input().has_key()) {
+    return false;
+  }
+  absl::string_view glyph;
+  switch (GetAplKeyAction(command->input().key(), &glyph)) {
+    case AplKeyAction::kNone:
+      return false;
+    case AplKeyAction::kPassThrough:
+      // During a composition, plain keys keep their upstream meaning, so that
+      // they cannot overtake the preedit.
+      if (context_->state() != ImeContext::PRECOMPOSITION) {
+        return false;
+      }
+      EchoBackAndClearUndoContext(command);
+      return true;
+    case AplKeyAction::kGlyph: {
+      // Commit any composition as typed, followed by the glyph. Read the key
+      // event's physical_key before anything rebuilds the key (InsertSpace
+      // does), which is why this runs ahead of the keymap.
+      std::string key;
+      std::string value;
+      if (context_->state() == ImeContext::COMPOSITION) {
+        key = context_->composer().GetQueryForConversion();
+        value = context_->composer().GetStringForSubmission();
+      }
+      absl::StrAppend(&key, glyph);
+      absl::StrAppend(&value, glyph);
+      ClearUndoContext();
+      CommitStringDirectly(key, value, command);
+      return true;
+    }
+  }
+  return false;
 }
 
 bool Session::InsertCharacter(commands::Command* command) {
