@@ -38,6 +38,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -564,6 +565,38 @@ TEST_F(KeyEventHandlerTest, CustomActivationKeyTest) {
     EXPECT_EQ(actual_input.key().modifier_keys(0), commands::KeyEvent::CTRL);
     EXPECT_FALSE(actual_input.key().has_special_key());
   }
+}
+
+// Real Windows also reports which Ctrl is held (VK_LCONTROL), which adds the
+// LEFT_CTRL side bit for APL shifting input. A direct-mode key such as Ctrl+J
+// must still turn the IME on.
+TEST_F(KeyEventHandlerTest, DirectModeKeyMatchesWithSideModifierBits) {
+  InputBehavior behavior;
+  behavior.prefer_kana_input = false;
+  behavior.disabled = false;
+  behavior.direct_mode_keys = GetDirectModeKeysCtrlJToEnableIME();
+
+  KeyboardStatus keyboard_status;
+  keyboard_status.SetState('J', kPressed);
+  keyboard_status.SetState(VK_CONTROL, kPressed);
+  keyboard_status.SetState(VK_LCONTROL, kPressed);
+
+  InputState ime_state;
+  ime_state.logical_conversion_mode =
+      IME_CMODE_NATIVE | IME_CMODE_FULLSHAPE | IME_CMODE_ROMAN;
+  ime_state.visible_conversion_mode = ime_state.logical_conversion_mode;
+  ime_state.open = false;
+
+  KeyboardMock keyboard(false);
+  commands::KeyEvent key;
+  const KeyEventHandlerResult result = TestableKeyEventHandler::HandleKey(
+      VirtualKey::FromVirtualKey('J'), /*scan_code=*/0x24, /*is_key_down=*/true,
+      keyboard_status, behavior, ime_state, &keyboard, &key);
+  EXPECT_TRUE(result.succeeded);
+  EXPECT_TRUE(result.should_be_eaten);
+  EXPECT_TRUE(result.should_be_sent_to_server);
+  // The side bit is still sent to the server.
+  EXPECT_EQ(key.modifier_keys_size(), 2);
 }
 
 // A user can assign CTRL+\ to enable IME.  See b/3033135 for details.
@@ -3091,6 +3124,159 @@ TEST_F(KeyEventHandlerTest, PhysicalKeyIsSentToServer) {
     EXPECT_TRUE(actual_input.key().has_physical_key());
     EXPECT_EQ(actual_input.key().physical_key(), "KeyA");
   }
+}
+
+// APL shifting input: chords must reach the server with the physical key, the
+// side of each Ctrl and Alt, and Shift.
+
+using KeyEvent = ::mozc::commands::KeyEvent;
+
+// Converts a key like ConvertWithScanCode() does, and also returns whether the
+// conversion succeeded, i.e. whether the key can be sent to the server.
+bool ConvertChord(const VirtualKey& virtual_key, uint8_t scan_code,
+                  const KeyboardStatus& keyboard_status,
+                  commands::KeyEvent* key) {
+  const LParamKeyInfo lparam(CreateLParam(0x0001,     // repeat_count
+                                          scan_code,  // scan_code
+                                          false,      // is_extended_key
+                                          false,      // has_context_code
+                                          false,    // is_previous_state_down
+                                          false));  // is_in_transition_state
+  KeyboardMock keyboard(false);
+  InputBehavior behavior;
+  InputState ime_state;
+  ime_state.open = true;
+  ime_state.logical_conversion_mode = IME_CMODE_NATIVE | IME_CMODE_ROMAN;
+  ime_state.visible_conversion_mode = ime_state.logical_conversion_mode;
+  return TestableKeyEventHandler::ConvertToKeyEvent(
+      virtual_key, lparam.GetExtendedScanCode(), /*is_key_down=*/true,
+      /*is_menu_active=*/false, behavior, ime_state, keyboard_status,
+      &keyboard, key);
+}
+
+std::set<int> GetModifierSet(const commands::KeyEvent& key) {
+  return std::set<int>(key.modifier_keys().begin(), key.modifier_keys().end());
+}
+
+// What Windows reports while AltGr is held on a layout with AltGr (UK): a fake
+// left Ctrl and the right Alt.
+KeyboardStatus AltGrStatus() {
+  KeyboardStatus keyboard_status;
+  keyboard_status.SetState(VK_CONTROL, kPressed);
+  keyboard_status.SetState(VK_LCONTROL, kPressed);
+  keyboard_status.SetState(VK_MENU, kPressed);
+  keyboard_status.SetState(VK_RMENU, kPressed);
+  return keyboard_status;
+}
+
+TEST(KeyEventHandlerAplTest, AltGrLetter) {
+  KeyboardStatus keyboard_status = AltGrStatus();
+  keyboard_status.SetState('R', kPressed);
+  commands::KeyEvent key;
+  ASSERT_TRUE(ConvertChord(VirtualKey::FromVirtualKey('R'), 0x13,
+                           keyboard_status, &key));
+  EXPECT_EQ(key.physical_key(), "KeyR");
+  EXPECT_EQ(key.key_code(), 'r');
+  EXPECT_EQ(GetModifierSet(key),
+            (std::set<int>{KeyEvent::CTRL, KeyEvent::ALT, KeyEvent::LEFT_CTRL,
+                           KeyEvent::RIGHT_ALT}));
+}
+
+TEST(KeyEventHandlerAplTest, AltGrShiftLetter) {
+  KeyboardStatus keyboard_status = AltGrStatus();
+  keyboard_status.SetState(VK_SHIFT, kPressed);
+  keyboard_status.SetState(VK_LSHIFT, kPressed);
+  keyboard_status.SetState('E', kPressed);
+  commands::KeyEvent key;
+  ASSERT_TRUE(ConvertChord(VirtualKey::FromVirtualKey('E'), 0x12,
+                           keyboard_status, &key));
+  EXPECT_EQ(key.physical_key(), "KeyE");
+  EXPECT_EQ(GetModifierSet(key),
+            (std::set<int>{KeyEvent::SHIFT, KeyEvent::CTRL, KeyEvent::ALT,
+                           KeyEvent::LEFT_CTRL, KeyEvent::RIGHT_ALT}));
+}
+
+TEST(KeyEventHandlerAplTest, AltGrShiftDigitIsSent) {
+  // Ctrl+Shift+<non-letter> is dropped upstream. With a physical key it is
+  // sent, and keeps SHIFT so that the server can pick the APL level.
+  KeyboardStatus keyboard_status = AltGrStatus();
+  keyboard_status.SetState(VK_SHIFT, kPressed);
+  keyboard_status.SetState(VK_LSHIFT, kPressed);
+  keyboard_status.SetState('4', kPressed);
+  commands::KeyEvent key;
+  ASSERT_TRUE(ConvertChord(VirtualKey::FromVirtualKey('4'), 0x05,
+                           keyboard_status, &key));
+  EXPECT_EQ(key.physical_key(), "Digit4");
+  EXPECT_FALSE(key.has_special_key());
+  const std::set<int> modifiers = GetModifierSet(key);
+  EXPECT_TRUE(modifiers.contains(KeyEvent::SHIFT));
+  EXPECT_TRUE(modifiers.contains(KeyEvent::LEFT_CTRL));
+  EXPECT_TRUE(modifiers.contains(KeyEvent::RIGHT_ALT));
+}
+
+TEST(KeyEventHandlerAplTest, AltGrDigitIsSent) {
+  KeyboardStatus keyboard_status = AltGrStatus();
+  keyboard_status.SetState('4', kPressed);
+  commands::KeyEvent key;
+  ASSERT_TRUE(ConvertChord(VirtualKey::FromVirtualKey('4'), 0x05,
+                           keyboard_status, &key));
+  EXPECT_EQ(key.physical_key(), "Digit4");
+  const std::set<int> modifiers = GetModifierSet(key);
+  EXPECT_FALSE(modifiers.contains(KeyEvent::SHIFT));
+  EXPECT_TRUE(modifiers.contains(KeyEvent::RIGHT_ALT));
+}
+
+TEST(KeyEventHandlerAplTest, CtrlShiftDigitWithoutPhysicalKeyIsDropped) {
+  // Upstream behavior is kept when the physical key is unknown.
+  KeyboardStatus keyboard_status;
+  keyboard_status.SetState(VK_CONTROL, kPressed);
+  keyboard_status.SetState(VK_LCONTROL, kPressed);
+  keyboard_status.SetState(VK_SHIFT, kPressed);
+  keyboard_status.SetState('4', kPressed);
+  commands::KeyEvent key;
+  EXPECT_FALSE(ConvertChord(VirtualKey::FromVirtualKey('4'), 0x00,
+                           keyboard_status, &key));
+  EXPECT_FALSE(key.has_physical_key());
+}
+
+TEST(KeyEventHandlerAplTest, RealCtrlAltIsNotAltGr) {
+  KeyboardStatus keyboard_status;
+  keyboard_status.SetState(VK_CONTROL, kPressed);
+  keyboard_status.SetState(VK_LCONTROL, kPressed);
+  keyboard_status.SetState(VK_MENU, kPressed);
+  keyboard_status.SetState(VK_LMENU, kPressed);
+  keyboard_status.SetState('R', kPressed);
+  commands::KeyEvent key;
+  ASSERT_TRUE(ConvertChord(VirtualKey::FromVirtualKey('R'), 0x13,
+                           keyboard_status, &key));
+  EXPECT_EQ(GetModifierSet(key),
+            (std::set<int>{KeyEvent::CTRL, KeyEvent::ALT, KeyEvent::LEFT_CTRL,
+                           KeyEvent::LEFT_ALT}));
+}
+
+TEST(KeyEventHandlerAplTest, RightCtrl) {
+  KeyboardStatus keyboard_status;
+  keyboard_status.SetState(VK_CONTROL, kPressed);
+  keyboard_status.SetState(VK_RCONTROL, kPressed);
+  keyboard_status.SetState('R', kPressed);
+  commands::KeyEvent key;
+  ASSERT_TRUE(ConvertChord(VirtualKey::FromVirtualKey('R'), 0x13,
+                           keyboard_status, &key));
+  EXPECT_EQ(key.key_code(), 'r');
+  EXPECT_EQ(GetModifierSet(key),
+            (std::set<int>{KeyEvent::CTRL, KeyEvent::RIGHT_CTRL}));
+}
+
+TEST(KeyEventHandlerAplTest, NoSideBitsWithoutCtrlOrAlt) {
+  KeyboardStatus keyboard_status;
+  keyboard_status.SetState(VK_SHIFT, kPressed);
+  keyboard_status.SetState(VK_LSHIFT, kPressed);
+  keyboard_status.SetState('R', kPressed);
+  commands::KeyEvent key;
+  ASSERT_TRUE(ConvertChord(VirtualKey::FromVirtualKey('R'), 0x13,
+                           keyboard_status, &key));
+  EXPECT_EQ(key.key_code(), 'R');
+  EXPECT_EQ(key.modifier_keys_size(), 0);
 }
 
 }  // namespace
