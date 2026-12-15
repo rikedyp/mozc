@@ -138,9 +138,14 @@ inline constexpr char kEventPathPrefix[] = "GoogleJapaneseInput.event.";
 inline constexpr char kEventPathPrefix[] = "Mozc.event.";
 #endif  // GOOGLE_JAPANESE_INPUT_BUILD
 #else   // __linux__ including __ANDROID__
-inline constexpr char kMozcServerName[] = "mozc_server";
+// APL IME: the server binary name and the named-event (POSIX semaphore) prefix
+// differ from upstream Mozc so that both can run in one login session. The
+// semaphore name is a hash of prefix + uid + event name and nothing else, so
+// with upstream's "mozc.event." the two products' launchers would share (and
+// sem_unlink) one semaphore.
+inline constexpr char kMozcServerName[] = "aplime_server";
 inline constexpr char kMozcRenderer[] = "mozc_renderer";
-inline constexpr char kEventPathPrefix[] = "mozc.event.";
+inline constexpr char kEventPathPrefix[] = "aplime.event.";
 inline constexpr char kMozcTool[] = "mozc_tool";
 #endif  // _WIN32, __APPLE__, or else
 

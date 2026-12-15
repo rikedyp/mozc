@@ -267,8 +267,11 @@ bool IPCPathManager::GetPathName(std::string *ipc_name) const {
 #elif defined(__APPLE__)
   ipc_name->assign(MacUtil::GetLabelForSuffix(""));
 #else   // not _WIN32 nor __APPLE__
-  // GetUserIPCName("<name>") => "/tmp/.mozc.<key>.<name>"
-  constexpr char kIPCPrefix[] = "/tmp/.mozc.";
+  // GetUserIPCName("<name>") => "/tmp/.aplime.<key>.<name>"
+  // APL IME: upstream uses "/tmp/.mozc.". The random <key> (read from the
+  // profile directory) already keeps the sockets apart; the distinct prefix
+  // only makes them tell-apart-able in `ss -xl`.
+  constexpr char kIPCPrefix[] = "/tmp/.aplime.";
   *ipc_name = kIPCPrefix;
 #endif  // _WIN32
 
