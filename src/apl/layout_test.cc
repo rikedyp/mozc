@@ -105,7 +105,8 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST(LayoutTest, UnknownLocale) {
   EXPECT_EQ(Layout::Get(""), nullptr);
-  EXPECT_EQ(Layout::Get("en-US"), nullptr);
+  EXPECT_EQ(Layout::Get("en-us"), nullptr);
+  EXPECT_EQ(Layout::Get("fr-FR"), nullptr);
   EXPECT_EQ(Layout::Get("en_GB"), nullptr);
 }
 
@@ -134,6 +135,47 @@ TEST(LayoutTest, BuiltInEnGb) {
   // A key with only the first level.
   EXPECT_THAT(layout->Lookup("KeyX", Level::kApl), Optional(Eq("⊃")));
   EXPECT_EQ(layout->Lookup("KeyX", Level::kAplShift), std::nullopt);
+}
+
+TEST(LayoutTest, BuiltInEnUs) {
+  const Layout* layout = Layout::Get("en-US");
+  ASSERT_NE(layout, nullptr);
+  EXPECT_EQ(layout, Layout::Get("en-US"));  // The same object every time.
+  EXPECT_NE(layout, Layout::Get("en-GB"));
+  EXPECT_EQ(layout->size(), 47);
+
+  // The one difference from en-GB: the tacks are on the key right of "]", not
+  // on the key left of Z, which US keyboards do not have.
+  EXPECT_THAT(layout->Lookup("Backslash", Level::kApl), Optional(Eq("⊢")));
+  EXPECT_THAT(layout->Lookup("Backslash", Level::kAplShift),
+              Optional(Eq("⊣")));
+  EXPECT_EQ(layout->Lookup("IntlBackslash", Level::kApl), std::nullopt);
+  EXPECT_EQ(layout->Lookup("IntlBackslash", Level::kAplShift), std::nullopt);
+}
+
+TEST(LayoutTest, EnUsMatchesEnGbOnSharedKeys) {
+  const Layout* us = Layout::Get("en-US");
+  const Layout* gb = Layout::Get("en-GB");
+  ASSERT_NE(us, nullptr);
+  ASSERT_NE(gb, nullptr);
+  for (const absl::string_view code :
+       {"Backquote", "Digit1",    "Digit2",      "Digit3",       "Digit4",
+        "Digit5",    "Digit6",    "Digit7",      "Digit8",       "Digit9",
+        "Digit0",    "Minus",     "Equal",       "KeyQ",         "KeyW",
+        "KeyE",      "KeyR",      "KeyT",        "KeyY",         "KeyU",
+        "KeyI",      "KeyO",      "KeyP",        "BracketLeft",  "BracketRight",
+        "KeyA",      "KeyS",      "KeyD",        "KeyF",         "KeyG",
+        "KeyH",      "KeyJ",      "KeyK",        "KeyL",         "Semicolon",
+        "Quote",     "KeyZ",      "KeyX",        "KeyC",         "KeyV",
+        "KeyB",      "KeyN",      "KeyM",        "Comma",        "Period",
+        "Slash"}) {
+    EXPECT_TRUE(us->Lookup(code, Level::kApl).has_value()) << code;
+    EXPECT_EQ(us->Lookup(code, Level::kApl), gb->Lookup(code, Level::kApl))
+        << code;
+    EXPECT_EQ(us->Lookup(code, Level::kAplShift),
+              gb->Lookup(code, Level::kAplShift))
+        << code;
+  }
 }
 
 }  // namespace

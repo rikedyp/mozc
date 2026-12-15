@@ -46,12 +46,21 @@ mozc_embed_file(
     var_name = "kEnGbLayoutTsv",
 )
 
+mozc_embed_file(
+    name = "en_us_layout_tsv_inc",
+    srcs = ["//data/apl:en_US.tsv"],
+    out = "en_us_layout_tsv.inc",
+    as_string_view = True,
+    var_name = "kEnUsLayoutTsv",
+)
+
 mozc_cc_library(
     name = "layout",
     srcs = ["layout.cc"],
     hdrs = [
         "layout.h",
         ":en_gb_layout_tsv_inc",
+        ":en_us_layout_tsv_inc",
     ],
     visibility = ["//session:__pkg__"],
     deps = [
