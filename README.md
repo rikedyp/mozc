@@ -1,3 +1,54 @@
+APL IME (work in progress)
+==========================
+
+> [!WARNING]
+> This repository is a work-in-progress **input method editor (IME) for Dyalog
+> APL**, based on a fork of [Mozc](https://github.com/google/mozc). It is not
+> ready for general use yet.
+
+The plan for the project is in
+[discussion #11](https://github.com/rikedyp/mozc/discussions/11).
+
+Current status
+--------------
+
+APL glyphs can be typed with a **shifting key**: you hold an APL shift key and
+press a character key, and the IME commits the APL glyph for that physical key.
+Glyphs come from the Dyalog keyboard layouts. Layouts are looked up by physical
+key position, so they work whatever the OS keyboard layout is.
+
+* **Layouts:** en-GB (the default) and en-US.
+* **Shift keys:** set in `Config.apl_config`. Any combination of AltGr
+  (Right Alt), Right Ctrl, Left Ctrl and Meta (Windows/Super) can be enabled.
+  AltGr and Right Ctrl are on by default.
+
+### Windows
+
+* Registers as a text service under English (United Kingdom) as
+  **APL IME (UK)**, and opens on activation.
+* **Right Ctrl** is the shift key that works. A Windows text service runs on
+  the US layout whatever language it is registered for. On that layout Right
+  Alt is a plain Alt, and Alt chords never reach the text service, so AltGr
+  cannot be the shift key yet.
+
+### Linux (IBus)
+
+* Registers with IBus as component `org.freedesktop.IBus.AplIme` with a single
+  `apl-ime` engine (**APL IME**). It has its own server binary
+  (`aplime_server`), profile directory and install prefix (`/opt/aplime` by
+  default), so it can be installed next to Mozc.
+* AltGr, Left/Right Ctrl and Meta all work as shift keys. Chords with a key
+  that isn't enabled, or with more than one modifier held, are left alone, so
+  desktop shortcuts keep working.
+
+Not done yet: macOS, other locales, picking the layout from the
+OS, a settings UI, and the prefix (e.g. backtick) input method. See the plan
+for the full roadmap.
+
+The rest of this README is the upstream Mozc README.
+
+---
+
 [Mozc - a Japanese Input Method Editor designed for multi-platform](https://github.com/google/mozc)
 ===================================
 
