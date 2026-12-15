@@ -33,6 +33,7 @@
 
 #include "testing/gunit.h"
 #include "unix/ibus/ibus_config.pb.h"
+#include "unix/ibus/main.h"
 
 namespace mozc {
 namespace ibus {
@@ -51,15 +52,17 @@ active_on_launch: False
 )";
   EXPECT_TRUE(config.LoadConfig(config_data));
 
-  const std::string expected_xml = R"(<engines>
+  // APL IME: the icon path depends on the install prefix in config.bzl, so it
+  // is taken from the generated main.h instead of being spelled out.
+  const std::string expected_xml = std::string(R"(<engines>
 <engine>
-  <description>Mozc (Japanese Input Method)</description>
-  <language>ja</language>
-  <icon>/usr/share/ibus-mozc/product_icon.png</icon>
+  <description>APL IME (APL Input Method)</description>
+  <language>en</language>
+  <icon>)") + kEngineIcon + R"(</icon>
   <rank>80</rank>
   <icon_prop_key>InputMode</icon_prop_key>
   <symbol>あ</symbol>
-  <setup>/usr/lib/mozc/mozc_tool --mode=config_dialog</setup>
+  <setup></setup>
   <name>mozc-jp</name>
   <longname>Mozc</longname>
   <layout>default</layout>
