@@ -29,6 +29,7 @@
 
 #include "unix/ibus/key_translator.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <tuple>
@@ -36,10 +37,15 @@
 #include "absl/log/check.h"
 #include "absl/strings/string_view.h"
 #include "base/container/flat_map.h"
+#include "base/dom_code.h"
 #include "base/vlog.h"
 
 namespace mozc {
 namespace {
+// evdev KEY_YEN (<linux/input-event-codes.h>), the JIS yen-sign key. IBus
+// keycodes are evdev codes.
+constexpr uint kEvdevKeyYen = 124;
+
 constexpr auto kSpecialKeyMap =
     CreateFlatMap<uint, commands::KeyEvent::SpecialKey>({
         {IBUS_space, commands::KeyEvent::SPACE},
@@ -321,6 +327,19 @@ bool KeyTranslator::Translate(uint keyval, uint keycode, uint modifiers,
   DCHECK(out_event) << "out_event is nullptr";
   out_event->Clear();
 
+  // Report the physical key. IBus hands engines the evdev code (X keycode - 8)
+  // on every client path, whatever the active XKB layout or modifiers. Set it
+  // before any early return so that every event that reaches the server
+  // carries it. Leave it unset for codes that are not in the table, e.g. 0 or
+  // the scratch keycodes used by synthetic input.
+  if (keycode <= 0xFFFF) {
+    if (const std::optional<absl::string_view> code =
+            dom_code::FromEvdev(static_cast<uint16_t>(keycode));
+        code.has_value()) {
+      out_event->set_physical_key(*code);
+    }
+  }
+
   // Due to historical reasons, many linux ditributions set Hiragana_Katakana
   // key as Hiragana key (which is Katkana key with shift modifier). So, we
   // translate Hiragana_Katanaka key as Hiragana key by mapping table, and
@@ -385,7 +404,7 @@ bool KeyTranslator::IsKanaAvailable(uint keyval, uint keycode, uint modifiers,
   // key generate the same |keyval|. In this case, we have to check |keycode|
   // to return an appropriate string. See the following IBus issue for
   // details: https://github.com/ibus/ibus/issues/73
-  if (layout_is_jp && keyval == '\\' && keycode == IBUS_bar) {
+  if (layout_is_jp && keyval == '\\' && keycode == kEvdevKeyYen) {
     keyval = U'¥';  // U+00A5
   }
 
