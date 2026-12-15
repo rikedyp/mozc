@@ -100,5 +100,18 @@ int TsfProfile::GetDescriptionTextIndex() {
   return IDS_TEXTSERVICE_DISPLAYNAME_SYNONYM;
 }
 
+HKL TsfProfile::GetSubstituteKeyboardLayout() {
+#ifdef GOOGLE_JAPANESE_INPUT_BUILD
+  return nullptr;
+#else   // GOOGLE_JAPANESE_INPUT_BUILD
+  // The default keyboard layout of the profile's language, whose HKL has the
+  // language ID in both words. The OS layout keeps typing plain characters
+  // (and gives AltGr where the layout has one), while APL glyphs are resolved
+  // by physical key.
+  return reinterpret_cast<HKL>(static_cast<ULONG_PTR>(
+      MAKELONG(kTextServiceLanguage, kTextServiceLanguage)));
+#endif  // GOOGLE_JAPANESE_INPUT_BUILD
+}
+
 }  // namespace win32
 }  // namespace mozc

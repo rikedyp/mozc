@@ -208,11 +208,27 @@ HRESULT TsfRegistrar::RegisterProfiles(std::wstring_view resource_dll_path) {
     // Localized name is specified later by SetLanguageProfileDisplayName.
     std::wstring description = Utf8ToWide(mozc::kProductNameInEnglish);
 
-    result = profiles->AddLanguageProfile(
-        TsfProfile::GetTextServiceGuid(), TsfProfile::GetLangId(),
-        TsfProfile::GetProfileGuid(), description.c_str(), description.size(),
-        resource_dll_path.data(), resource_dll_path.length(),
-        TsfProfile::GetIconIndex());
+    // Prefer ITfInputProcessorProfileMgr::RegisterProfile: unlike
+    // AddLanguageProfile, it can name the keyboard layout Windows uses while
+    // this profile is active (see TsfProfile::GetSubstituteKeyboardLayout).
+    auto profile_mgr = ComQuery<ITfInputProcessorProfileMgr>(profiles);
+    if (profile_mgr) {
+      result = profile_mgr->RegisterProfile(
+          TsfProfile::GetTextServiceGuid(), TsfProfile::GetLangId(),
+          TsfProfile::GetProfileGuid(), description.c_str(),
+          static_cast<ULONG>(description.size()), resource_dll_path.data(),
+          static_cast<ULONG>(resource_dll_path.length()),
+          TsfProfile::GetIconIndex(),
+          TsfProfile::GetSubstituteKeyboardLayout(),
+          /*dwPreferredLayout=*/0, /*bEnabledByDefault=*/TRUE,
+          /*dwFlags=*/0);
+    } else {
+      result = profiles->AddLanguageProfile(
+          TsfProfile::GetTextServiceGuid(), TsfProfile::GetLangId(),
+          TsfProfile::GetProfileGuid(), description.c_str(),
+          description.size(), resource_dll_path.data(),
+          resource_dll_path.length(), TsfProfile::GetIconIndex());
+    }
 
     auto profiles_ex = ComQuery<ITfInputProcessorProfilesEx>(profiles);
     if (profiles_ex) {
