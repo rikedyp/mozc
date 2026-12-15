@@ -45,11 +45,6 @@ class TsfProfile {
   static LANGID GetLangId();
   static int GetIconIndex();
   static int GetDescriptionTextIndex();
-
-  // The keyboard layout Windows uses while this profile is active, or nullptr
-  // to leave it to Windows. Without one, Windows runs a text service for a
-  // non-East-Asian language on the US layout, not on the language's own.
-  static HKL GetSubstituteKeyboardLayout();
 };
 
 }  // namespace win32
