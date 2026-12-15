@@ -246,6 +246,39 @@ TEST(KeyEventUtilTest, NormalizeNumpadKey) {
   }
 }
 
+TEST(KeyEventUtilTest, PhysicalKeySurvivesNormalization) {
+  {
+    SCOPED_TRACE("NormalizeModifiers");
+    KeyEvent key_event;
+    KeyParser::ParseKey("CAPS LeftShift H", &key_event);
+    key_event.set_physical_key("KeyH");
+    KeyEvent normalized_key_event;
+    KeyEventUtil::NormalizeModifiers(key_event, &normalized_key_event);
+    EXPECT_EQ(normalized_key_event.key_code(), 'h');
+    EXPECT_EQ(normalized_key_event.physical_key(), "KeyH");
+  }
+  {
+    SCOPED_TRACE("NormalizeNumpadKey");
+    KeyEvent key_event;
+    KeyParser::ParseKey("CAPS NUMPAD4", &key_event);
+    key_event.set_physical_key("Numpad4");
+    KeyEvent normalized_key_event;
+    KeyEventUtil::NormalizeNumpadKey(key_event, &normalized_key_event);
+    EXPECT_EQ(normalized_key_event.key_code(), '4');
+    EXPECT_EQ(normalized_key_event.physical_key(), "Numpad4");
+  }
+  {
+    SCOPED_TRACE("RemoveModifiers");
+    KeyEvent key_event;
+    KeyParser::ParseKey("Ctrl a", &key_event);
+    key_event.set_physical_key("KeyA");
+    KeyEvent new_key_event;
+    KeyEventUtil::RemoveModifiers(key_event, KeyEvent::CTRL, &new_key_event);
+    EXPECT_EQ(new_key_event.modifier_keys_size(), 0);
+    EXPECT_EQ(new_key_event.physical_key(), "KeyA");
+  }
+}
+
 TEST(KeyEventUtilTest, MaybeGetKeyStub) {
   KeyEvent key_event;
   KeyInformation key;

@@ -32,6 +32,8 @@
 
 #include <windows.h>
 
+#include <cstdint>
+
 namespace mozc {
 namespace client {
 class ClientInterface;
@@ -74,15 +76,19 @@ class KeyEventHandler {
                                             const InputState& state,
                                             InputBehavior* behavior);
 
+  // In the following functions, |scan_code| is the scan code with 0xE0 in the
+  // high byte when the extended-key flag is set, as returned by
+  // LParamKeyInfo::GetExtendedScanCode(). It is used to fill
+  // KeyEvent::physical_key; ToUnicode receives its low byte only.
   static KeyEventHandlerResult ImeProcessKey(
-      const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+      const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
       const KeyboardStatus& keyboard_status, const InputBehavior& behavior,
       const InputState& initial_state, const commands::Context& context,
       client::ClientInterface* client, Win32KeyboardInterface* keyboard,
       InputState* next_state, commands::Output* output);
 
   static KeyEventHandlerResult ImeToAsciiEx(
-      const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+      const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
       const KeyboardStatus& keyboard_status, const InputBehavior& behavior,
       const InputState& initial_state, const commands::Context& context,
       client::ClientInterface* client, Win32KeyboardInterface* keyboard,
@@ -90,15 +96,16 @@ class KeyEventHandler {
 
  protected:
   static KeyEventHandlerResult HandleKey(const VirtualKey& virtual_key,
-                                         BYTE scan_code, bool is_key_down,
+                                         uint16_t scan_code, bool is_key_down,
                                          const KeyboardStatus& keyboard_status,
                                          const InputBehavior& behavior,
                                          const InputState& initial_state,
                                          Win32KeyboardInterface* keyboard,
                                          commands::KeyEvent* key);
 
-  static bool ConvertToKeyEvent(const VirtualKey& virtual_key, BYTE scan_code,
-                                bool is_key_down, bool is_menu_active,
+  static bool ConvertToKeyEvent(const VirtualKey& virtual_key,
+                                uint16_t scan_code, bool is_key_down,
+                                bool is_menu_active,
                                 const InputBehavior& behavior,
                                 const InputState& ime_state,
                                 const KeyboardStatus& keyboard_status,

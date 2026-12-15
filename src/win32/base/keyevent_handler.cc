@@ -33,14 +33,19 @@
 #include <string.h>
 #include <windows.h>
 
+#include <cstdint>
+#include <optional>
 #include <set>
 #include <string>
 
 #include "absl/log/check.h"
+#include "absl/strings/string_view.h"
+#include "base/dom_code.h"
 #include "base/japanese_util.h"
 #include "base/util.h"
 #include "base/win32/wide_char.h"
 #include "client/client_interface.h"
+#include "composer/key_event_util.h"
 #include "protocol/commands.pb.h"
 #include "session/key_info_util.h"
 #include "win32/base/conversion_mode_util.h"
@@ -387,7 +392,7 @@ bool IsNotimplementedKey(const VirtualKey& virtual_key) {
   }
 }
 
-bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
+bool ConvertToKeyEventMain(const VirtualKey& virtual_key, uint16_t scan_code,
                            bool is_key_down, bool is_menu_active,
                            const InputBehavior& behavior,
                            const InputState& ime_state,
@@ -399,6 +404,22 @@ bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
     return false;
   }
   key->Clear();
+
+  // Set the physical key before any early return, so that every KeyEvent
+  // carries it. Leave it unset for VK_PACKET (Unicode-injected input, where
+  // the scan code field holds part of the character), for scan code 0
+  // (injected input) and for scan codes that are not in the table. Do not fall
+  // back to MapVirtualKeyEx(): for keys with a numpad twin it returns the
+  // non-extended scan code, so VK_LEFT would become "Numpad4".
+  // On layouts with AltGr, the fake LCtrl that Windows sends before RAlt is
+  // reported as "ControlLeft", because that is what Windows delivered.
+  if (virtual_key.virtual_key() != VK_PACKET && (scan_code & 0xFF) != 0) {
+    if (const std::optional<absl::string_view> physical_key =
+            dom_code::FromWinScanCode(scan_code);
+        physical_key.has_value()) {
+      key->set_physical_key(*physical_key);
+    }
+  }
 
   if (modifer_keys == nullptr) {
     return false;
@@ -430,6 +451,23 @@ bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
   }
   if (keyboard_status.IsPressed(VK_CAPITAL)) {
     modifer_keys->insert(KeyEvent::CAPS);
+  }
+  // Also report which side's Ctrl and Alt are held. APL shifting input needs
+  // them to tell AltGr (which arrives as a fake LCtrl plus RAlt on layouts
+  // with AltGr) from real Ctrl+Alt, and Left Ctrl from Right Ctrl. The generic
+  // bits above stay, and the keymap ignores the side bits
+  // (KeyEventUtil::NormalizeModifiers), so key bindings are unaffected.
+  if (keyboard_status.IsPressed(VK_LCONTROL)) {
+    modifer_keys->insert(KeyEvent::LEFT_CTRL);
+  }
+  if (keyboard_status.IsPressed(VK_RCONTROL)) {
+    modifer_keys->insert(KeyEvent::RIGHT_CTRL);
+  }
+  if (keyboard_status.IsPressed(VK_LMENU)) {
+    modifer_keys->insert(KeyEvent::LEFT_ALT);
+  }
+  if (keyboard_status.IsPressed(VK_RMENU)) {
+    modifer_keys->insert(KeyEvent::RIGHT_ALT);
   }
 
   const KeyEvent::SpecialKey special_key =
@@ -464,8 +502,9 @@ bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
 
   // The high-order bit of this value is set if the key is up.
   // http://msdn.microsoft.com/en-us/library/ms646322.aspx
+  // Pass the low byte of |scan_code| only, without the 0xE0 extended prefix.
   const UINT to_unicode_scancode =
-      static_cast<UINT>(scan_code) | (is_key_down ? 0 : 0x8000);
+      static_cast<UINT>(scan_code & 0xFF) | (is_key_down ? 0 : 0x8000);
 
   const DWORD to_unicode_flag = (is_menu_active ? 1 : 0);
 
@@ -570,8 +609,16 @@ bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
   // |KeyEvent::CTRL| + |KeyEvent::Shift| + X except that X is VK_A, ..., or,
   // VK_Z, or other special keys defined in Mozc protocol such as backspace
   // or space.
-  if (keyboard_status_wo_kana_lock.IsPressed(VK_SHIFT) &&
-      keyboard_status_wo_kana_lock.IsPressed(VK_CONTROL)) {
+  // APL shifting input identifies the key by |physical_key| and needs these
+  // chords on every key: AltGr+Shift arrives as Ctrl+Alt+Shift. So send them
+  // when the physical key is known; the server passes on what it does not
+  // use. Keep the upstream behavior otherwise.
+  const bool is_ctrl_pressed =
+      keyboard_status_wo_kana_lock.IsPressed(VK_CONTROL);
+  const bool send_for_physical_key =
+      is_ctrl_pressed && key->has_physical_key();
+  if (keyboard_status_wo_kana_lock.IsPressed(VK_SHIFT) && is_ctrl_pressed &&
+      !send_for_physical_key) {
     // Assume the server does not support this key combination.
     DCHECK(!is_vk_alpha);
     return false;
@@ -580,9 +627,10 @@ bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
   // To conform to Mozc protocol, we have to clear control modifier before
   // obtaining the unicode text.  For example, the mozc server expects Ctrl+^
   // to be sent as '^' + |KeyEvent::CTRL|.
-  if (keyboard_status_wo_kana_lock.IsPressed(VK_CONTROL)) {
-    // We can assume the shiftkey is not pressed here.
-    DCHECK(!keyboard_status_wo_kana_lock.IsPressed(VK_SHIFT));
+  if (is_ctrl_pressed) {
+    // The shift key is pressed here only for |send_for_physical_key|.
+    DCHECK(!keyboard_status_wo_kana_lock.IsPressed(VK_SHIFT) ||
+           send_for_physical_key);
 
     keyboard_status_wo_kana_lock.SetState(VK_CONTROL, 0);
     keyboard_status_wo_kana_lock.SetState(VK_LCONTROL, 0);
@@ -616,11 +664,15 @@ bool ConvertToKeyEventMain(const VirtualKey& virtual_key, BYTE scan_code,
   }
 
   if (kana_unlocked_length != 1) {
-    return false;
+    // An APL chord on a key with no character at this level (e.g. a dead key)
+    // is still sent: the server resolves it by |physical_key| alone.
+    return send_for_physical_key;
   }
 
-  // Remove the SHIFT modifier if CapsLock is not locked.
-  if (modifer_keys->find(KeyEvent::CAPS) == modifer_keys->end()) {
+  // Remove the SHIFT modifier if CapsLock is not locked. Keep it on chords
+  // sent for the physical key: the server needs it to pick the APL level.
+  if (modifer_keys->find(KeyEvent::CAPS) == modifer_keys->end() &&
+      !send_for_physical_key) {
     modifer_keys->erase(KeyEvent::SHIFT);
   }
 
@@ -637,7 +689,7 @@ KeyEventHandlerResult::KeyEventHandlerResult()
       succeeded(false) {}
 
 KeyEventHandlerResult KeyEventHandler::HandleKey(
-    const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+    const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
     const KeyboardStatus& initial_status, const InputBehavior& behavior,
     const InputState& ime_state, Win32KeyboardInterface* keyboard,
     mozc::commands::KeyEvent* key) {
@@ -679,9 +731,18 @@ KeyEventHandlerResult KeyEventHandler::HandleKey(
   // keys.
   if (!ime_state.open) {
     // TODO(yukawa): Treat VK_PACKET as a direct mode key.
+    // Compare without the side bits (LEFT_CTRL, RIGHT_ALT, ...), which
+    // ConvertToKeyEventMain adds for APL shifting input but direct-mode keys
+    // from the keymap never have.
+    commands::KeyEvent key_without_sides;
+    KeyEventUtil::RemoveModifiers(
+        *key,
+        KeyEvent::LEFT_CTRL | KeyEvent::RIGHT_CTRL | KeyEvent::LEFT_ALT |
+            KeyEvent::RIGHT_ALT,
+        &key_without_sides);
     const bool is_direct_mode_command =
         is_key_down &&
-        KeyInfoUtil::ContainsKey(behavior.direct_mode_keys, *key);
+        KeyInfoUtil::ContainsKey(behavior.direct_mode_keys, key_without_sides);
     if (!is_direct_mode_command) {
       result.succeeded = true;
       result.should_be_eaten = false;
@@ -768,7 +829,7 @@ KeyEventHandlerResult KeyEventHandler::HandleKey(
 }
 
 KeyEventHandlerResult KeyEventHandler::ImeProcessKey(
-    const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+    const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
     const KeyboardStatus& keyboard_status, const InputBehavior& behavior,
     const InputState& initial_state, const commands::Context& context,
     client::ClientInterface* client, Win32KeyboardInterface* keyboard,
@@ -860,7 +921,7 @@ KeyEventHandlerResult KeyEventHandler::ImeProcessKey(
 }
 
 KeyEventHandlerResult KeyEventHandler::ImeToAsciiEx(
-    const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+    const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
     const KeyboardStatus& keyboard_status, const InputBehavior& behavior,
     const InputState& initial_state, const commands::Context& context,
     client::ClientInterface* client, Win32KeyboardInterface* keyboard,
@@ -953,7 +1014,7 @@ KeyEventHandlerResult KeyEventHandler::ImeToAsciiEx(
 }
 
 bool KeyEventHandler::ConvertToKeyEvent(
-    const VirtualKey& virtual_key, BYTE scan_code, bool is_key_down,
+    const VirtualKey& virtual_key, uint16_t scan_code, bool is_key_down,
     bool is_menu_active, const InputBehavior& behavior,
     const InputState& ime_state, const KeyboardStatus& keyboard_status,
     Win32KeyboardInterface* keyboard, mozc::commands::KeyEvent* key) {

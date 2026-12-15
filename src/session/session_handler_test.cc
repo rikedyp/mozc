@@ -568,6 +568,42 @@ TEST_F(SessionHandlerTest, KeyMapTest) {
   }
 }
 
+TEST_F(SessionHandlerTest, PhysicalKeySurvivesSessionHandling) {
+  SessionHandler handler(CreateMockDataEngine());
+
+  uint64_t session_id = 0;
+  ASSERT_TRUE(CreateSession(handler, &session_id));
+  {
+    // Move to PRECOMPOSITION mode. On Windows, its initial mode is DIRECT.
+    commands::Command command;
+    commands::Input* input = command.mutable_input();
+    input->set_id(session_id);
+    input->set_type(commands::Input::SEND_KEY);
+    input->mutable_key()->set_special_key(commands::KeyEvent::ON);
+    ASSERT_TRUE(handler.EvalCommand(&command));
+  }
+
+  for (const commands::Input::CommandType type :
+       {commands::Input::SEND_KEY, commands::Input::TEST_SEND_KEY}) {
+    SCOPED_TRACE(commands::Input::CommandType_Name(type));
+    commands::Command command;
+    commands::Input* input = command.mutable_input();
+    input->set_id(session_id);
+    input->set_type(type);
+    commands::KeyEvent* key = input->mutable_key();
+    key->set_special_key(commands::KeyEvent::NUMPAD4);
+    key->add_modifier_keys(commands::KeyEvent::CAPS);
+    key->set_physical_key("Numpad4");
+    EXPECT_TRUE(handler.EvalCommand(&command));
+
+    // The session normalizes the numpad key in place (NormalizeNumpadKey), so
+    // the input now carries '4' instead of NUMPAD4. The physical key is kept.
+    EXPECT_FALSE(command.input().key().has_special_key());
+    EXPECT_EQ(command.input().key().key_code(), '4');
+    EXPECT_EQ(command.input().key().physical_key(), "Numpad4");
+  }
+}
+
 TEST_F(SessionHandlerTest, VerifySyncIsCalledTest) {
   // Tests if sync is called for the following input commands.
   commands::Input::CommandType command_types[] = {

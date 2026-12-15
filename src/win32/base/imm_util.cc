@@ -63,7 +63,8 @@ bool ImeUtil::SetDefault() {
     return E_OUTOFMEMORY;
   }
 
-  const std::wstring profile = StrCatW(L"0x0411:", clsid, profile_id);
+  // 0x0809 == MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_UK)
+  const std::wstring profile = StrCatW(L"0x0809:", clsid, profile_id);
   if (!::InstallLayoutOrTip(profile.c_str(), 0)) {
     DLOG(ERROR) << "InstallLayoutOrTip failed";
     return false;
@@ -88,9 +89,8 @@ bool ImeUtil::SetDefault() {
       return false;
     }
   }
-  const LANGID kLANGJaJP = MAKELANGID(LANG_JAPANESE, SUBLANG_JAPANESE_JAPAN);
   if (FAILED(profile_mgr->ActivateProfile(
-          TF_PROFILETYPE_INPUTPROCESSOR, kLANGJaJP,
+          TF_PROFILETYPE_INPUTPROCESSOR, TsfProfile::GetLangId(),
           TsfProfile::GetTextServiceGuid(), TsfProfile::GetProfileGuid(),
           nullptr, TF_IPPMF_FORPROCESS | TF_IPPMF_FORSESSION))) {
     DLOG(ERROR) << "ActivateProfile failed";

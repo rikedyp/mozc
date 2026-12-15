@@ -304,6 +304,20 @@ class Session {
 
   bool EditCancelOnPasswordField(mozc::commands::Command* command);
 
+  // APL shifting input (APL IME). Active only when
+  // config.apl_config().layout() names a built-in layout.
+  enum class AplKeyAction {
+    kNone,         // Not an APL key: handle it as upstream Mozc does.
+    kGlyph,        // APL shift chord with a glyph: commit the glyph.
+    kPassThrough,  // Plain typing: echo back, so the application handles it.
+  };
+  // Decides what to do with |key|. Sets |glyph| for kGlyph.
+  AplKeyAction GetAplKeyAction(const commands::KeyEvent& key,
+                               absl::string_view* glyph) const;
+  // Handles |command| in the PRECOMPOSITION or COMPOSITION state if it is an
+  // APL key, and returns true. Returns false for every other key.
+  bool MaybeHandleAplKey(mozc::commands::Command* command);
+
   bool ConvertToTransliteration(
       mozc::commands::Command* command,
       mozc::transliteration::TransliterationType type);

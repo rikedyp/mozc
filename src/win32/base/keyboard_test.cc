@@ -209,5 +209,15 @@ TEST_F(ImeKeyboardTest, CheckQKeyWithShiftCtrlCapsLock) {
   EXPECT_EQ(actual_buffer[0], expected_buffer[0]);
 }
 
+TEST(LParamKeyInfoTest, GetExtendedScanCode) {
+  // Scan code in bits 16-23, extended-key flag in bit 24.
+  EXPECT_EQ(LParamKeyInfo(0x004B0001).GetExtendedScanCode(), 0x004B);
+  EXPECT_EQ(LParamKeyInfo(0x014B0001).GetExtendedScanCode(), 0xE04B);
+  EXPECT_EQ(LParamKeyInfo(0x00000001).GetExtendedScanCode(), 0x0000);
+  // Other flags (context code, previous state, transition) are ignored.
+  EXPECT_EQ(LParamKeyInfo(0xE11D0001).GetExtendedScanCode(), 0xE01D);
+  EXPECT_EQ(LParamKeyInfo(0xE01D0001).GetExtendedScanCode(), 0x001D);
+}
+
 }  // namespace win32
 }  // namespace mozc

@@ -1083,6 +1083,29 @@ mozc_cc_test(
     ],
 )
 
+# dom_code_data.inc is vendored verbatim from Chromium (BSD-3-Clause).
+# See dom_code.cc for the source commit.
+mozc_cc_library(
+    name = "dom_code",
+    srcs = ["dom_code.cc"],
+    hdrs = ["dom_code.h"],
+    textual_hdrs = ["dom_code_data.inc"],
+    deps = [
+        "@com_google_absl//absl/strings:string_view",
+    ],
+)
+
+mozc_cc_test(
+    name = "dom_code_test",
+    size = "small",
+    srcs = ["dom_code_test.cc"],
+    deps = [
+        ":dom_code",
+        "//testing:gunit_main",
+        "@com_google_absl//absl/strings:string_view",
+    ],
+)
+
 mozc_cc_library(
     name = "protobuf_util",
     srcs = ["protobuf_util.cc"],

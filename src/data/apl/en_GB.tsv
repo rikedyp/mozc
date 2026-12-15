@@ -1,0 +1,73 @@
+# Dyalog APL en-GB (UK PC keyboard) shifting layout.
+#
+# Source: the "Dyalog APL/en-GB keyboard" diagram at
+# https://dfns.dyalog.com/n_keyboards.htm (read 2026-12-15), cross-checked
+# against Dyalog's macOS layout DyalogAltUK.keylayout. The two agree on every
+# glyph except Digit3, where the macOS file keeps "#" (macOS British puts #
+# on Option+3); this file follows the PC diagram ("<").
+#
+# Format: one row per physical key, columns separated by a TAB:
+#   code<TAB>apl<TAB>apl_shift
+#   code       W3C UI Events KeyboardEvent.code name of the physical key
+#              (https://www.w3.org/TR/uievents-code/), as carried in
+#              commands::KeyEvent::physical_key.
+#   apl        glyph typed with the APL shift key held.
+#   apl_shift  glyph typed with the APL shift key and Shift held.
+# An empty or missing cell means the level has no glyph, and the key falls
+# through to the application (e.g. AltGr+key keeps its normal UK character).
+# Lines starting with "#" and blank lines are ignored. Further columns (for
+# prefix input) may be added later; readers ignore columns they do not know.
+#
+# The UK "#~" key (code "Backslash") has no APL glyph and is left out.
+
+# Number row
+Backquote	⋄	⌺
+Digit1	¨	⌶
+Digit2	¯	⍫
+Digit3	<	⍒
+Digit4	≤	⍋
+Digit5	=	⌽
+Digit6	≥	⍉
+Digit7	>	⊖
+Digit8	≠	⍟
+Digit9	∨	⍱
+Digit0	∧	⍲
+Minus	×	!
+Equal	÷	⌹
+# Top letter row
+KeyQ	?
+KeyW	⍵
+KeyE	∊	⍷
+KeyR	⍴
+KeyT	~	⍨
+KeyY	↑
+KeyU	↓
+KeyI	⍳	⍸
+KeyO	○	⍥
+KeyP	*	⍣
+BracketLeft	←	⍞
+BracketRight	→	⍬
+# Home row
+KeyA	⍺
+KeyS	⌈
+KeyD	⌊
+KeyF	_	⍛
+KeyG	∇
+KeyH	∆
+KeyJ	∘	⍤
+KeyK	'	⌸
+KeyL	⎕	⌷
+Semicolon	⍎	≡
+Quote	⍕	≢
+# Bottom row
+IntlBackslash	⊢	⊣
+KeyZ	⊂	⊆
+KeyX	⊃
+KeyC	∩
+KeyV	∪
+KeyB	⊥
+KeyN	⊤
+KeyM	|
+Comma	⍝	⍪
+Period	⍀	⍙
+Slash	⌿	⍠

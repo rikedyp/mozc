@@ -65,6 +65,10 @@ class LParamKeyInfo {
   explicit LParamKeyInfo(LPARAM lparam);
   int GetKeyRepeatCount() const;
   BYTE GetScanCode() const;
+  // Returns the scan code with 0xE0 in the high byte when the extended-key
+  // flag is set, e.g. 0x004B for Numpad4 and 0xE04B for ArrowLeft. This is the
+  // convention of the Win column of base/dom_code.
+  uint16_t GetExtendedScanCode() const;
   bool IsExtendedKey() const;
   bool HasContextCode() const;
   bool IsPreviousStateDwon() const;

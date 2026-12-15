@@ -10597,5 +10597,177 @@ TEST_F(SessionTest, MultiSegmentSubmitCandidate) {
   EXPECT_EQ(command.output().result().value(), "脱ぐ");
 }
 
+// APL shifting input (APL IME). The key events below are what the Windows
+// frontend sends on a UK keyboard: AltGr arrives as a (fake) left Ctrl plus
+// the right Alt, with the generic CTRL and ALT bits as well.
+namespace {
+
+config::Config MakeAplConfig() {
+  config::Config config;
+  config.mutable_apl_config()->set_layout("en-GB");
+  return config;
+}
+
+bool SetAplKeyCommand(const absl::string_view key,
+                      const absl::string_view physical_key,
+                      commands::Command* command) {
+  if (!SetSendKeyCommand(key, command)) {
+    return false;
+  }
+  command->mutable_input()->mutable_key()->set_physical_key(physical_key);
+  return true;
+}
+
+// Runs TestSendKey and then SendKey for the same key, and checks that both
+// agree on whether the key is consumed. Leaves SendKey's output in |command|.
+void TestThenSendAplKey(const absl::string_view key,
+                        const absl::string_view physical_key, Session* session,
+                        commands::Command* command) {
+  ASSERT_TRUE(SetAplKeyCommand(key, physical_key, command));
+  session->TestSendKey(command);
+  const bool consumed_on_test = command->output().consumed();
+  ASSERT_TRUE(SetAplKeyCommand(key, physical_key, command));
+  session->SendKey(command);
+  EXPECT_EQ(command->output().consumed(), consumed_on_test) << key;
+}
+
+}  // namespace
+
+TEST_F(SessionTest, AplShiftCommitsGlyph) {
+  MockEngine engine;
+  auto converter = CreateEngineConverterMock(&engine);
+  Session session(engine);
+  InitSessionToPrecomposition(&session);
+  session.SetConfig(MakeAplConfig());
+  commands::Command command;
+
+  TestThenSendAplKey("LeftCtrl RightAlt r", "KeyR", &session, &command);
+  EXPECT_TRUE(command.output().consumed());
+  EXPECT_RESULT("⍴", command);
+  EXPECT_FALSE(command.output().has_preedit());
+
+  TestThenSendAplKey("LeftCtrl RightAlt Shift e", "KeyE", &session, &command);
+  EXPECT_TRUE(command.output().consumed());
+  EXPECT_RESULT("⍷", command);
+
+  // The glyph comes from the physical key, not from key_code.
+  TestThenSendAplKey("LeftCtrl RightAlt q", "Backquote", &session, &command);
+  EXPECT_TRUE(command.output().consumed());
+  EXPECT_RESULT("⋄", command);
+}
+
+TEST_F(SessionTest, AplPlainTypingPassesThrough) {
+  MockEngine engine;
+  auto converter = CreateEngineConverterMock(&engine);
+  Session session(engine);
+  InitSessionToPrecomposition(&session);
+  session.SetConfig(MakeAplConfig());
+  commands::Command command;
+
+  for (const absl::string_view key : {"a", "A", "Shift 1", "Space"}) {
+    TestThenSendAplKey(key, "KeyA", &session, &command);
+    EXPECT_FALSE(command.output().consumed()) << key;
+    EXPECT_FALSE(command.output().has_result()) << key;
+    EXPECT_FALSE(command.output().has_preedit()) << key;
+  }
+  // Without a physical key (injected input) as well.
+  SendKey("a", &session, &command);
+  EXPECT_FALSE(command.output().consumed());
+  EXPECT_FALSE(command.output().has_preedit());
+}
+
+TEST_F(SessionTest, AplShortcutsAndUnmappedChordsPassThrough) {
+  MockEngine engine;
+  auto converter = CreateEngineConverterMock(&engine);
+  Session session(engine);
+  InitSessionToPrecomposition(&session);
+  session.SetConfig(MakeAplConfig());
+  commands::Command command;
+
+  // Left Ctrl is not an APL shift key by default, so Ctrl+C stays a shortcut.
+  TestThenSendAplKey("LeftCtrl c", "KeyC", &session, &command);
+  EXPECT_FALSE(command.output().consumed());
+  EXPECT_FALSE(command.output().has_result());
+
+  // Right Ctrl is, by default.
+  TestThenSendAplKey("RightCtrl r", "KeyR", &session, &command);
+  EXPECT_TRUE(command.output().consumed());
+  EXPECT_RESULT("⍴", command);
+
+  // Real Ctrl+Alt is not AltGr.
+  TestThenSendAplKey("LeftCtrl LeftAlt r", "KeyR", &session, &command);
+  EXPECT_FALSE(command.output().consumed());
+  EXPECT_FALSE(command.output().has_result());
+
+  // AltGr on a key without a glyph keeps its normal meaning.
+  TestThenSendAplKey("LeftCtrl RightAlt #", "Backslash", &session, &command);
+  EXPECT_FALSE(command.output().consumed());
+  EXPECT_FALSE(command.output().has_result());
+}
+
+TEST_F(SessionTest, AplCtrlShiftKeys) {
+  MockEngine engine;
+  auto converter = CreateEngineConverterMock(&engine);
+  Session session(engine);
+  InitSessionToPrecomposition(&session);
+  config::Config config = MakeAplConfig();
+  config.mutable_apl_config()->set_shift_altgr(false);
+  config.mutable_apl_config()->set_shift_left_ctrl(true);
+  config.mutable_apl_config()->set_shift_right_ctrl(false);
+  session.SetConfig(config);
+  commands::Command command;
+
+  TestThenSendAplKey("LeftCtrl r", "KeyR", &session, &command);
+  EXPECT_TRUE(command.output().consumed());
+  EXPECT_RESULT("⍴", command);
+
+  TestThenSendAplKey("RightCtrl r", "KeyR", &session, &command);
+  EXPECT_FALSE(command.output().has_result());
+
+  TestThenSendAplKey("LeftCtrl RightAlt r", "KeyR", &session, &command);
+  EXPECT_FALSE(command.output().consumed());
+  EXPECT_FALSE(command.output().has_result());
+}
+
+TEST_F(SessionTest, AplGlyphCommitsPendingComposition) {
+  MockEngine engine;
+  auto converter = CreateEngineConverterMock(&engine);
+  Session session(engine);
+  InitSessionToPrecomposition(&session);
+  commands::Command command;
+
+  // Start a composition while APL input is off, then turn it on.
+  InsertCharacterChars("a", &session, &command);
+  EXPECT_EQ(GetComposition(command), "あ");
+  session.SetConfig(MakeAplConfig());
+
+  TestThenSendAplKey("LeftCtrl RightAlt r", "KeyR", &session, &command);
+  EXPECT_TRUE(command.output().consumed());
+  EXPECT_RESULT("あ⍴", command);
+  EXPECT_FALSE(command.output().has_preedit());
+  EXPECT_EQ(session.context().state(), ImeContext::PRECOMPOSITION);
+}
+
+TEST_F(SessionTest, AplOffWithoutKnownLayout) {
+  MockEngine engine;
+  auto converter = CreateEngineConverterMock(&engine);
+
+  for (const absl::string_view layout : {"", "xx-XX"}) {
+    Session session(engine);
+    InitSessionToPrecomposition(&session);
+    config::Config config;
+    config.mutable_apl_config()->set_layout(layout);
+    session.SetConfig(config);
+    commands::Command command;
+
+    // No glyph for the chord, and plain keys go to the composer as upstream.
+    TestThenSendAplKey("LeftCtrl RightAlt r", "KeyR", &session, &command);
+    EXPECT_FALSE(command.output().has_result()) << layout;
+    TestThenSendAplKey("a", "KeyA", &session, &command);
+    EXPECT_TRUE(command.output().consumed()) << layout;
+    EXPECT_EQ(GetComposition(command), "あ");
+  }
+}
+
 }  // namespace session
 }  // namespace mozc

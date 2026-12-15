@@ -55,6 +55,8 @@ mozc_cc_library(
         ":ime_context",
         ":key_event_transformer",
         ":keymap",
+        "//apl:layout",
+        "//apl:shift_resolver",
         "//base:clock",
         "//base:port",
         "//base:util",

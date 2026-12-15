@@ -152,33 +152,33 @@ constexpr char kHelpUrl[] = "https://github.com/google/mozc";
 constexpr wchar_t kTaskWindowClassName[] =
     L"Mozc Immersive Task Message Window";
 
-// {F16B7D92-84B0-4AC6-A35B-06EA77180A18}
+// {0F7C0BFD-8FB7-4B8E-915A-AE1E3F384274}
 constexpr GUID kTipPreservedKey_Kanji = {
-    0xf16b7d92,
-    0x84b0,
-    0x4ac6,
-    {0xa3, 0x5b, 0x6, 0xea, 0x77, 0x18, 0x0a, 0x18}};
+    0x0f7c0bfd,
+    0x8fb7,
+    0x4b8e,
+    {0x91, 0x5a, 0xae, 0x1e, 0x3f, 0x38, 0x42, 0x74}};
 
-// {80DAD291-1981-46FA-998D-B84D6C1BA02C}
+// {91BAC803-5804-4576-9A61-116860E355E5}
 constexpr GUID kTipPreservedKey_F10 = {
-    0x80dad291,
-    0x1981,
-    0x46fa,
-    {0x99, 0x8d, 0xb8, 0x4d, 0x6c, 0x1b, 0xa0, 0x2c}};
+    0x91bac803,
+    0x5804,
+    0x4576,
+    {0x9a, 0x61, 0x11, 0x68, 0x60, 0xe3, 0x55, 0xe5}};
 
-// {95571C08-B05A-4ABA-B038-F3DEAE532F91}
+// {63FC27B9-7C11-4EF1-86E6-0DAD41F818D7}
 constexpr GUID kTipPreservedKey_Romaji = {
-    0x95571c08,
-    0xb05a,
-    0x4aba,
-    {0xb0, 0x38, 0xf3, 0xde, 0xae, 0x53, 0x2f, 0x91}};
+    0x63fc27b9,
+    0x7c11,
+    0x4ef1,
+    {0x86, 0xe6, 0x0d, 0xad, 0x41, 0xf8, 0x18, 0xd7}};
 
-// {ECFB2528-E7D2-4CA0-BBE4-32FE08C148F4}
+// {86742CC0-42BB-4E15-9D58-B9643E9997AA}
 constexpr GUID kTipFunctionProvider = {
-    0xecfb2528,
-    0xe7d2,
-    0x4ca0,
-    {0xbb, 0xe4, 0x32, 0xfe, 0x8, 0xc1, 0x48, 0xf4}};
+    0x86742cc0,
+    0x42bb,
+    0x4e15,
+    {0x9d, 0x58, 0xb9, 0x64, 0x3e, 0x99, 0x97, 0xaa}};
 
 #endif  // GOOGLE_JAPANESE_INPUT_BUILD
 
@@ -577,6 +577,19 @@ class TipTextServiceImpl
       LOG(ERROR) << "InitKeyEventSink failed: " << result;
       return result;
     }
+
+#ifndef GOOGLE_JAPANESE_INPUT_BUILD
+    // APL IME: start switched on. Mozc's on/off keys (Hankaku/Zenkaku, Kanji,
+    // Alt+` on a US keyboard) are missing or differ on most non-Japanese
+    // keyboards, so a closed IME could not be opened. Done before the
+    // compartment sink is advised, so no change notification fires during
+    // activation; the initial mode below reads the new state, and the server
+    // follows KeyEvent::activated.
+    if (!TipStatus::IsOpen(thread_mgr) &&
+        !TipStatus::SetIMEOpen(thread_mgr, client_id, true)) {
+      LOG(WARNING) << "Failed to open the IME on activation";
+    }
+#endif  // !GOOGLE_JAPANESE_INPUT_BUILD
 
     // Start advising ITfCompartmentEventSink to this object.
     result = InitCompartmentEventSink();

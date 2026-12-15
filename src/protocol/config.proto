@@ -375,4 +375,26 @@ message Config {
   reserved "hangul_config";
   reserved 999;
   reserved "chewing_config";
+
+  //////////////////////////////////////////////////////////////
+  //
+  // APL IME (2000-2099)
+  //
+  // Fields added by the APL IME fork. The range is kept well away from
+  // upstream's field numbers so that upstream merges do not collide.
+  message AplConfig {
+    // Locale of the APL shifting layout, e.g. "en-GB". Empty turns APL
+    // shifting input off, and the IME behaves as upstream Mozc.
+    optional string layout = 1;
+
+    // Which keys act as the APL shift key. Any combination may be enabled.
+    // AltGr is the right Alt key. On layouts with AltGr, Windows also reports
+    // a (fake) left Ctrl with it, which is not treated as Left Ctrl here.
+    // Right Ctrl is on by default because a Windows text service runs on the
+    // US layout, where the right Alt is a plain Alt that does not reach it.
+    optional bool shift_altgr = 2 [default = true];
+    optional bool shift_left_ctrl = 3 [default = false];
+    optional bool shift_right_ctrl = 4 [default = true];
+  }
+  optional AplConfig apl_config = 2000;
 }

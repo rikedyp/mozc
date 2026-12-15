@@ -37,6 +37,7 @@
 #include "absl/flags/flag.h"
 #include "absl/log/check.h"
 #include "absl/log/log.h"
+#include "apl/default_config.h"
 #include "base/init_mozc.h"
 #include "base/port.h"
 #include "base/process_mutex.h"
@@ -99,6 +100,10 @@ int MozcServer::Run() {
     LOG(INFO) << "Mozc Server is already running";
     return -1;
   }
+
+  // Turn APL shifting input on for users who have never configured it. Done
+  // before the session server starts, so that its sessions see the layout.
+  apl::MaybeEnableDefaultLayout();
 
   {
     std::unique_ptr<mozc::SessionServer> session_server =

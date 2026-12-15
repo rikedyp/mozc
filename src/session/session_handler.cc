@@ -435,6 +435,10 @@ bool SessionHandler::SendKey(commands::Command* command) {
     LOG(WARNING) << "SessionID " << id << " is not available";
     return false;
   }
+  if (command->input().key().has_physical_key()) {
+    MOZC_VLOG(2) << "SendKey physical_key: "
+                 << command->input().key().physical_key();
+  }
   (*session)->SendKey(command);
   MaybeUpdateConfig(command);
   return true;
@@ -446,6 +450,10 @@ bool SessionHandler::TestSendKey(commands::Command* command) {
   if (session == nullptr || !*session) {
     LOG(WARNING) << "SessionID " << id << " is not available";
     return false;
+  }
+  if (command->input().key().has_physical_key()) {
+    MOZC_VLOG(2) << "TestSendKey physical_key: "
+                 << command->input().key().physical_key();
   }
   (*session)->TestSendKey(command);
   return true;
