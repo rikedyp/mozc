@@ -58,7 +58,7 @@ struct ShiftKey {
 };
 constexpr ShiftKey kShiftKeys[] = {
     // Mnemonics must not clash with each other or with the buttons
-    // (_Cancel, _Apply, _OK), the layout (la_yout) or the prefix (_Prefix).
+    // (_Cancel, _Apply, _OK), the key positions (_key) or the prefix (_Prefix).
     {"_Right Ctrl", &Settings::shift_right_ctrl},
     {"Right Al_t (AltGr)", &Settings::shift_right_alt},
     {"_Left Ctrl", &Settings::shift_left_ctrl},
@@ -79,7 +79,8 @@ void ShowSettings(const Settings& settings, Dialog* dialog) {
   GtkComboBoxText* combo = GTK_COMBO_BOX_TEXT(dialog->layout);
   for (const absl::string_view locale : Layout::Locales()) {
     const std::string id(locale);
-    gtk_combo_box_text_append(combo, id.c_str(), id.c_str());
+    const std::string name(Layout::DisplayName(locale));
+    gtk_combo_box_text_append(combo, id.c_str(), name.c_str());
   }
   // A layout the file names but the core does not have, e.g. "" (off).
   if (Layout::Get(settings.layout) == nullptr) {
@@ -160,8 +161,15 @@ int Run() {
 
   int row = 0;
   dialog.layout = gtk_combo_box_text_new();
-  gtk_grid_attach(GTK_GRID(grid), LeftLabel("APL la_yout:", dialog.layout), 0,
-                  row, 1, 1);
+  {
+    // kLayoutLabel with a mnemonic, and the core's help text as both
+    // widgets' tooltip.
+    const std::string help(kLayoutHelp);
+    GtkWidget* label = LeftLabel("APL _key positions:", dialog.layout);
+    gtk_widget_set_tooltip_text(label, help.c_str());
+    gtk_widget_set_tooltip_text(dialog.layout, help.c_str());
+    gtk_grid_attach(GTK_GRID(grid), label, 0, row, 1, 1);
+  }
   gtk_grid_attach(GTK_GRID(grid), dialog.layout, 1, row++, 1, 1);
 
   gtk_grid_attach(GTK_GRID(grid), LeftLabel("APL shift keys:", nullptr), 0,

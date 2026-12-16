@@ -147,6 +147,12 @@ absl::Span<const absl::string_view> Layout::Locales() {
   return kLocales;
 }
 
+absl::string_view Layout::DisplayName(absl::string_view locale) {
+  if (locale == "en-GB") return "UK";
+  if (locale == "en-US") return "US";
+  return locale;
+}
+
 std::optional<absl::string_view> Layout::Lookup(absl::string_view code,
                                                 Level level) const {
   const auto it = entries_.find(code);

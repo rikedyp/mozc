@@ -185,6 +185,15 @@ TEST(LayoutTest, EveryLocaleHasALayout) {
   }
 }
 
+TEST(LayoutTest, DisplayName) {
+  EXPECT_EQ(Layout::DisplayName("en-GB"), "UK");
+  EXPECT_EQ(Layout::DisplayName("en-US"), "US");
+  EXPECT_EQ(Layout::DisplayName("xx-XX"), "xx-XX");
+  for (const absl::string_view locale : Layout::Locales()) {
+    EXPECT_NE(Layout::DisplayName(locale), locale) << locale;
+  }
+}
+
 }  // namespace
 }  // namespace apl
 }  // namespace mozc

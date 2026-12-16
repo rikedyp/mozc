@@ -122,7 +122,11 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
   _warningLabel.textColor = [NSColor systemRedColor];
 
   NSMutableArray *rows = [NSMutableArray array];
-  [rows addObject:@[ Label(@"APL layout:"), _layoutPopUp ]];
+  NSTextField *layoutLabel =
+      Label(ToNSString(absl::StrCat(mozc::apl::kLayoutLabel, ":")));
+  layoutLabel.toolTip = ToNSString(mozc::apl::kLayoutHelp);
+  _layoutPopUp.toolTip = layoutLabel.toolTip;
+  [rows addObject:@[ layoutLabel, _layoutPopUp ]];
   for (size_t i = 0; i < std::size(kShiftKeys); ++i) {
     [rows addObject:@[ i == 0 ? Label(@"APL shift keys:") : Label(@""),
                        _shiftKeyButtons[i] ]];
@@ -159,7 +163,7 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
 - (void)showSettings:(const Settings &)settings {
   [_layoutPopUp removeAllItems];
   for (const absl::string_view locale : mozc::apl::Layout::Locales()) {
-    [_layoutPopUp addItemWithTitle:ToNSString(locale)];
+    [_layoutPopUp addItemWithTitle:ToNSString(mozc::apl::Layout::DisplayName(locale))];
     _layoutPopUp.lastItem.representedObject = ToNSString(locale);
   }
   // A layout the file names but the core does not have, e.g. "" (off).

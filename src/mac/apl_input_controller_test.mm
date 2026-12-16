@@ -179,14 +179,14 @@ TEST_F(AplInputControllerTest, SettingsWindowShowsAndSaves) {
   AplSettingsWindowController *window =
       [[AplSettingsWindowController alloc] initWithSettingsPath:path_];
   EXPECT_EQ([window settingsFromControls], settings);
-  EXPECT_EQ(Str(window.layoutPopUp.titleOfSelectedItem), "en-US");
+  EXPECT_EQ(Str(window.layoutPopUp.titleOfSelectedItem), "US");
   EXPECT_EQ(Str(window.shiftKeyButtons[0].title), "Right Control");
   EXPECT_EQ(window.shiftKeyButtons[0].state, NSControlStateValueOn);
   EXPECT_EQ(Str(window.warningLabel.stringValue), "");
 
   // Turn Right Option on and switch the layout, as a person would.
   [window.shiftKeyButtons[1] performClick:nil];
-  [window.layoutPopUp selectItemWithTitle:@"en-GB"];
+  [window.layoutPopUp selectItemWithTitle:@"UK"];
   window.prefixField.stringValue = @"§x";
   ASSERT_TRUE([window save]);
   absl::StatusOr<mozc::apl::Settings> saved = mozc::apl::LoadSettings(path_);
