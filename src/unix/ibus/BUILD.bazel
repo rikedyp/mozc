@@ -42,6 +42,7 @@ load(
     "IBUS_MOZC_ICON_PATH",
     "IBUS_MOZC_INSTALL_DIR",
     "IBUS_MOZC_PATH",
+    "LINUX_APLIME_SETUP_PATH",
     "LINUX_MOZC_SERVER_DIR",
 )
 load("//build_tools:embed_file.bzl", "mozc_embed_file")
@@ -65,6 +66,7 @@ genrule(
         "--server_dir=" + LINUX_MOZC_SERVER_DIR,
         "--ibus_mozc_path=" + IBUS_MOZC_PATH,
         "--ibus_mozc_icon_path=" + IBUS_MOZC_ICON_PATH,
+        "--setup_path=" + LINUX_APLIME_SETUP_PATH,
         "> $@",
     ]),
     tools = [":gen_mozc_xml_main"],
@@ -82,6 +84,7 @@ genrule(
         "--server_dir=" + LINUX_MOZC_SERVER_DIR,
         "--ibus_mozc_path=" + IBUS_MOZC_PATH,
         "--ibus_mozc_icon_path=" + IBUS_MOZC_ICON_PATH,
+        "--setup_path=" + LINUX_APLIME_SETUP_PATH,
         "> $@",
     ]),
     tools = [":gen_mozc_xml_main"],
@@ -174,7 +177,6 @@ mozc_cc_library(
     name = "ibus_mozc_lib",
     srcs = mozc_select(
         linux = [
-            "engine_registrar.cc",
             "ibus_candidate_window_handler.cc",
             "key_event_handler.cc",
             "key_translator.cc",
@@ -186,8 +188,6 @@ mozc_cc_library(
     hdrs = mozc_select(
         linux = [
             "candidate_window_handler_interface.h",
-            "engine_interface.h",
-            "engine_registrar.h",
             "ibus_candidate_window_handler.h",
             "key_event_handler.h",
             "key_translator.h",
@@ -201,6 +201,7 @@ mozc_cc_library(
     ],
     deps = [
         ":candidate_window_handler",
+        ":engine_registrar",
         ":ibus_config",
         ":ibus_header",
         ":ibus_property_handler",
@@ -227,6 +228,79 @@ mozc_cc_library(
         "@com_google_absl//absl/strings",
         "@com_google_absl//absl/strings:str_format",
         "@com_google_absl//absl/time",
+    ],
+)
+
+mozc_cc_library(
+    name = "engine_registrar",
+    srcs = mozc_select(linux = ["engine_registrar.cc"]),
+    hdrs = mozc_select(
+        linux = [
+            "engine_interface.h",
+            "engine_registrar.h",
+        ],
+    ),
+    deps = [
+        ":ibus_header",
+        ":ibus_wrapper",
+        "//base:vlog",
+        "@com_google_absl//absl/log:check",
+    ],
+)
+
+# The APL IME engine: calls the APL core in process. No client, server or
+# renderer.
+mozc_cc_library(
+    name = "apl_engine",
+    srcs = mozc_select(linux = ["apl_engine.cc"]),
+    hdrs = mozc_select(linux = ["apl_engine.h"]),
+    deps = [
+        ":apl_key_tracker",
+        ":engine_registrar",
+        ":ibus_header",
+        ":ibus_wrapper",
+        "//apl:core",
+        "//apl:settings",
+    ],
+)
+
+mozc_cc_test(
+    name = "apl_engine_test",
+    size = "small",
+    srcs = mozc_select(linux = ["apl_engine_test.cc"]),
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        ":apl_engine",
+        ":ibus_header",
+        "//apl:core",
+        "//apl:settings",
+        "//testing:gunit_main",
+    ],
+)
+
+mozc_cc_library(
+    name = "apl_key_tracker",
+    srcs = mozc_select(linux = ["apl_key_tracker.cc"]),
+    hdrs = mozc_select(linux = ["apl_key_tracker.h"]),
+    deps = [
+        ":ibus_header",
+        "//apl:core",
+        "//base:dom_code",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "apl_key_tracker_test",
+    size = "small",
+    srcs = mozc_select(linux = ["apl_key_tracker_test.cc"]),
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        ":apl_key_tracker",
+        ":ibus_header",
+        "//apl:core",
+        "//apl:settings",
+        "//testing:gunit_main",
     ],
 )
 
@@ -300,14 +374,16 @@ mozc_cc_binary(
     ],
     visibility = ["//unix:__subpackages__"],
     deps = [
+        ":apl_engine",
+        ":engine_registrar",
         ":ibus_config",
         ":ibus_header",
-        ":ibus_mozc_lib",
         ":ibus_utils",
+        ":ibus_wrapper",
+        "//apl:settings_path",
         "//base:init_mozc",
         "//base:version",
         "@com_google_absl//absl/flags:flag",
-        "@com_google_absl//absl/log:check",
         "@com_google_absl//absl/strings",
     ],
 )

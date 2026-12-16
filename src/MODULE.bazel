@@ -231,6 +231,13 @@ pkg_config_repository(
     ],
 )
 
+# GTK 3 for the APL IME settings dialog on Linux.
+pkg_config_repository(
+    name = "gtk3",
+    exec_os = ["linux"],
+    packages = ["gtk+-3.0"],
+)
+
 # Qt for Linux
 pkg_config_repository(
     name = "qt_linux",

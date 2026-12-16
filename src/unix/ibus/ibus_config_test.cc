@@ -52,8 +52,9 @@ active_on_launch: False
 )";
   EXPECT_TRUE(config.LoadConfig(config_data));
 
-  // APL IME: the icon path depends on the install prefix in config.bzl, so it
-  // is taken from the generated main.h instead of being spelled out.
+  // APL IME: the icon and settings dialog paths depend on the install prefix
+  // in config.bzl, so they are taken from the generated main.h instead of
+  // being spelled out.
   const std::string expected_xml = std::string(R"(<engines>
 <engine>
   <description>APL IME (APL Input Method)</description>
@@ -62,7 +63,7 @@ active_on_launch: False
   <rank>80</rank>
   <icon_prop_key>InputMode</icon_prop_key>
   <symbol>あ</symbol>
-  <setup></setup>
+  <setup>)" + kEngineSetup + R"(</setup>
   <name>mozc-jp</name>
   <longname>Mozc</longname>
   <layout>default</layout>
@@ -72,6 +73,7 @@ active_on_launch: False
 </engines>
 )";
   EXPECT_EQ(config.GetEnginesXml(), expected_xml);
+  EXPECT_EQ(std::string(kEngineSetup), "/opt/aplime/lib/aplime-setup");
 }
 
 TEST(IbusConfigTest, NormalizeLayout) {

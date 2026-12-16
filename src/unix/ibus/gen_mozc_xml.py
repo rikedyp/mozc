@@ -145,6 +145,12 @@ def main():
       help='The absolute path of ibus_mozc icon.',
   )
   parser.add_option(
+      '--setup_path',
+      dest='setup_path',
+      default='',
+      help='The absolute path of the settings dialog, or empty for none.',
+  )
+  parser.add_option(
       '--server_dir',
       dest='server_dir',
       default='',
@@ -179,8 +185,8 @@ def main():
       # Make sure that the property key 'InputMode' matches to the property name
       # specified to |ibus_property_new| in unix/ibus/property_handler.cc
       'icon_prop_key': 'InputMode',
-      # APL IME: no configuration tool (mozc_tool) is shipped.
-      'setup': '',
+      # APL IME: the settings dialog (unix/setup), opened from Preferences.
+      'setup': options.setup_path,
   }
 
   if options.output_cpp:

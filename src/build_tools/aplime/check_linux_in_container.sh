@@ -2,7 +2,8 @@
 # Runs check_linux.sh in a rootless podman container built from
 # docker/aplime_linux/Dockerfile, so that the host needs only podman.
 # The source tree is mounted read-only; Bazel's state lives in
-# $APLIME_CACHE (default ~/.cache/aplime-check). Arguments go to check_linux.sh.
+# $APLIME_CACHE (default ~/.cache/aplime-check). Arguments, and
+# $APLIME_TARGETS, go to check_linux.sh.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 IMAGE="${APLIME_IMAGE:-localhost/aplime-linux-build:latest}"
@@ -20,6 +21,7 @@ exec podman run --rm \
   -v "$CACHE:/cache" \
   -e HOME=/cache/home -e USER=aplime -e ANDROID_NDK_HOME= \
   -e APLIME_BAZEL_STARTUP=--output_user_root=/cache/bazel \
+  -e APLIME_TARGETS="${APLIME_TARGETS:-}" \
   "$IMAGE" \
   /mozc/src/build_tools/aplime/check_linux.sh \
     --lockfile_mode=off --symlink_prefix=/ --color=no --curses=no "$@"

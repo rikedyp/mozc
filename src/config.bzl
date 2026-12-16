@@ -62,6 +62,10 @@ IBUS_COMPONENT_DIR = "/usr/share/ibus/component"
 IBUS_MOZC_INSTALL_DIR = APLIME_LINUX_PREFIX + "/share/ibus-aplime"
 IBUS_MOZC_ICON_PATH = IBUS_MOZC_INSTALL_DIR + "/product_icon.png"
 IBUS_MOZC_PATH = APLIME_LINUX_PREFIX + "/lib/ibus-engine-aplime"
+
+# The settings dialog (//unix/setup:aplime_setup), named as the engine's
+# <setup> in the IBus component.
+LINUX_APLIME_SETUP_PATH = APLIME_LINUX_PREFIX + "/lib/aplime-setup"
 EMACS_MOZC_CLIENT_DIR = "/usr/share/emacs/site-lisp/emacs-mozc"
 EMACS_MOZC_HELPER_DIR = "/usr/bin"
 
