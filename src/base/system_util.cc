@@ -237,6 +237,10 @@ std::string UserProfileDirectoryImpl::GetUserProfileDirectory() const {
     // TODO(komatsu): nice to make a wrapper function.
     ::mkdir(dir.c_str(), 0755);
     return FileUtil::JoinPath(dir, "JapaneseInput");
+#elif defined(MOZC_PROFILE_DIR_NAME)
+    // APL IME: APLIME_MACOS_PROFILE_DIR_NAME in config.bzl, so that this
+    // product never shares a profile with an installed Mozc.
+    return FileUtil::JoinPath(dir, MOZC_PROFILE_DIR_NAME);
 #else   //  GOOGLE_JAPANESE_INPUT_BUILD
     return FileUtil::JoinPath(dir, "Mozc");
 #endif  //  GOOGLE_JAPANESE_INPUT_BUILD

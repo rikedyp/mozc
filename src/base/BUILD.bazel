@@ -39,6 +39,7 @@ load(
 )
 load(
     "//:config.bzl",
+    "APLIME_MACOS_PROFILE_DIR_NAME",
     "LINUX_MOZC_BROWSER_COMMAND",
     "LINUX_MOZC_DOCUMENT_DIR",
     "LINUX_MOZC_PROFILE_DIR_NAME",
@@ -480,6 +481,9 @@ mozc_cc_library(
             'MOZC_DOCUMENT_DIR=\\"' + LINUX_MOZC_DOCUMENT_DIR + '\\"',
             'MOZC_PROFILE_DIR_NAME=\\"' + LINUX_MOZC_PROFILE_DIR_NAME + '\\"',
             'MOZC_SERVER_DIR=\\"' + LINUX_MOZC_SERVER_DIR + '\\"',
+        ],
+        macos = [
+            'MOZC_PROFILE_DIR_NAME=\\"' + APLIME_MACOS_PROFILE_DIR_NAME + '\\"',
         ],
     ),
     deps = [

@@ -70,6 +70,11 @@ EMACS_MOZC_CLIENT_DIR = "/usr/share/emacs/site-lisp/emacs-mozc"
 EMACS_MOZC_HELPER_DIR = "/usr/bin"
 
 MACOS_BUNDLE_ID_PREFIX = "org.mozc.inputmethod.Japanese"
+
+# APL IME: name of the per-user profile directory on macOS, in
+# ~/Library/Application Support. Upstream Mozc uses "Mozc"; the settings file
+# (config1.db) lives there.
+APLIME_MACOS_PROFILE_DIR_NAME = "AplIme"
 MACOS_MIN_OS_VER = "12.0"
 
 # identity for codesign. The value passed to the --sign option of the codesign command.
