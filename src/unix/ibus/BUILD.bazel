@@ -278,6 +278,7 @@ mozc_cc_library(
         ":ibus_wrapper",
         "//apl:core",
         "//apl:settings",
+        "@com_google_absl//absl/log",
     ],
 )
 
@@ -289,6 +290,7 @@ mozc_cc_test(
     deps = [
         ":apl_engine",
         ":ibus_header",
+        ":ibus_wrapper",
         "//apl:core",
         "//apl:settings",
         "//testing:gunit_main",

@@ -115,7 +115,7 @@ void RunIbus() {
   IbusBusWrapper bus;
   // The engine resolves every key in this process: it starts no server and
   // no other process.
-  AplEngine engine(apl::DefaultSettingsPath());
+  AplEngine engine(apl::DefaultSettingsPath(), kEngineSetup);
   InitIbusComponent(&bus, &engine, absl::GetFlag(FLAGS_ibus));
   IbusWrapper::Main();
 }

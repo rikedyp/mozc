@@ -16,9 +16,20 @@ K = dict(ralt=(0xfe03, 100), lctrl=(0xffe3, 29), rctrl=(0xffe4, 97),
 IBus.init()
 bus = IBus.Bus()
 ic = bus.create_input_context("e2e")
-ic.set_capabilities(IBus.Capabilite.PREEDIT_TEXT | IBus.Capabilite.FOCUS)
+ic.set_capabilities(IBus.Capabilite.PREEDIT_TEXT | IBus.Capabilite.FOCUS |
+                   IBus.Capabilite.PROPERTY)
 commits = []
 ic.connect("commit-text", lambda _ic, text: commits.append(text.get_text()))
+# The engine's properties (the input source menu's items), as registered.
+properties = []
+def on_properties(_ic, props):
+    del properties[:]
+    i = 0
+    while props.get(i) is not None:
+        prop = props.get(i)
+        properties.append((prop.get_key(), prop.get_label().get_text()))
+        i += 1
+ic.connect("register-properties", on_properties)
 ctx = GLib.MainContext.default()
 
 def pump(sec=0.25):
@@ -117,7 +128,12 @@ check_engine("apl-ime:ca:multix", longname="Canadian, CSA, APL",
              symbol="frᴬᴾᴸ")
 check_engine("apl-ime:us", longname="US, APL", language="en", layout="us",
              symbol="enᴬᴾᴸ")
+# Registered, not activated: activating it would start the settings dialog.
+check_value("input source menu", properties,
+            [("AplPreferences", "Preferences…")])
 use_engine("apl-ime:ca")
+check_value("input source menu on apl-ime:ca", properties,
+            [("AplPreferences", "Preferences…")])
 hold("rctrl")
 check("Right Ctrl+r on apl-ime:ca", "r", CTRL, True, "⍴")
 release("rctrl", CTRL)

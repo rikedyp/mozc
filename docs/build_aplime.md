@@ -42,7 +42,8 @@ the same image, installs them read-only at `/opt/aplime` in a second image
 `ibus-daemon` there. `keys.py` then sends key events through IBus and
 checks what the engine commits, changing the settings file between groups of
 cases; one group runs on a per-layout engine (`apl-ime:ca`). It also checks
-the names, languages and layouts of a few engines as IBus lists them. The
+the names, languages and layouts of a few engines as IBus lists them, and
+the "Preferences…" item the engine registers (without activating it). The
 test fails if any of them fails, if any process of ours other than the
 engine ran, if the engine started a child process, or if it listened on a
 socket.
@@ -82,7 +83,7 @@ GNOME Settings' Preferences button opens
 `<setup>`, so `//unix/ibus:gen_setup_desktop` makes
 `ibus-setup-apl-ime.desktop`, which must be installed in
 `/usr/share/applications`; a package (`//unix:package` does not yet) must
-ship it.
+ship it. The engine also offers "Preferences…" in the input source menu.
 
 ## macOS
 

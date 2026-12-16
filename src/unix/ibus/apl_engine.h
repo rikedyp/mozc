@@ -35,6 +35,8 @@
 #define MOZC_UNIX_IBUS_APL_ENGINE_H_
 
 #include <filesystem>
+#include <functional>
+#include <string>
 
 #include "apl/core.h"
 #include "apl/settings.h"
@@ -48,11 +50,24 @@ namespace ibus {
 
 class AplEngine : public EngineInterface {
  public:
+  // Starts a program, given its path, without waiting for it.
+  using SpawnFn = std::function<void(const std::string& path)>;
+  // The key of the "Preferences…" property.
+  static constexpr char kPreferencesKey[] = "AplPreferences";
+
   // Reads the settings from |settings_path|, and again whenever the file has
-  // changed when the engine is enabled or gains focus.
-  explicit AplEngine(std::filesystem::path settings_path);
+  // changed when the engine is enabled or gains focus. If |setup_path| is not
+  // empty, the engine offers a "Preferences…" property (GNOME shows it in the
+  // input source menu) that starts that program with |spawn|.
+  explicit AplEngine(std::filesystem::path settings_path,
+                     std::string setup_path = "",
+                     SpawnFn spawn = SpawnDetached);
+  ~AplEngine() override;
   AplEngine(const AplEngine&) = delete;
   AplEngine& operator=(const AplEngine&) = delete;
+
+  // Starts |path| with no arguments and no shell, detached from the engine.
+  static void SpawnDetached(const std::string& path);
 
   void Enable(IbusEngineWrapper* engine) override;
   void Disable(IbusEngineWrapper* engine) override;
@@ -61,16 +76,17 @@ class AplEngine : public EngineInterface {
   void Reset(IbusEngineWrapper* engine) override;
   bool ProcessKeyEvent(IbusEngineWrapper* engine, uint keyval, uint keycode,
                        uint state) override;
+  void PropertyActivate(IbusEngineWrapper* engine, const char* property_name,
+                        uint property_state) override;
   void SetContentType(IbusEngineWrapper* engine, uint purpose,
                       uint hints) override;
 
-  // Nothing to do: there is no candidate list and no property menu.
+  // Nothing to do: there is no candidate list.
   void CandidateClicked(IbusEngineWrapper*, uint, uint, uint) override {}
   void CursorDown(IbusEngineWrapper*) override {}
   void CursorUp(IbusEngineWrapper*) override {}
   void PageDown(IbusEngineWrapper*) override {}
   void PageUp(IbusEngineWrapper*) override {}
-  void PropertyActivate(IbusEngineWrapper*, const char*, uint) override {}
   void PropertyHide(IbusEngineWrapper*, const char*) override {}
   void PropertyShow(IbusEngineWrapper*, const char*) override {}
   void SetCapabilities(IbusEngineWrapper*, uint) override {}
@@ -79,8 +95,14 @@ class AplEngine : public EngineInterface {
   // Applies the settings file if it changed. Public for tests.
   void ReloadSettings();
   const apl::Core& core() const { return core_; }
+  IBusPropList* properties() { return properties_.GetPropList(); }
 
  private:
+  void RegisterProperties(IbusEngineWrapper* engine);
+
+  std::string setup_path_;
+  SpawnFn spawn_;
+  IbusPropListWrapper properties_;
   apl::SettingsFile settings_file_;
   apl::Core core_;
   AplKeyTracker tracker_;
