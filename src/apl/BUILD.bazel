@@ -29,8 +29,7 @@
 
 # APL IME core: the key handling and settings shared by every frontend.
 #
-# :core and :settings are what frontends and settings dialogs use. They must
-# not depend on the server, session, composer, client, ipc or storage code.
+# :core and :settings are what frontends and settings dialogs use.
 
 load(
     "//:build_defs.bzl",
@@ -41,13 +40,11 @@ load("//build_tools:embed_file.bzl", "mozc_embed_file")
 
 package(default_visibility = ["//visibility:private"])
 
-# The frontends, their settings dialogs and the server session (until the
-# session is removed).
+# The frontends and their settings dialogs.
 package_group(
     name = "users",
     packages = [
         "//mac",
-        "//session",
         "//unix/ibus",
         "//unix/setup",
         "//win32/...",
@@ -161,59 +158,4 @@ mozc_cc_library(
     hdrs = ["settings_path.h"],
     visibility = [":users"],
     deps = ["//base:system_util"],
-)
-
-mozc_cc_library(
-    name = "shift_resolver",
-    srcs = ["shift_resolver.cc"],
-    hdrs = ["shift_resolver.h"],
-    visibility = ["//session:__pkg__"],
-    deps = [
-        ":core",
-        ":layout",
-        ":settings",
-        "//protocol:commands_cc_proto",
-        "//protocol:config_cc_proto",
-        "@com_google_absl//absl/strings",
-    ],
-)
-
-mozc_cc_test(
-    name = "shift_resolver_test",
-    size = "small",
-    srcs = ["shift_resolver_test.cc"],
-    deps = [
-        ":layout",
-        ":shift_resolver",
-        "//protocol:commands_cc_proto",
-        "//protocol:config_cc_proto",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/types:span",
-    ],
-)
-
-mozc_cc_library(
-    name = "default_config",
-    srcs = ["default_config.cc"],
-    hdrs = ["default_config.h"],
-    visibility = ["//server:__pkg__"],
-    deps = [
-        ":settings",
-        "//config:config_handler",
-        "//protocol:config_cc_proto",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/strings",
-    ],
-)
-
-mozc_cc_test(
-    name = "default_config_test",
-    size = "small",
-    srcs = ["default_config_test.cc"],
-    deps = [
-        ":default_config",
-        "//protocol:config_cc_proto",
-        "//testing:gunit_main",
-    ],
 )

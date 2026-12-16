@@ -13,9 +13,6 @@ TARGETS=(
   # The IBus frontend and its tests, and the settings dialog.
   //unix/ibus/...
   //unix/setup/...
-  # The server, which the frontend still talks to on master.
-  //server:mozc_server
-  //session:session_test
 )
 if [[ -n "${APLIME_TARGETS:-}" ]]; then
   read -ra TARGETS <<< "$APLIME_TARGETS"

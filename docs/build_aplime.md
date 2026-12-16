@@ -144,15 +144,6 @@ pkill -f 'Input Methods/AplIme.app/' || true
 rm -rf ~/Library/Input\ Methods/AplIme.app
 ```
 
-Left out:
-
-- The server (`//server:mozc_server_macos`) and `//session:session_test`.
-  Their Japanese converter uses C++20 features (parenthesized aggregate
-  initialization, lambdas that capture structured bindings) that Apple clang
-  14 lacks, so they need Xcode 16, as upstream Mozc says in
-  [build_mozc_in_osx.md](build_mozc_in_osx.md), and so macOS 14.5 or later.
-  The APL IME's input method app does not use them.
-
 ## Windows
 
 Prerequisites, as in [build_mozc_in_windows.md](build_mozc_in_windows.md):
@@ -196,12 +187,8 @@ set APLIME_BAZEL_STARTUP=--output_user_root=C:\ab --host_jvm_args=-Xmx2g
 powershell -ExecutionPolicy Bypass -File build_tools\aplime\check_windows.ps1 --jobs=4 --local_resources=memory=4096
 ```
 
-Left out:
-
-*   The 32-bit DLL (`//win32/aplime:aplime_tip32`, for 32-bit apps), to save
-    time and disk.
-*   The server (`//server:mozc_server_win`) and `//session:session_test`:
-    the APL IME does not use the Japanese converter.
+Left out: the 32-bit DLL (`//win32/aplime:aplime_tip32`, for 32-bit apps),
+to save time and disk.
 
 ### Installing for testing
 

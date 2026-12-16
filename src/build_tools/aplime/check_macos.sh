@@ -16,10 +16,6 @@ TARGETS=(
   //mac:aplime_macos
   //mac:apl_key_translator_test
   //mac:apl_key_handler_test
-  # Not the server and the session (//server:mozc_server_macos,
-  # //session:session_test), which the frontend still talks to on master:
-  # their Japanese converter needs Xcode 16 (C++20 features that Apple clang
-  # 14 lacks), and the APL IME drops them (docs/build_aplime.md).
 )
 
 # The app's XCTest bundles (mozc_objc_test). These are built with Bazel
