@@ -27,6 +27,9 @@
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+// The server session's adapter to the core's shifting rule (apl/core.h), for
+// key events that arrive as commands::KeyEvent. It goes with the server.
+//
 // Resolves a key event to an APL glyph for shifting input: the APL shift key
 // (AltGr, Left Ctrl, Right Ctrl or Meta, as configured) held with a key, alone
 // or with Shift.
@@ -51,7 +54,9 @@ namespace mozc {
 namespace apl {
 
 // Returns true if |key| has a configured APL shift key held, and no other Ctrl
-// or Alt key that would make it an application shortcut instead:
+// or Alt key that would make it an application shortcut instead (the rule is
+// apl::IsAplShiftHeld in apl/core.h; unset AplConfig fields take their proto
+// defaults):
 // - AltGr: RIGHT_ALT without LEFT_ALT. Any Ctrl bit is ignored, because
 //   Windows reports a fake left Ctrl with AltGr, and Windows treats Ctrl+RAlt
 //   as AltGr anyway.

@@ -42,6 +42,7 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
+#include "absl/types/span.h"
 #include "base/dom_code.h"
 #include "base/strings/unicode.h"
 
@@ -139,6 +140,11 @@ const Layout* Layout::Get(absl::string_view locale) {
     return kEnUs->has_value() ? &**kEnUs : nullptr;
   }
   return nullptr;
+}
+
+absl::Span<const absl::string_view> Layout::Locales() {
+  static constexpr absl::string_view kLocales[] = {"en-GB", "en-US"};
+  return kLocales;
 }
 
 std::optional<absl::string_view> Layout::Lookup(absl::string_view code,

@@ -33,39 +33,72 @@
 #include <optional>
 
 #include "absl/strings/string_view.h"
+#include "apl/core.h"
 #include "apl/layout.h"
-#include "composer/key_event_util.h"
+#include "apl/settings.h"
 #include "protocol/commands.pb.h"
 #include "protocol/config.pb.h"
 
 namespace mozc {
 namespace apl {
+namespace {
 
 using ::mozc::commands::KeyEvent;
 
+// The core's modifier bits for |key|. Like KeyEventUtil::GetModifiers, the
+// |modifiers| bitfield wins over |modifier_keys| when it is set.
+uint32_t ToCoreModifiers(const KeyEvent& key) {
+  uint32_t bits = 0;
+  if (key.has_modifiers()) {
+    bits = key.modifiers();
+  } else {
+    for (const int modifier : key.modifier_keys()) {
+      bits |= modifier;
+    }
+  }
+  struct Mapping {
+    uint32_t proto;
+    uint32_t core;
+  };
+  constexpr Mapping kMappings[] = {
+      {KeyEvent::SHIFT, kShift},          {KeyEvent::LEFT_SHIFT, kShift},
+      {KeyEvent::RIGHT_SHIFT, kShift},    {KeyEvent::CTRL, kCtrl},
+      {KeyEvent::LEFT_CTRL, kLeftCtrl},   {KeyEvent::RIGHT_CTRL, kRightCtrl},
+      {KeyEvent::ALT, kAlt},              {KeyEvent::LEFT_ALT, kLeftAlt},
+      {KeyEvent::RIGHT_ALT, kRightAlt},   {KeyEvent::META, kMeta},
+      {KeyEvent::LEFT_META, kLeftMeta},   {KeyEvent::RIGHT_META, kRightMeta},
+  };
+  uint32_t modifiers = 0;
+  for (const Mapping& mapping : kMappings) {
+    if (bits & mapping.proto) {
+      modifiers |= mapping.core;
+    }
+  }
+  // The Windows frontend reports AltGr as LEFT_CTRL + RIGHT_ALT, and Windows
+  // treats Ctrl + Right Alt as AltGr anyway: the left Ctrl is not a key the
+  // person holds.
+  if ((modifiers & kRightAlt) && !(modifiers & kRightCtrl)) {
+    modifiers &= ~(kCtrl | kLeftCtrl);
+  }
+  return modifiers;
+}
+
+// The shift keys of |config|, with the proto defaults for unset fields, as
+// the server has always read them.
+Settings ToShiftSettings(const config::Config::AplConfig& config) {
+  Settings settings;
+  settings.shift_right_alt = config.shift_altgr();
+  settings.shift_left_ctrl = config.shift_left_ctrl();
+  settings.shift_right_ctrl = config.shift_right_ctrl();
+  settings.shift_meta = config.shift_meta();
+  return settings;
+}
+
+}  // namespace
+
 bool IsAplShiftHeld(const KeyEvent& key,
                     const config::Config::AplConfig& config) {
-  const uint32_t modifiers = KeyEventUtil::GetModifiers(key);
-  const bool left_alt = modifiers & KeyEvent::LEFT_ALT;
-  const bool right_alt = modifiers & KeyEvent::RIGHT_ALT;
-  const bool left_ctrl = modifiers & KeyEvent::LEFT_CTRL;
-  const bool right_ctrl = modifiers & KeyEvent::RIGHT_CTRL;
-
-  if (config.shift_altgr() && right_alt && !left_alt) {
-    return true;
-  }
-  if (KeyEventUtil::HasAlt(modifiers)) {
-    // Ctrl+Alt that is not AltGr, or AltGr when AltGr is not an APL shift
-    // key: leave it to the application.
-    return false;
-  }
-  if ((config.shift_left_ctrl() && left_ctrl) ||
-      (config.shift_right_ctrl() && right_ctrl)) {
-    return true;
-  }
-  // Meta on its own. With Ctrl it is left to the desktop or the application.
-  return config.shift_meta() && KeyEventUtil::HasMeta(modifiers) &&
-         !KeyEventUtil::HasCtrl(modifiers);
+  return IsAplShiftHeld(ToCoreModifiers(key), ToShiftSettings(config));
 }
 
 std::optional<absl::string_view> ResolveShiftedGlyph(
@@ -74,13 +107,12 @@ std::optional<absl::string_view> ResolveShiftedGlyph(
   if (!key.has_physical_key() || key.has_special_key()) {
     return std::nullopt;
   }
-  if (!IsAplShiftHeld(key, config)) {
+  const uint32_t modifiers = ToCoreModifiers(key);
+  if (!IsAplShiftHeld(modifiers, ToShiftSettings(config))) {
     return std::nullopt;
   }
   const Layout::Level level =
-      KeyEventUtil::HasShift(KeyEventUtil::GetModifiers(key))
-          ? Layout::Level::kAplShift
-          : Layout::Level::kApl;
+      (modifiers & kShift) ? Layout::Level::kAplShift : Layout::Level::kApl;
   return layout.Lookup(key.physical_key(), level);
 }
 

@@ -399,6 +399,9 @@ message Config {
     // Desktop shortcuts that use this key and a key with an APL glyph stop
     // working while the IME is active.
     optional bool shift_meta = 5 [default = false];
+
+    // The prefix key, as the character it types (e.g. "`"). Empty for none.
+    optional string prefix_key = 6;
   }
   optional AplConfig apl_config = 2000;
 }

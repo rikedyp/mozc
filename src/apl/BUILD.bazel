@@ -27,7 +27,10 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# APL IME: locale layouts and the server-side resolution of APL input.
+# APL IME core: the key handling and settings shared by every frontend.
+#
+# :core and :settings are what frontends and settings dialogs use. They must
+# not depend on the server, session, composer, client, ipc or storage code.
 
 load(
     "//:build_defs.bzl",
@@ -37,6 +40,19 @@ load(
 load("//build_tools:embed_file.bzl", "mozc_embed_file")
 
 package(default_visibility = ["//visibility:private"])
+
+# The frontends, their settings dialogs and the server session (until the
+# session is removed).
+package_group(
+    name = "users",
+    packages = [
+        "//mac",
+        "//session",
+        "//unix/ibus",
+        "//unix/setup",
+        "//win32/...",
+    ],
+)
 
 mozc_embed_file(
     name = "en_gb_layout_tsv_inc",
@@ -62,7 +78,7 @@ mozc_cc_library(
         ":en_gb_layout_tsv_inc",
         ":en_us_layout_tsv_inc",
     ],
-    visibility = ["//session:__pkg__"],
+    visibility = [":users"],
     deps = [
         "//base:dom_code",
         "//base/strings:unicode",
@@ -72,6 +88,7 @@ mozc_cc_library(
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/status:statusor",
         "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/types:span",
     ],
 )
 
@@ -88,13 +105,73 @@ mozc_cc_test(
 )
 
 mozc_cc_library(
+    name = "core",
+    srcs = ["core.cc"],
+    hdrs = ["core.h"],
+    visibility = [":users"],
+    deps = [
+        ":layout",
+        ":settings",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "core_test",
+    size = "small",
+    srcs = ["core_test.cc"],
+    deps = [
+        ":core",
+        ":settings",
+        "//testing:gunit_main",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_library(
+    name = "settings",
+    srcs = ["settings.cc"],
+    hdrs = ["settings.h"],
+    visibility = [":users"],
+    deps = [
+        "//protocol:config_cc_proto",
+        "@com_google_absl//absl/log",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "settings_test",
+    size = "small",
+    srcs = ["settings_test.cc"],
+    deps = [
+        ":settings",
+        "//protocol:config_cc_proto",
+        "//testing:gunit_main",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+    ],
+)
+
+mozc_cc_library(
+    name = "settings_path",
+    srcs = ["settings_path.cc"],
+    hdrs = ["settings_path.h"],
+    visibility = [":users"],
+    deps = ["//base:system_util"],
+)
+
+mozc_cc_library(
     name = "shift_resolver",
     srcs = ["shift_resolver.cc"],
     hdrs = ["shift_resolver.h"],
     visibility = ["//session:__pkg__"],
     deps = [
+        ":core",
         ":layout",
-        "//composer:key_event_util",
+        ":settings",
         "//protocol:commands_cc_proto",
         "//protocol:config_cc_proto",
         "@com_google_absl//absl/strings",
@@ -122,6 +199,7 @@ mozc_cc_library(
     hdrs = ["default_config.h"],
     visibility = ["//server:__pkg__"],
     deps = [
+        ":settings",
         "//config:config_handler",
         "//protocol:config_cc_proto",
         "@com_google_absl//absl/log",

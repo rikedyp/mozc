@@ -178,6 +178,13 @@ TEST(LayoutTest, EnUsMatchesEnGbOnSharedKeys) {
   }
 }
 
+TEST(LayoutTest, EveryLocaleHasALayout) {
+  ASSERT_FALSE(Layout::Locales().empty());
+  for (const absl::string_view locale : Layout::Locales()) {
+    EXPECT_NE(Layout::Get(locale), nullptr) << locale;
+  }
+}
+
 }  // namespace
 }  // namespace apl
 }  // namespace mozc

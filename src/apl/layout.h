@@ -46,6 +46,7 @@
 #include "absl/container/flat_hash_map.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/string_view.h"
+#include "absl/types/span.h"
 
 namespace mozc {
 namespace apl {
@@ -67,6 +68,9 @@ class Layout {
   // Returns the built-in layout for |locale| (e.g. "en-GB"), or nullptr if
   // there is none. The returned object lives for the whole process.
   static const Layout* Get(absl::string_view locale);
+
+  // The locales that have a built-in layout, for the settings dialogs.
+  static absl::Span<const absl::string_view> Locales();
 
   // Returns the glyph on the physical key |code| at |level|, or std::nullopt
   // if the layout has none.

@@ -38,15 +38,11 @@
 #ifndef MOZC_APL_DEFAULT_CONFIG_H_
 #define MOZC_APL_DEFAULT_CONFIG_H_
 
-#include "absl/strings/string_view.h"
+#include "apl/settings.h"
 #include "protocol/config.pb.h"
 
 namespace mozc {
 namespace apl {
-
-// The layout used until the locale is chosen from the registered input
-// profile or the OS layout (PLAN.md §7.1).
-inline constexpr absl::string_view kDefaultLayout = "en-GB";
 
 // Sets apl_config.layout to kDefaultLayout if |config| has no apl_config.
 // Returns true if |config| was changed.
