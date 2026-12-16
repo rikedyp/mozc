@@ -82,18 +82,9 @@ namespace {
 
 constexpr wchar_t kLayoutOff[] = L"Off";
 
-// The help for the APL key positions field. (The core gains its own copy of
-// these strings; switch to them when they arrive.)
-constexpr wchar_t kLayoutHelp[] =
-    L"Where the APL glyphs sit on the keys. UK and US differ only in \u22A2 "
-    L"and \u22A3, which go on the key left of Z (UK) or on backslash (US). "
-    L"This does not change the keyboard layout you type ordinary text with.";
-
-// The name shown for a stored layout locale.
+// The name shown for a stored layout locale, from the core.
 std::wstring LayoutDisplayName(absl::string_view locale) {
-  if (locale == "en-GB") return L"UK";
-  if (locale == "en-US") return L"US";
-  return Utf8ToWide(locale);
+  return Utf8ToWide(apl::Layout::DisplayName(locale));
 }
 
 struct DialogState {
@@ -208,12 +199,14 @@ void AddLayoutHelp(HWND dialog) {
   }
   ::SendMessageW(tooltip, TTM_SETMAXTIPWIDTH, 0, 360);
   ::SendMessageW(tooltip, TTM_SETDELAYTIME, TTDT_AUTOPOP, 30000);
+  // The core's help text; the tooltip control keeps its own copy.
+  std::wstring help = Utf8ToWide(apl::kLayoutHelp);
   for (int id : {IDC_LAYOUT_LABEL, IDC_LAYOUT}) {
     TOOLINFOW tool = {sizeof(tool)};
     tool.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
     tool.hwnd = dialog;
     tool.uId = reinterpret_cast<UINT_PTR>(::GetDlgItem(dialog, id));
-    tool.lpszText = const_cast<wchar_t*>(kLayoutHelp);
+    tool.lpszText = help.data();
     ::SendMessageW(tooltip, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&tool));
   }
 }
