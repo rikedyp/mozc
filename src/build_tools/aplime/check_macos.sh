@@ -16,27 +16,19 @@ TARGETS=(
   //mac:aplime_macos
   //mac:apl_key_translator_test
   //mac:apl_key_handler_test
-  # Mozc's InputMethodKit frontend, until it is deleted. //mac:mozc_macos,
-  # its application bundle, is left out because it bundles the Qt tools
-  # from //gui.
-  //mac:mozc_macos_main_lib
   # Not the server and the session (//server:mozc_server_macos,
   # //session:session_test), which the frontend still talks to on master:
   # their Japanese converter needs Xcode 16 (C++20 features that Apple clang
   # 14 lacks), and the APL IME drops them (docs/build_aplime.md).
 )
 
-# The frontend's XCTest bundles (mozc_objc_test). These are built with Bazel
+# The app's XCTest bundles (mozc_objc_test). These are built with Bazel
 # and run with "xcrun xctest" rather than "bazelisk test": Bazel's runner goes
 # through "xcodebuild test-without-building", which needs testmanagerd and so
 # a logged-in GUI session, and fails over ssh.
 XCTESTS=(
   # The APL IME's input controller and settings window.
   //mac:apl_input_controller_test
-  # Mozc's frontend.
-  //mac:mozc_imk_input_controller_test
-  //mac:keycode_map_test
-  //mac:renderer_receiver_test
 )
 
 # shellcheck disable=SC2206

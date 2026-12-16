@@ -100,12 +100,10 @@ elsewhere, pass a startup option through `APLIME_BAZEL_STARTUP`, e.g.
 
 The script builds the APL IME's input method app (`//mac:aplime_macos`) and
 runs the tests of the APL core and of the app's key handling with
-`bazelisk test`. It also builds Mozc's InputMethodKit frontend
-(`//mac:mozc_macos_main_lib`) until that is deleted. It then builds the
-XCTest bundles (the APL IME's input controller and settings window, and
-Mozc's frontend) and runs them with `xcrun xctest`. Bazel's own test runner
-for those bundles goes through `xcodebuild`, which needs a logged-in GUI
-session and fails over ssh; `xcrun xctest` works in both.
+`bazelisk test`. It then builds the XCTest bundle of the app's input
+controller and settings window and runs it with `xcrun xctest`. Bazel's own
+test runner for XCTest bundles goes through `xcodebuild`, which needs a
+logged-in GUI session and fails over ssh; `xcrun xctest` works in both.
 
 ### Installing the input method
 
@@ -148,10 +146,6 @@ rm -rf ~/Library/Input\ Methods/AplIme.app
 
 Left out:
 
-- `//mac:mozc_macos`, Mozc's input method application bundle, and anything
-  else that needs Qt. The bundle includes the Qt tools from `//gui` (settings,
-  dictionary tool, about dialog), so it cannot be built without a Qt
-  installation in `src/third_party/qt`.
 - The server (`//server:mozc_server_macos`) and `//session:session_test`.
   Their Japanese converter uses C++20 features (parenthesized aggregate
   initialization, lambdas that capture structured bindings) that Apple clang

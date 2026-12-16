@@ -1,17 +1,5 @@
 # mac
 
-`mac/` is the directory for the macOS specific implementation.
-
-It contains
-
-*   Installer
-*   Uninstaller
-*   Interface classes for macOS IMF (i.e. the subclass of `IMKInputController`).
-
-## English.lproj / Japanese.lproj
-
-Localized strings used for the menu bar.
-
-## Uninstaller / installer
-
-Installer and Uninstaller.
+`mac/` is the directory for the APL IME's macOS frontend: an InputMethodKit
+app (`//mac:aplime_macos`, `AplIme.app`) that runs the APL core in its own
+process and has the settings window inside it. See `docs/build_aplime.md`.

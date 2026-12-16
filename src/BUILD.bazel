@@ -266,7 +266,6 @@ filegroup(
     name = "package",
     srcs = mozc_select(
         default = [],
-        macos = ["//mac:package"],
         windows = ["//win32/installer"],
     ),
 )
