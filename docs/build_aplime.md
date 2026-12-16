@@ -27,6 +27,24 @@ On a host that already has the packages listed in the Dockerfile and
 build_tools/aplime/check_linux.sh
 ```
 
+To build and test only some targets, set `APLIME_TARGETS`, e.g.
+`APLIME_TARGETS=//apl/... build_tools/aplime/check_linux_in_container.sh`.
+
+### End-to-end test of the IBus engine
+
+```sh
+unix/ibus/e2e/run_e2e.sh
+```
+
+This builds the IBus engine, its component file and the settings dialog in
+the same image, installs them read-only at `/opt/aplime` in a second image
+(`unix/ibus/e2e/Dockerfile`: Fedora with IBus), and starts a private
+`ibus-daemon` there. `keys.py` then sends 25 key events through IBus and
+checks what the engine commits, changing the settings file between groups of
+cases. The test fails if any of them fails, if any process of ours other than
+the engine ran, if the engine started a child process, or if it listened on
+a socket.
+
 ## macOS
 
 You need Xcode (14.3 is enough) and
