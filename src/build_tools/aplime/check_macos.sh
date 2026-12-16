@@ -11,8 +11,14 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 TARGETS=(
   # The APL core and its tests.
   //apl/...
-  # The InputMethodKit frontend. //mac:mozc_macos, the application bundle,
-  # is left out because it bundles the Qt tools from //gui.
+  # The APL IME's input method app, and the tests of its key handling (the
+  # mac key translation, and that with the core and the settings file).
+  //mac:aplime_macos
+  //mac:apl_key_translator_test
+  //mac:apl_key_handler_test
+  # Mozc's InputMethodKit frontend, until it is deleted. //mac:mozc_macos,
+  # its application bundle, is left out because it bundles the Qt tools
+  # from //gui.
   //mac:mozc_macos_main_lib
   # Not the server and the session (//server:mozc_server_macos,
   # //session:session_test), which the frontend still talks to on master:
@@ -25,6 +31,9 @@ TARGETS=(
 # through "xcodebuild test-without-building", which needs testmanagerd and so
 # a logged-in GUI session, and fails over ssh.
 XCTESTS=(
+  # The APL IME's input controller and settings window.
+  //mac:apl_input_controller_test
+  # Mozc's frontend.
   //mac:mozc_imk_input_controller_test
   //mac:keycode_map_test
   //mac:renderer_receiver_test

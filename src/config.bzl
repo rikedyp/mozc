@@ -71,6 +71,12 @@ EMACS_MOZC_HELPER_DIR = "/usr/bin"
 
 MACOS_BUNDLE_ID_PREFIX = "org.mozc.inputmethod.Japanese"
 
+# APL IME: identity of the macOS input method (//mac:aplime_macos). The
+# bundle identifier is also its input source ID. It keeps Apple's
+# ".inputmethod." convention for input method bundles and differs from
+# Mozc's (MACOS_BUNDLE_ID_PREFIX), so the two can be installed side by side.
+APLIME_MACOS_BUNDLE_ID = "com.dyalog.inputmethod.AplIme"
+
 # APL IME: name of the per-user profile directory on macOS, in
 # ~/Library/Application Support. Upstream Mozc uses "Mozc"; the settings file
 # (config1.db) lives there.

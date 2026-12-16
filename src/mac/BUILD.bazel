@@ -27,6 +27,7 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+load("@build_bazel_rules_apple//apple:macos.bzl", "macos_application")
 load(
     "//:build_defs.bzl",
     "MOZC_TAGS",
@@ -41,6 +42,7 @@ load(
 )
 load(
     "//:config.bzl",
+    "APLIME_MACOS_BUNDLE_ID",
     "BRANDING",
     "MACOS_BUNDLE_ID_PREFIX",
     "MACOS_CODESIGN_IDENTITY_INSTALLER_RELEASE",
@@ -50,6 +52,7 @@ load(
     "MACOS_CODESIGN_IDENTITY_TESTING",
     "MACOS_KEYCHAIN_INSTALLER_RELEASE",
     "MACOS_KEYCHAIN_INSTALLER_TESTING",
+    "MACOS_MIN_OS_VER",
 )
 
 package(default_visibility = ["//visibility:private"])
@@ -571,6 +574,78 @@ genrule(
     local = True,
     tags = ["manual"],
     target_compatible_with = ["@platforms//os:macos"],
+)
+
+# The APL IME: an InputMethodKit application that runs the APL core (//apl)
+# in process, with its settings window. No server, IPC, renderer or Qt. The
+# plist is used as written (rules_apple fills in the executable name and the
+# bundle identifier), so that none of the Mozc branding gets in.
+macos_application(
+    name = "aplime_macos",
+    # Both icons are drawn by aplime_icon.swift.
+    app_icons = ["aplime_icon.icns"],
+    bundle_id = APLIME_MACOS_BUNDLE_ID,
+    bundle_name = "AplIme",
+    infoplists = ["AplImeInfo.plist"],
+    minimum_os_version = MACOS_MIN_OS_VER,
+    resources = ["aplime_menu.tiff"],
+    tags = MOZC_TAGS.MAC_ONLY,
+    target_compatible_with = ["@platforms//os:macos"],
+    deps = [":aplime_macos_main_lib"],
+)
+
+mozc_objc_library(
+    name = "aplime_macos_main_lib",
+    srcs = ["apl_main.mm"],
+    sdk_frameworks = [
+        "Carbon",
+        "Cocoa",
+        "InputMethodKit",
+    ],
+    tags = ["manual"],
+    deps = [":apl_input_controller"],
+)
+
+mozc_objc_library(
+    name = "apl_input_controller",
+    srcs = [
+        "apl_input_controller.mm",
+        "apl_settings_window.mm",
+    ],
+    hdrs = [
+        "apl_input_controller.h",
+        "apl_settings_window.h",
+    ],
+    sdk_frameworks = [
+        "Cocoa",
+        "InputMethodKit",
+    ],
+    deps = [
+        ":apl_key_handler",
+        "//apl:core",
+        "//apl:layout",
+        "//apl:settings",
+        "//apl:settings_path",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_objc_test(
+    name = "apl_input_controller_test",
+    size = "small",
+    srcs = ["apl_input_controller_test.mm"],
+    sdk_frameworks = [
+        "Carbon",
+        "Cocoa",
+    ],
+    deps = [
+        ":apl_input_controller",
+        "//apl:settings",
+        "//testing:gunit_main_objc",
+        "@com_google_absl//absl/status:statusor",
+    ],
 )
 
 # The APL IME's key handling on macOS (see apl_key_handler.h).

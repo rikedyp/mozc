@@ -59,16 +59,58 @@ Bazel keeps its state in `~/Library/Caches/bazel` by default. To put it
 elsewhere, pass a startup option through `APLIME_BAZEL_STARTUP`, e.g.
 `APLIME_BAZEL_STARTUP=--output_user_root=$HOME/aplime-bazel`.
 
-The script runs the APL core tests with `bazelisk test` and builds the
-InputMethodKit frontend (`//mac:mozc_macos_main_lib`). It then builds the
-frontend's XCTest bundles and runs them with `xcrun xctest`. Bazel's own test
-runner for those bundles goes through `xcodebuild`, which needs a logged-in
-GUI session and fails over ssh; `xcrun xctest` works in both.
+The script builds the APL IME's input method app (`//mac:aplime_macos`) and
+runs the tests of the APL core and of the app's key handling with
+`bazelisk test`. It also builds Mozc's InputMethodKit frontend
+(`//mac:mozc_macos_main_lib`) until that is deleted. It then builds the
+XCTest bundles (the APL IME's input controller and settings window, and
+Mozc's frontend) and runs them with `xcrun xctest`. Bazel's own test runner
+for those bundles goes through `xcodebuild`, which needs a logged-in GUI
+session and fails over ssh; `xcrun xctest` works in both.
+
+### Installing the input method
+
+The app is `AplIme.app`, bundle identifier `com.dyalog.inputmethod.AplIme`,
+which is also its input source ID. It is one process: the InputMethodKit
+server runs the APL core itself and has the settings window inside it. It
+needs no admin rights; it goes in the user's own `~/Library/Input Methods`.
+Run this in Terminal while logged in to the Mac: over ssh with nobody logged
+in, the input source registers but the system does not enable it.
+
+```sh
+mkdir -p ~/Library/Input\ Methods
+unzip -o "$(bazelisk cquery --config oss_macos --output=files //mac:aplime_macos 2>/dev/null)" \
+  -d ~/Library/Input\ Methods
+~/Library/Input\ Methods/AplIme.app/Contents/MacOS/AplIme --register
+```
+
+The first `--register` opens a dialog asking to enable the third-party
+input method; until it is accepted the input source stays disabled and
+`--select` fails with -50. Then choose APL IME in the input menu (or run the
+app with `--select`).
+`--status` prints what the system knows about the input source. The input
+menu's Preferences item opens the settings window. The settings are in
+`~/Library/Application Support/AplIme/config1.db`; the input method reads
+them again whenever it is activated, e.g. when an application gains focus.
+
+Plain typing follows the keyboard layout the person selected last: macOS
+keeps it under an input method. To type APL over Canadian French, select
+Canadian French in the input menu, then APL IME. With Command as the APL
+shift key, a chord that is also one of the application's menu shortcuts
+(e.g. Command+R in TextEdit) goes to the menu first.
+
+To remove it:
+
+```sh
+~/Library/Input\ Methods/AplIme.app/Contents/MacOS/AplIme --disable
+pkill -f 'Input Methods/AplIme.app/' || true
+rm -rf ~/Library/Input\ Methods/AplIme.app
+```
 
 Left out:
 
-- `//mac:mozc_macos`, the input method application bundle, and anything else
-  that needs Qt. The bundle includes the Qt tools from `//gui` (settings,
+- `//mac:mozc_macos`, Mozc's input method application bundle, and anything
+  else that needs Qt. The bundle includes the Qt tools from `//gui` (settings,
   dictionary tool, about dialog), so it cannot be built without a Qt
   installation in `src/third_party/qt`.
 - The server (`//server:mozc_server_macos`) and `//session:session_test`.
@@ -76,7 +118,7 @@ Left out:
   initialization, lambdas that capture structured bindings) that Apple clang
   14 lacks, so they need Xcode 16, as upstream Mozc says in
   [build_mozc_in_osx.md](build_mozc_in_osx.md), and so macOS 14.5 or later.
-  The APL IME's macOS frontend does not use them.
+  The APL IME's input method app does not use them.
 
 ## Windows
 
