@@ -21,18 +21,12 @@ requirements.
 
 ### Platform
 
-*   [android/](android/)
-    *   Android specific implementation.
-    *   Note: Mozc does not contain the client UI implementation for Android.
 *   [unix/](unix/)
     *   Linux specific implementation.
 *   [win32/](win32/)
     *   Windows specific implementation.
 *   [mac/](mac/)
     *   macOS specific implementation.
-*   [ios/](ios/)
-    *   iOS specific implementation.
-    *   Note: Mozc does not officially support iOS build.
 
 ### Build
 

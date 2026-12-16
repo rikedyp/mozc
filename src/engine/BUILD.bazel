@@ -87,7 +87,6 @@ mozc_cc_library(
     visibility = [
         "//:__subpackages__",
         "//converter:__pkg__",
-        "//ios:__pkg__",
         "//session:__pkg__",
     ],
     deps = [
