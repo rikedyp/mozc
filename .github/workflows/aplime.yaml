@@ -40,7 +40,9 @@ jobs:
           build_tools/aplime/check_linux.sh
 
   macos:
-    runs-on: macos-26
+    # macos-26 runners rarely came free; macos-15 has Xcode 16, which is
+    # enough for the APL IME.
+    runs-on: macos-15
     timeout-minutes: 60
 
     steps:
