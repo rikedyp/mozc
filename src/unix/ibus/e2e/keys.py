@@ -47,6 +47,28 @@ def check(desc, name, state, want_handled, want_text):
         "ok  " if ok else "FAIL", desc, handled, text,
         "" if ok else "   (wanted handled=%s commit=%r)" % (want_handled, want_text)))
 
+def check_value(desc, got, want):
+    global fails, cases
+    cases += 1
+    ok = got == want
+    fails += not ok
+    print("%s %-44s %r%s" % ("ok  " if ok else "FAIL", desc, got,
+                             "" if ok else "   (wanted %r)" % (want,)))
+
+def check_engine(name, **want):
+    descs = bus.get_engines_by_names([name])
+    if not descs:
+        check_value("engine %s registered" % name, None, name)
+        return
+    for field, value in want.items():
+        check_value("%s %s" % (name, field),
+                    getattr(descs[0], "get_" + field)(), value)
+
+def use_engine(name):
+    bus.set_global_engine(name)
+    pump(1); focus(); pump(0.5)
+    check_value("global engine", bus.get_global_engine().get_name(), name)
+
 def hold(name, state=0):
     key(name, state)
 def release(name, state):
@@ -84,6 +106,23 @@ release("lctrl", CTRL)
 hold("lsuper")
 check("Super+r (not enabled)", "r", META, False, "")
 release("lsuper", META)
+
+print("--- engines: apl-ime follows the current layout; one per layout")
+check_engine("apl-ime", longname="APL IME", language="en", layout="default",
+             layout_variant="", symbol="⍺")
+check_engine("apl-ime:ca", longname="Canada, APL", language="fr",
+             layout="ca", layout_variant="", symbol="frᴬᴾᴸ")
+check_engine("apl-ime:ca:multix", longname="Canadian, CSA, APL",
+             language="fr", layout="ca", layout_variant="multix",
+             symbol="frᴬᴾᴸ")
+check_engine("apl-ime:us", longname="US, APL", language="en", layout="us",
+             symbol="enᴬᴾᴸ")
+use_engine("apl-ime:ca")
+hold("rctrl")
+check("Right Ctrl+r on apl-ime:ca", "r", CTRL, True, "⍴")
+release("rctrl", CTRL)
+check("plain a on apl-ime:ca", "a", 0, False, "")
+use_engine("apl-ime")
 
 configure("--altgr", "on")
 hold("ralt")

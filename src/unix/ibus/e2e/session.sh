@@ -11,8 +11,22 @@ listening() { awk 'NR > 1 && $4 == "00010000" { print $7 }' /proc/net/unix | sor
 
 ibus-daemon -d --cache=refresh --panel disable
 sleep 3
-if ! ibus list-engine | grep -q 'apl-ime'; then
+ibus list-engine > /tmp/engines
+if ! grep -q -E '^ +apl-ime - ' /tmp/engines; then
   echo "FAIL: the apl-ime engine is not registered"
+  exit 1
+fi
+# One engine per XKB layout and variant, from evdev.xml.
+layout_engines=$(grep -c -E '^ +apl-ime:' /tmp/engines || true)
+echo "per-layout engines: $layout_engines"
+for name in apl-ime:ca apl-ime:ca:multix apl-ime:us apl-ime:gb; do
+  if ! grep -q -E "^ +$name - " /tmp/engines; then
+    echo "FAIL: the $name engine is not registered"
+    exit 1
+  fi
+done
+if [ "$layout_engines" -lt 300 ]; then
+  echo "FAIL: expected an engine per layout, found $layout_engines"
   exit 1
 fi
 listening > /tmp/listening.before

@@ -39,11 +39,43 @@ unix/ibus/e2e/run_e2e.sh
 This builds the IBus engine, its component file and the settings dialog in
 the same image, installs them read-only at `/opt/aplime` in a second image
 (`unix/ibus/e2e/Dockerfile`: Fedora with IBus), and starts a private
-`ibus-daemon` there. `keys.py` then sends 25 key events through IBus and
+`ibus-daemon` there. `keys.py` then sends key events through IBus and
 checks what the engine commits, changing the settings file between groups of
-cases. The test fails if any of them fails, if any process of ours other than
-the engine ran, if the engine started a child process, or if it listened on
-a socket.
+cases; one group runs on a per-layout engine (`apl-ime:ca`). It also checks
+the names, languages and layouts of a few engines as IBus lists them. The
+test fails if any of them fails, if any process of ours other than the
+engine ran, if the engine started a child process, or if it listened on a
+socket.
+
+### IBus engines and input sources
+
+The engine lists its IBus engines itself (`ibus-engine-aplime --xml`), which
+IBus runs only when it rebuilds its registry cache: at `ibus-daemon` start
+when a component file or an observed path has changed since the cache was
+written (installing `aplime.xml` changes the component directory), or on
+`ibus write-cache`. The component observes
+`/usr/share/X11/xkb/rules/evdev.xml`, so an update of xkeyboard-config also
+refreshes the list at the next start.
+
+- `apl-ime` ("English (APL IME)", symbol ⍺) keeps whichever layout is
+  active. It comes from `~/.config/aplime/ibus_config.textproto`; entries
+  written there are listed first and win over generated ones of the same
+  name.
+- One engine per XKB layout and variant in evdev.xml that has a language
+  (Braille has none and is left out), named `apl-ime:<layout>` or
+  `apl-ime:<layout>:<variant>`, e.g. `apl-ime:ca:multix`. The names are
+  stored in the desktop's input source settings, so they must not change.
+  Each declares its layout, its language as IBus's own `xkb:` engines do
+  (ISO 639-1 where there is one, e.g. `fr`), the longname "<rest of the
+  layout description>, APL" and the symbol "<short code>ᴬᴾᴸ". GNOME labels
+  an engine "<language> (<longname>)", so the Canadian French layout shows
+  as "French (Canada, APL)" and the CSA one as "French (Canadian, CSA, APL)"
+  (see `unix/ibus/xkb_layouts.h`).
+
+On GNOME the APL entries can replace the plain layouts in Settings ›
+Keyboard › Input Sources: with two layouts, add their two APL entries and
+remove the plain ones; Super+Space then switches between them and both type
+APL. The lock screen and password fields get plain typing.
 
 ## macOS
 

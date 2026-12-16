@@ -38,7 +38,9 @@
 # string fields are limited to 100 bytes.
 
 # APL IME: a single engine. `layout : "default"` keeps the XKB layout that is
-# already active, so the engine works on top of any keyboard layout.
+# already active, so the engine works on top of any keyboard layout. The
+# engine adds one more engine per XKB layout ("apl-ime:<layout>[:<variant>]")
+# by itself; they are not listed here.
 engines {
   name : "apl-ime"
   longname : "APL IME"

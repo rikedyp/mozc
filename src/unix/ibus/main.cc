@@ -44,6 +44,7 @@
 #include "unix/ibus/ibus_config.h"
 #include "unix/ibus/ibus_wrapper.h"
 #include "unix/ibus/path_util.h"
+#include "unix/ibus/xkb_layouts.h"
 
 ABSL_FLAG(bool, ibus, false, "The engine is started by ibus-daemon");
 ABSL_FLAG(bool, xml, false, "Output xml data for the engine.");
@@ -56,7 +57,7 @@ namespace {
 void OnDisconnected(IBusBus* bus, void* null_data) { IbusWrapper::Quit(); }
 
 // Creates a IBusComponent object and add engine(s) to the object.
-IbusComponentWrapper GetIbusComponent() {
+IbusComponentWrapper GetIbusComponent(bool executed_by_ibus_daemon) {
   IbusComponentWrapper component(kComponentName, kComponentDescription,
                                  mozc::Version::GetMozcVersion(),
                                  kComponentLicense, kComponentAuthor,
@@ -65,10 +66,16 @@ IbusComponentWrapper GetIbusComponent() {
 
   mozc::IbusConfig ibus_config;
   ibus_config.Initialize();
+  // Every engine that --xml lists must be registered with the factory. When
+  // ibus-daemon starts the engine, it has the engines' details from --xml
+  // already and only the names matter, so skip the slow language names.
+  ibus_config.AddEngines(
+      SystemLayoutEngines(/*with_language_names=*/!executed_by_ibus_daemon));
   for (const Engine& engine : ibus_config.GetConfig().engines()) {
-    component.AddEngine(engine.name(), engine.longname(), kEngineDescription,
-                        kEngineLanguage, kComponentLicense, kComponentAuthor,
-                        icon_path, engine.layout());
+    component.AddEngine(
+        engine.name(), engine.longname(), kEngineDescription,
+        engine.has_language() ? engine.language() : kEngineLanguage,
+        kComponentLicense, kComponentAuthor, icon_path, engine.layout());
   }
   return component;
 }
@@ -81,7 +88,7 @@ void InitIbusComponent(IbusBusWrapper* bus, EngineInterface* engine,
   bus->SignalConnect("disconnected", OnDisconnected, null_data);
 
   // Bind engine specifications in the user configuration to Ibus engine object.
-  IbusComponentWrapper component = GetIbusComponent();
+  IbusComponentWrapper component = GetIbusComponent(executed_by_ibus_daemon);
   const GType type_id = RegisterEngine(engine);
   bus->AddEngines(component.GetEngineNames(), type_id);
 
@@ -96,6 +103,10 @@ void InitIbusComponent(IbusBusWrapper* bus, EngineInterface* engine,
 void OutputXml() {
   IbusConfig ibus_config;
   ibus_config.Initialize();
+  // APL IME: after the engines of ibus_config.textproto (by default the one
+  // "apl-ime" engine that follows the current layout), one engine per XKB
+  // layout. IBus runs this only when it rebuilds its registry cache.
+  ibus_config.AddEngines(SystemLayoutEngines());
   std::cout << ibus_config.GetEnginesXml() << std::endl;
 }
 

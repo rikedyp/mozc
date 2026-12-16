@@ -340,6 +340,7 @@ mozc_cc_library(
         "//base:system_util",
         "//base:text_normalizer",
         "//base/protobuf:text_format",
+        "@com_google_absl//absl/container:flat_hash_set",
         "@com_google_absl//absl/log",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/status:statusor",
@@ -356,6 +357,35 @@ mozc_cc_test(
         ":ibus_config",
         ":ibus_config_cc_proto",
         "//testing:gunit_main",
+    ],
+)
+
+# APL IME: one engine per XKB keyboard layout, from the XKB rules registry.
+mozc_cc_library(
+    name = "xkb_layouts",
+    srcs = mozc_select(linux = ["xkb_layouts.cc"]),
+    hdrs = mozc_select(linux = ["xkb_layouts.h"]),
+    deps = [
+        ":ibus_config_cc_proto",
+        ":ibus_header",
+        "@com_google_absl//absl/container:flat_hash_set",
+        "@com_google_absl//absl/functional:function_ref",
+        "@com_google_absl//absl/log",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "xkb_layouts_test",
+    size = "small",
+    srcs = mozc_select(linux = ["xkb_layouts_test.cc"]),
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        ":ibus_config",
+        ":ibus_config_cc_proto",
+        ":xkb_layouts",
+        "//testing:gunit_main",
+        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -380,6 +410,7 @@ mozc_cc_binary(
         ":ibus_header",
         ":ibus_utils",
         ":ibus_wrapper",
+        ":xkb_layouts",
         "//apl:settings_path",
         "//base:init_mozc",
         "//base:version",

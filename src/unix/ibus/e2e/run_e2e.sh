@@ -5,8 +5,9 @@
 #    image from docker/aplime_linux (as check_linux_in_container.sh does),
 #    and lays them out as they install, under $APLIME_CACHE/e2e/opt/aplime.
 # 2. Runs keys.py in the image from this directory: a private ibus-daemon,
-#    the engine installed read-only at /opt/aplime, 25 key cases, and checks
-#    that no server process ran and that the engine listened on no socket.
+#    the engine installed read-only at /opt/aplime, the key cases (also on a
+#    per-layout engine), and checks that no server process ran and that the
+#    engine listened on no socket.
 #
 # Exits non-zero if the build or any check fails.
 set -euo pipefail

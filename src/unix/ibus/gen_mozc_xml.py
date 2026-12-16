@@ -60,6 +60,9 @@ namespace {"""
 CPP_FOOTER = """}  // namespace
 #endif  // %s"""
 
+# APL IME: the XKB rules registry that unix/ibus/xkb_layouts.h reads.
+XKB_RULES_PATH = '/usr/share/X11/xkb/rules/evdev.xml'
+
 XDG_CURRENT_DESKTOP_URL = 'https://specifications.freedesktop.org/desktop-entry-spec/desktop-entry-spec-latest.html#recognized-keys'
 
 
@@ -81,6 +84,12 @@ def OutputXml(component, ibus_mozc_path):
   for key, value in component.items():
     print(GetXmlElement(key, value))
   print('  <engines exec="%s --xml" />' % ibus_mozc_path)
+  # APL IME: the engine lists one engine per keyboard layout in this file.
+  # IBus runs the command above only when it rebuilds its registry cache, and
+  # it rebuilds the cache when an observed path changes.
+  print('  <observed-paths>')
+  print('    <path>%s</path>' % XKB_RULES_PATH)
+  print('  </observed-paths>')
   print('</component>')
 
   print("""
