@@ -41,7 +41,6 @@
 
 #include "absl/log/log.h"
 #include "base/win32/wide_char.h"
-#include "win32/base/input_dll.h"
 #include "win32/base/tsf_profile.h"
 
 // clang-format off
@@ -52,28 +51,11 @@ namespace mozc {
 namespace win32 {
 
 bool ImeUtil::SetDefault() {
-  wchar_t clsid[64] = {};
-  if (!::StringFromGUID2(TsfProfile::GetTextServiceGuid(), clsid,
-                         std::size(clsid))) {
-    return E_OUTOFMEMORY;
-  }
-  wchar_t profile_id[64] = {};
-  if (!::StringFromGUID2(TsfProfile::GetProfileGuid(), profile_id,
-                         std::size(profile_id))) {
-    return E_OUTOFMEMORY;
-  }
-
-  // 0x0809 == MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_UK)
-  const std::wstring profile = StrCatW(L"0x0809:", clsid, profile_id);
-  if (!::InstallLayoutOrTip(profile.c_str(), 0)) {
-    DLOG(ERROR) << "InstallLayoutOrTip failed";
-    return false;
-  }
-  if (!::SetDefaultLayoutOrTip(profile.c_str(), 0)) {
-    DLOG(ERROR) << "SetDefaultLayoutOrTip failed";
-    return false;
-  }
-
+  // Only switches to the IME for this session. It must not call
+  // InstallLayoutOrTip or SetDefaultLayoutOrTip: they add the IME to the
+  // person's keyboard list, where Windows gives it a hidden US placeholder
+  // keyboard, and plain typing with the IME turns US (issue #18). The
+  // installer registers the profile once per supported language instead.
   wil::com_ptr_nothrow<ITfInputProcessorProfileMgr> profile_mgr;
   {
     wil::com_ptr_nothrow<ITfInputProcessorProfiles> profiles;

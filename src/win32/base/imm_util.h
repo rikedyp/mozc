@@ -38,14 +38,9 @@ class ImeUtil {
   ImeUtil(const ImeUtil&) = delete;
   ImeUtil& operator=(const ImeUtil&) = delete;
 
-  // Sets Google Japanese Input as the default IME and update the runtime
-  // keyboard setting of the current session.
+  // Switches the current session to the IME (ActivateProfile). It does not
+  // add the IME to the keyboard list (see imm_util.cc).
   // Returns true if the operation completed successfully.
-  // NOTE: This function internally calls LoadKeyboardLayout on Windows XP.
-  // Loading the specified keyboard layout might result in loading
-  // corresponding IME module (*.ime) into the current process, although I
-  // have not tested. If this is true, you cannot freely call SetDefault()
-  // in some special situations like CustomAction.
   static bool SetDefault();
 };
 

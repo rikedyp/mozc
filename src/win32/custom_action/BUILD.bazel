@@ -65,7 +65,6 @@ mozc_win32_cc_prod_binary(
         "//client",
         "//client:client_interface",
         "//renderer:renderer_client",
-        "//win32/base:input_dll",
         "//win32/base:omaha_util",
         "//win32/base:tsf_profile",
         "//win32/base:tsf_registrar",

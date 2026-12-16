@@ -163,7 +163,6 @@ mozc_cc_library(
         "//gui:__subpackages__",
     ],
     deps = [
-        ":input_dll",
         ":msctf_dll",
         ":tsf_profile",
         "//base/win32:wide_char",

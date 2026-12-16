@@ -73,9 +73,6 @@ UINT __stdcall InitialInstallation(MSIHANDLE msi_handle);
 // Write the success code to the registry for Omaha.
 UINT __stdcall InitialInstallationCommit(MSIHANDLE msi_handle);
 
-// Enable TIP profile for the calling user unless it's a service account.
-UINT __stdcall EnableTipProfile(MSIHANDLE msi_handle);
-
 // Update config1.db file access controll to make it readable to AppContainer.
 UINT __stdcall FixupConfigFilePermission(MSIHANDLE msi_handle);
 

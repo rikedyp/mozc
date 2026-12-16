@@ -13,7 +13,6 @@ EXPORTS
     StopCacheService
     InitialInstallation
     InitialInstallationCommit
-    EnableTipProfile
     FixupConfigFilePermission
     WriteApValue
     WriteApValueRollback
