@@ -645,64 +645,6 @@ mozc_cc_library(
     ),
 )
 
-mozc_py_binary(
-    name = "gen_config_file_stream_data",
-    srcs = ["gen_config_file_stream_data.py"],
-)
-
-mozc_run_build_tool(
-    name = "config_file_stream_data",
-    outs = {
-        "--output": "config_file_stream_data.inc",
-    },
-    positional_srcs = [
-        "//data/preedit:composition_table",
-        "//data/keymap:keymap_files",
-    ],
-    tool = ":gen_config_file_stream_data",
-    visibility = ["//visibility:private"],
-)
-
-mozc_cc_library(
-    name = "config_file_stream",
-    srcs = ["config_file_stream.cc"],
-    hdrs = ["config_file_stream.h"],
-    textual_hdrs = [":config_file_stream_data"],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":file_stream",
-        ":file_util",
-        ":port",
-        ":system_util",
-        "@com_google_absl//absl/base:no_destructor",
-        "@com_google_absl//absl/container:flat_hash_map",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/strings",
-    ] + mozc_select(
-        windows = [
-            "//base/win32:win_sandbox",
-            "//base/win32:wide_char",
-        ],
-    ),
-)
-
-mozc_cc_test(
-    name = "config_file_stream_test",
-    size = "small",
-    srcs = ["config_file_stream_test.cc"],
-    deps = [
-        ":config_file_stream",
-        ":file_util",
-        ":port",
-        ":system_util",
-        "//testing:gunit_main",
-        "//testing:mozctest",
-        "@com_google_absl//absl/strings:string_view",
-    ],
-)
-
 mozc_run_build_tool(
     name = "mozc_version_txt",
     srcs = {
