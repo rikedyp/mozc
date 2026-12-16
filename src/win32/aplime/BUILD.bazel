@@ -237,3 +237,43 @@ mozc_win32_cc_prod_binary(
         "//win32/base:tsf_registrar",
     ],
 )
+
+mozc_win32_resource(
+    name = "aplime_settings_resource",
+    codepage = 65001,
+    manifests = ["aplime_settings.exe.manifest"],
+    rc_files = ["settings.rc"],
+    resources = ["settings_resource.h"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+)
+
+mozc_win32_cc_prod_binary(
+    name = "aplime_settings",
+    srcs = [
+        "settings_main.cc",
+        "settings_resource.h",
+    ],
+    executable_name_map = {
+        "Mozc": "aplime_settings.exe",
+        "GoogleJapaneseInput": "aplime_settings.exe",
+    },
+    linkopts = ["/SUBSYSTEM:WINDOWS"],
+    platform = "//:windows-x86_64",
+    static_crt = True,
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        ":aplime_settings_resource",
+        ":layout_check",
+        ":settings_acl",
+        ":windows_keyboard",
+        "//apl:layout",
+        "//apl:settings",
+        "//apl:settings_path",
+        "//base/win32:wide_char",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+    ],
+)
