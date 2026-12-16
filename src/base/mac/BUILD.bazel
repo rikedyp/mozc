@@ -31,27 +31,12 @@
 
 load(
     "//:build_defs.bzl",
-    "mozc_cc_binary",
     "mozc_objc_library",
     "mozc_objc_test",
     "mozc_select",
 )
 
 package(default_visibility = ["//:__subpackages__"])
-
-mozc_objc_library(
-    name = "mac_process",
-    srcs = ["mac_process.mm"],
-    hdrs = ["mac_process.h"],
-    sdk_frameworks = ["Cocoa"],
-    deps = [
-        ":mac_util",
-        "//base:const",
-        "//base:util",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/strings",
-    ],
-)
 
 # These sdk_framework targets are for cross-platform builds.
 # Carbon and UIKit are only available in one of the platforms.
@@ -107,22 +92,5 @@ mozc_objc_test(
     deps = [
         ":mac_util",
         "//testing:gunit_main_objc",
-    ],
-)
-
-# Only for macOS.
-mozc_cc_binary(
-    name = "mac_util_main",
-    srcs = [
-        "mac_util.h",
-        "mac_util_main.cc",
-    ],
-    target_compatible_with = ["@platforms//os:macos"],
-    deps = [
-        ":mac_util",
-        "//base:init_mozc",
-        "//base:util",
-        "@com_google_absl//absl/flags:flag",
-        "@com_google_absl//absl/strings",
     ],
 )

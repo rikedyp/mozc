@@ -17,6 +17,11 @@ if (-not (Test-Path 'third_party\llvm\bin\clang-cl.exe')) {
 $targets = @(
   # The APL core and its tests.
   '//apl/...'
+  # The Mozc base and test libraries the frontend still uses, the TSF
+  # profile, registrar and text icon in win32/base, and their tests.
+  '//base/...'
+  '//testing/...'
+  '//win32/base/...'
   # The APL IME's Windows frontend: the text service DLL, the settings
   # program, the register tool, and their tests.
   '//win32/aplime:aplime_tip64'
