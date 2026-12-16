@@ -154,24 +154,6 @@ mozc_cc_library(
 )
 
 mozc_cc_library(
-    name = "imm_util",
-    srcs = ["imm_util.cc"],
-    hdrs = ["imm_util.h"],
-    tags = MOZC_TAGS.WIN_ONLY,
-    target_compatible_with = ["@platforms//os:windows"],
-    visibility = [
-        "//gui:__subpackages__",
-    ],
-    deps = [
-        ":msctf_dll",
-        ":tsf_profile",
-        "//base/win32:wide_char",
-        "@com_google_absl//absl/log",
-        "@com_microsoft_wil//:wil",
-    ],
-)
-
-mozc_cc_library(
     name = "indicator_visibility_tracker",
     srcs = ["indicator_visibility_tracker.cc"],
     hdrs = ["indicator_visibility_tracker.h"],
