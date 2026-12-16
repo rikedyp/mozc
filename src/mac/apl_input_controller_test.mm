@@ -32,11 +32,6 @@
 - (NSString *)bundleIdentifier {
   return @"com.example.client";
 }
-// IMKInputController's initializer accepts a client only if it looks like the
-// proxy InputMethodKit passes (macOS 15 checks; macOS 13 did not).
-- (NSConnection *)connectionForProxy {
-  return nil;
-}
 - (void)insertText:(NSString *)string replacementRange:(NSRange)range {
   [_text appendString:string];
 }
@@ -89,7 +84,10 @@ class AplInputControllerTest : public ::testing::Test {
     path_ = dir_ / "config1.db";
     [AplInputController useSettingsPathForTesting:path_];
     client_ = [[AplMockClient alloc] init];
-    controller_ = [[AplInputController alloc] initWithServer:nil delegate:nil client:client_];
+    // No client at creation: macOS 15's IMKInputController rejects any but the
+    // proxy InputMethodKit passes, and the controller uses only the client
+    // each call is given.
+    controller_ = [[AplInputController alloc] initWithServer:nil delegate:nil client:nil];
     [controller_ activateServer:client_];
   }
   void TearDown() override { fs::remove_all(dir_); }
