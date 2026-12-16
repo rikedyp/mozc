@@ -73,6 +73,23 @@ genrule(
     visibility = ["//unix:__subpackages__"],
 )
 
+# APL IME: what GNOME Settings' Preferences button opens for the engines.
+# Installed in /usr/share/applications.
+genrule(
+    name = "gen_setup_desktop",
+    outs = ["ibus-setup-apl-ime.desktop"],
+    cmd = " ".join([
+        "LANG=C",
+        "$(location :gen_mozc_xml_main)",
+        "--branding=Mozc",
+        "--output_setup_desktop",
+        "--setup_path=" + LINUX_APLIME_SETUP_PATH,
+        "> $@",
+    ]),
+    tools = [":gen_mozc_xml_main"],
+    visibility = ["//unix:__subpackages__"],
+)
+
 genrule(
     name = "gen_main_h",
     outs = ["main.h"],

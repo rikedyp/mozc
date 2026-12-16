@@ -77,6 +77,13 @@ Keyboard › Input Sources: with two layouts, add their two APL entries and
 remove the plain ones; Super+Space then switches between them and both type
 APL. The lock screen and password fields get plain typing.
 
+GNOME Settings' Preferences button opens
+`ibus-setup-<engine name up to the first ':'>.desktop`, not the engine's
+`<setup>`, so `//unix/ibus:gen_setup_desktop` makes
+`ibus-setup-apl-ime.desktop`, which must be installed in
+`/usr/share/applications`; a package (`//unix:package` does not yet) must
+ship it.
+
 ## macOS
 
 You need Xcode (14.3 is enough) and

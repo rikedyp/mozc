@@ -102,6 +102,23 @@ def OutputXml(component, ibus_mozc_path):
 """)
 
 
+def OutputSetupDesktop(product_name, setup_path):
+  """Outputs ibus-setup-apl-ime.desktop.
+
+  GNOME Settings' Preferences button for an IBus engine opens
+  ibus-setup-<engine name up to the first ':'>.desktop, not the engine's
+  <setup>. Every engine of the APL IME is named apl-ime or apl-ime:...
+  """
+  print('[Desktop Entry]')
+  print('Type=Application')
+  print('Name=%s Preferences' % product_name)
+  print('Comment=Set up the %s' % product_name)
+  print('Exec=%s' % setup_path)
+  print('Icon=input-keyboard')
+  print('NoDisplay=true')
+  print('StartupNotify=true')
+
+
 def OutputCppVariable(prefix, key, value):
   print('const char k%s%s[] = "%s";' % (prefix, key.capitalize(), value))
 
@@ -134,6 +151,13 @@ def main():
       dest='output_cpp',
       default=False,
       help='If specified, output a C++ header. Otherwise, output XML.',
+  )
+  parser.add_option(
+      '--output_setup_desktop',
+      action='store_true',
+      dest='output_setup_desktop',
+      default=False,
+      help='If specified, output the desktop file of the settings dialog.',
   )
   parser.add_option(
       '--branding',
@@ -198,7 +222,9 @@ def main():
       'setup': options.setup_path,
   }
 
-  if options.output_cpp:
+  if options.output_setup_desktop:
+    OutputSetupDesktop(product_name, options.setup_path)
+  elif options.output_cpp:
     OutputCpp(component, engine_common)
   else:
     OutputXml(component, ibus_mozc_path)

@@ -3,7 +3,9 @@
 #
 # 1. Builds the engine, its component file and the settings dialog in the
 #    image from docker/aplime_linux (as check_linux_in_container.sh does),
-#    and lays them out as they install, under $APLIME_CACHE/e2e/opt/aplime.
+#    and lays them out as they install, under $APLIME_CACHE/e2e/opt/aplime
+#    (with share/applications/ibus-setup-apl-ime.desktop, which a real
+#    install puts in /usr/share/applications).
 # 2. Runs keys.py in the image from this directory: a private ibus-daemon,
 #    the engine installed read-only at /opt/aplime, the key cases (also on a
 #    per-layout engine), and checks that no server process ran and that the
@@ -31,7 +33,7 @@ podman run --rm \
   -w /mozc/src "$BUILD_IMAGE" bash -euo pipefail -c '
     B="bazelisk --output_user_root=/cache/bazel"
     FLAGS="--config oss_linux --lockfile_mode=off --symlink_prefix=/ --color=no --curses=no"
-    T="//unix/ibus:ibus_mozc //unix/ibus:gen_mozc_xml //unix/setup:aplime_setup"
+    T="//unix/ibus:ibus_mozc //unix/ibus:gen_mozc_xml //unix/ibus:gen_setup_desktop //unix/setup:aplime_setup"
     $B build $FLAGS $T
     root=$($B info $FLAGS execution_root 2>/dev/null)
     out=/cache/e2e/out; rm -rf "$out"; mkdir -p "$out"
@@ -43,6 +45,8 @@ install -D -m 0755 "$CACHE/e2e/out/ibus_mozc" "$PREFIX/lib/ibus-engine-aplime"
 install -D -m 0755 "$CACHE/e2e/out/aplime_setup" "$PREFIX/lib/aplime-setup"
 install -D -m 0644 "$CACHE/e2e/out/mozc.xml" \
   "$PREFIX/share/ibus/component/aplime.xml"
+install -D -m 0644 "$CACHE/e2e/out/ibus-setup-apl-ime.desktop" \
+  "$PREFIX/share/applications/ibus-setup-apl-ime.desktop"
 
 echo "=== test"
 podman run --rm \
