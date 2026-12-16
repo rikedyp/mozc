@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Runs check_linux.sh in a rootless podman container built from
 # docker/aplime_linux/Dockerfile, so that the host needs only podman.
 # The source tree is mounted read-only; Bazel's state lives in

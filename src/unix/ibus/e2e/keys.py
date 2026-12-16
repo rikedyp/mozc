@@ -1,4 +1,7 @@
 #!/usr/bin/python3
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
 """APL IME end-to-end key test: sends key events through a real ibus-daemon
 to the engine and checks what it commits. Run by in_container.sh."""
 import subprocess, sys, time

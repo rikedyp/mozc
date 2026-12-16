@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Runs inside the private D-Bus session (see in_container.sh). Besides the
 # key cases in keys.py, checks that the APL IME ran as one process: no
 # server, no other process of ours, and no socket that the engine listens on.

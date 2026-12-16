@@ -1,3 +1,6 @@
+// Copyright 2026, Dyalog Ltd.
+// SPDX-License-Identifier: BSD-3-Clause
+
 // Resource IDs of the APL IME settings program (settings.rc).
 #ifndef MOZC_WIN32_APLIME_SETTINGS_RESOURCE_H_
 #define MOZC_WIN32_APLIME_SETTINGS_RESOURCE_H_

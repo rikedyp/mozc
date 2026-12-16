@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
 # End-to-end test of the APL IME IBus engine, with podman only on the host.
 #
 # 1. Builds the engine, its component file and the settings dialog in the

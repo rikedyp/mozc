@@ -1,3 +1,6 @@
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Build environment for the APL IME on Linux. Used by
 # src/build_tools/aplime/check_linux_in_container.sh; see docs/build_aplime.md.
 #

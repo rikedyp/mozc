@@ -1,3 +1,6 @@
+// Copyright 2026, Dyalog Ltd.
+// SPDX-License-Identifier: BSD-3-Clause
+
 // Draws the icons of the APL input method (the glyph U+2374).
 //   swiftc -O aplime_icon.swift -o mkicon
 //   mkicon <size> 0 <out.png>   application icon, for iconutil

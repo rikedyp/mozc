@@ -1,4 +1,7 @@
 #!/usr/bin/python3
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
 """Set the APL IME layout and APL shift keys from a test, without the dialog.
 
 Appends an apl_config record to ~/.config/aplime/config1.db (a serialized

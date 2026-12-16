@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Builds and tests the APL IME for Linux with Bazel, without Qt.
 # See docs/build_aplime.md. Extra arguments go to "bazelisk test" before the
 # target list, e.g. check_linux.sh --jobs=4. $APLIME_BAZEL_STARTUP holds

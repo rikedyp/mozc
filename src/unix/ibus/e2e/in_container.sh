@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Runs inside the e2e image (see run_e2e.sh), with the APL IME installed
 # read-only at /opt/aplime. Starts a private ibus-daemon on a private D-Bus
 # session and runs keys.py against it.

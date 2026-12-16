@@ -109,21 +109,13 @@ information and useful links about recent changes.
 License
 -------
 
-All Mozc code written by Google is released under
-[The BSD 3-Clause License](http://opensource.org/licenses/BSD-3-Clause).
-For third party code under [src/third_party](src/third_party) directory,
-see each sub directory to find the copyright notice.  Note also that
-outside [src/third_party](src/third_party) following directories contain
-third party code.
+The APL IME is released under
+[The BSD 3-Clause License](LICENSE). Code from Mozc is copyright Google Inc.;
+code written for the APL IME is copyright Dyalog Ltd. Each source file's
+header says which.
 
-### [src/data/dictionary_oss/](src/data/dictionary_oss)
-Mixed.
-See [src/data/dictionary_oss/README.txt](src/data/dictionary_oss/README.txt)
-
-### [src/data/test/dictionary/](src/data/test/dictionary)
-The same as [src/data/dictionary_oss/](src/data/dictionary_oss).
-See [src/data/dictionary_oss/README.txt](src/data/dictionary_oss/README.txt)
-
-### [src/data/test/stress_test/](src/data/test/stress_test)
-Public Domain.  See the comment in
-[src/data/test/stress_test/sentences.txt](src/data/test/stress_test/sentences.txt)
+[src/base/dom_code_data.inc](src/base/dom_code_data.inc) comes from Chromium
+and keeps its own notice. Libraries that Bazel fetches at build time are under
+their own licences;
+[src/data/installer/credits_en.html](src/data/installer/credits_en.html) lists
+those that ship in the APL IME.

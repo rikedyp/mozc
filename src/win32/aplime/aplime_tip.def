@@ -1,3 +1,6 @@
+; Copyright 2026, Dyalog Ltd.
+; SPDX-License-Identifier: BSD-3-Clause
+
 EXPORTS
         DllGetClassObject               PRIVATE
         DllCanUnloadNow                 PRIVATE
