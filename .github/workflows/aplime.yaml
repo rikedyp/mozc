@@ -1,0 +1,96 @@
+name: CI for APL IME
+# docs/build_aplime.md: the Qt-free build and test command for each platform.
+
+on:
+  - push
+  - pull_request
+
+permissions:
+  contents: read
+
+# Prevent previous workflows from running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    # https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Setup
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libibus-1.0-dev libgtk-3-dev
+          #
+          # Unset the Android NDK setting to skip the unnecessary configuration.
+          echo "ANDROID_NDK_HOME=" >> $GITHUB_ENV
+
+      - name: check_linux.sh
+        working-directory: ./src
+        run: |
+          build_tools/aplime/check_linux.sh
+
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: check_macos.sh
+        working-directory: ./src
+        env:
+          ANDROID_NDK_HOME: ""
+        run: |
+          build_tools/aplime/check_macos.sh
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Try to restore update_deps cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: src/third_party_cache
+          key: update_deps-aplime-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/build_tools/update_deps.py') }}
+
+      # update_deps.py needs Python 3.14+ to use the smaller Zstandard archives.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install Dependencies
+        shell: pwsh
+        working-directory: .\src
+        # LLVM and MSYS2 only: the APL IME needs no Qt, Ninja or WiX.
+        run: |
+          python build_tools/update_deps.py --noqt --noninja --nowix
+
+      - name: check_windows.ps1
+        shell: pwsh
+        working-directory: .\src
+        env:
+          ANDROID_NDK_HOME: ""
+        run: |
+          .\build_tools\aplime\check_windows.ps1
