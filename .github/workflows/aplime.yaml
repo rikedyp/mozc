@@ -1,3 +1,6 @@
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
 name: CI for APL IME
 # docs/build_aplime.md: the Qt-free build and test command for each platform.
 
@@ -14,6 +17,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  copyright:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: check_copyright.py
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          # A pull request is checked against its target branch; a push against
+          # the commit it replaced, or master if that is not an ancestor (a new
+          # branch or a force-push).
+          base="$PR_BASE"
+          if [ -z "$base" ]; then
+            base="$PUSH_BEFORE"
+            if ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
+              base=origin/master
+            fi
+          fi
+          python3 src/build_tools/aplime/check_copyright.py "$base"
+
   linux:
     # https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md
     runs-on: ubuntu-26.04
