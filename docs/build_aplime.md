@@ -26,3 +26,36 @@ On a host that already has the packages listed in the Dockerfile and
 ```sh
 build_tools/aplime/check_linux.sh
 ```
+
+## macOS
+
+You need Xcode (14.3 is enough) and
+[bazelisk](https://github.com/bazelbuild/bazelisk) on `PATH`. Bazelisk
+downloads the Bazel version named in `src/.bazeliskrc`. Then run:
+
+```sh
+build_tools/aplime/check_macos.sh
+```
+
+Bazel keeps its state in `~/Library/Caches/bazel` by default. To put it
+elsewhere, pass a startup option through `APLIME_BAZEL_STARTUP`, e.g.
+`APLIME_BAZEL_STARTUP=--output_user_root=$HOME/aplime-bazel`.
+
+The script runs the APL core tests with `bazelisk test` and builds the
+InputMethodKit frontend (`//mac:mozc_macos_main_lib`). It then builds the
+frontend's XCTest bundles and runs them with `xcrun xctest`. Bazel's own test
+runner for those bundles goes through `xcodebuild`, which needs a logged-in
+GUI session and fails over ssh; `xcrun xctest` works in both.
+
+Left out:
+
+- `//mac:mozc_macos`, the input method application bundle, and anything else
+  that needs Qt. The bundle includes the Qt tools from `//gui` (settings,
+  dictionary tool, about dialog), so it cannot be built without a Qt
+  installation in `src/third_party/qt`.
+- The server (`//server:mozc_server_macos`) and `//session:session_test`.
+  Their Japanese converter uses C++20 features (parenthesized aggregate
+  initialization, lambdas that capture structured bindings) that Apple clang
+  14 lacks, so they need Xcode 16, as upstream Mozc says in
+  [build_mozc_in_osx.md](build_mozc_in_osx.md), and so macOS 14.5 or later.
+  The APL IME's macOS frontend does not use them.
