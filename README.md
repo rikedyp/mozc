@@ -88,9 +88,7 @@ For policies on vocabulary and conversion results, see
 Build Instructions
 ------------------
 
-* [How to build Mozc for Linux](docs/build_mozc_for_linux.md): for Linux desktop
-* [How to build Mozc for macOS](docs/build_mozc_in_osx.md): for macOS build
-* [How to build Mozc for Windows](docs/build_mozc_in_windows.md): for Windows
+* [Building the APL IME](docs/build_aplime.md): for Linux, macOS and Windows
 
 Release Plan
 ------------

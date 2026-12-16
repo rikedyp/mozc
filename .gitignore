@@ -30,9 +30,6 @@ MODULE.bazel.lock
 # third_party dirs for internal use.
 /src/third_party/google_updater/
 
-# Temporary dir for Docker
-/docker/ubuntu20.04/src/
-
 # Visual Studio per-project settings
 /.vs/
 

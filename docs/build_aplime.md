@@ -1,8 +1,8 @@
 # Building the APL IME
 
-One command per platform builds the APL IME with Bazel and runs its tests.
-None of them needs Qt: the Qt settings tool and the Qt candidate window are
-not part of the APL IME.
+One command per platform builds the APL IME with Bazel and runs its tests,
+with the tests of the Mozc base libraries it still uses (`//base/...`,
+`//testing/...`). None of them needs Qt.
 
 The commands are run from `src/`. Each script passes any extra arguments to
 `bazelisk test`, before its list of targets.
@@ -146,8 +146,7 @@ rm -rf ~/Library/Input\ Methods/AplIme.app
 
 ## Windows
 
-Prerequisites, as in [build_mozc_in_windows.md](build_mozc_in_windows.md):
-Visual Studio 2022 (or its Build Tools) with the Windows 11 SDK, the x64 C++
+Prerequisites: Visual Studio 2022 (or its Build Tools) with the Windows 11 SDK, the x64 C++
 tools and ATL; Python 3.12 or later on `PATH`; and `bazelisk` on `PATH`. .NET
 is not needed, because there is no installer yet.
 
@@ -174,7 +173,8 @@ service DLL (`aplime_tip64.dll`), which runs the APL core in-process with no
 server and no pipe, the settings program (`aplime_settings.exe`) and a
 register tool (`aplime_register.exe`). It runs the APL tests (`//apl/...`)
 and the frontend's tests: key translation, the keyboard layout check, reading
-keyboard layout DLLs, and the settings file's access list. It builds with
+keyboard layout DLLs, the settings file's access list, and the text icon
+(`//win32/base/...`). It builds with
 `-c opt`. Because `opt` defines `NDEBUG`, `DCHECK`s do not run. It does not
 use `--config release_build`, which also strips log messages that tests may
 check.
