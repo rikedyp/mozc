@@ -26,11 +26,6 @@ $targets = @(
   '//win32/aplime:layout_check_test'
   '//win32/aplime:windows_keyboard_test'
   '//win32/aplime:settings_acl_test'
-  # Mozc's text service, kept until the server and client are deleted, and
-  # the post-install helper that no longer adds the IME to the keyboard list.
-  '//win32/tip:mozc_tip64'
-  '//win32/base:keyevent_handler_test'
-  '//win32/base:imm_util'
 )
 
 $startup = @()

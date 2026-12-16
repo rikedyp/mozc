@@ -117,10 +117,7 @@ filegroup(
     # This is a workaround for now.
     name = "display_name_resource_h_for_rc",
     srcs = ["display_name_resource.h"],
-    visibility = [
-        "//win32/aplime:__pkg__",
-        "//win32/tip:__subpackages__",
-    ],
+    visibility = ["//win32/aplime:__pkg__"],
 )
 
 mozc_cc_library(

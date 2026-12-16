@@ -55,9 +55,6 @@ mozc_win32_cc_prod_binary(
     static_crt = False,
     tags = MOZC_TAGS.WIN_ONLY,
     target_compatible_with = ["@platforms//os:windows"],
-    visibility = [
-        "//win32/installer:__subpackages__",  # Scheuklappen: keep
-    ],
     deps = [
         ":text_renderer",
         ":win32_renderer_main_resources",
@@ -150,7 +147,6 @@ mozc_cc_library(
     hdrs = ["win32_renderer_client.h"],
     tags = MOZC_TAGS.WIN_ONLY,
     target_compatible_with = ["@platforms//os:windows"],
-    visibility = ["//win32/tip:__subpackages__"],
     deps = [
         "//base:system_util",
         "//protocol:renderer_cc_proto",

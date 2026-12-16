@@ -158,7 +158,7 @@ Left out:
 Prerequisites, as in [build_mozc_in_windows.md](build_mozc_in_windows.md):
 Visual Studio 2022 (or its Build Tools) with the Windows 11 SDK, the x64 C++
 tools and ATL; Python 3.12 or later on `PATH`; and `bazelisk` on `PATH`. .NET
-is not needed, because the installer is not built.
+is not needed, because there is no installer yet.
 
 LLVM (clang-cl) must be in `third_party\llvm`. This fetches it, and MSYS2, but
 not Qt, Ninja or the WiX tools:
@@ -183,11 +183,9 @@ service DLL (`aplime_tip64.dll`), which runs the APL core in-process with no
 server and no pipe, the settings program (`aplime_settings.exe`) and a
 register tool (`aplime_register.exe`). It runs the APL tests (`//apl/...`)
 and the frontend's tests: key translation, the keyboard layout check, reading
-keyboard layout DLLs, and the settings file's access list. It also still
-builds Mozc's text service (`//win32/tip:mozc_tip64`) and runs its key event
-handler test, until that code is deleted. It builds with `-c opt`. Because
-`opt` defines `NDEBUG`, `DCHECK`s do not run. It does not use
-`--config release_build`, which also strips log messages that tests may
+keyboard layout DLLs, and the settings file's access list. It builds with
+`-c opt`. Because `opt` defines `NDEBUG`, `DCHECK`s do not run. It does not
+use `--config release_build`, which also strips log messages that tests may
 check.
 
 Set `APLIME_BAZEL_STARTUP` for Bazel startup options, and pass build options
@@ -200,10 +198,8 @@ powershell -ExecutionPolicy Bypass -File build_tools\aplime\check_windows.ps1 --
 
 Left out:
 
-*   The installer (`//win32/installer`), because it still bundles the Qt
-    settings tool, the server, the broker and the renderer, and needs WiX.
-*   The 32-bit DLL (`//win32/aplime:aplime_tip32`, for 32-bit apps) and
-    Mozc's ARM64 and 32-bit DLLs, to save time and disk.
+*   The 32-bit DLL (`//win32/aplime:aplime_tip32`, for 32-bit apps), to save
+    time and disk.
 *   The server (`//server:mozc_server_win`) and `//session:session_test`:
     the APL IME does not use the Japanese converter.
 
