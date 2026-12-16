@@ -27,30 +27,10 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# Renderer test images.
+# The font that //base/win32:win_font_test_helper installs for tests that
+# draw text (//win32/base:text_icon_test).
 
-load("@com_google_protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
-load("@com_google_protobuf//bazel:proto_library.bzl", "proto_library")
-
-package(default_visibility = ["//renderer/win32:__subpackages__"])
-
-proto_library(
-    name = "test_spec_proto",
-    srcs = ["test_spec.proto"],
-)
-
-cc_proto_library(
-    name = "test_spec_cc_proto",
-    deps = [":test_spec_proto"],
-)
-
-filegroup(
-    name = "win32",
-    srcs = glob([
-        "*.png",
-        "*.textproto",  # TODO: Consider using `proto_data` for parsing these files at build time.
-    ]),
-)
+package(default_visibility = ["//visibility:private"])
 
 filegroup(
     name = "mozc_test_font",

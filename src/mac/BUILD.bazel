@@ -44,17 +44,6 @@ load(
 
 package(default_visibility = ["//visibility:private"])
 
-# Constants for the renderer's macOS code.
-mozc_objc_library(
-    name = "common",
-    hdrs = ["common.h"],
-    sdk_frameworks = ["Foundation"],
-    visibility = [
-        "//renderer:__pkg__",
-    ],
-    deps = ["//protocol:commands_cc_proto"],
-)
-
 macos_application(
     name = "aplime_macos",
     # Both icons are drawn by aplime_icon.swift.

@@ -92,7 +92,6 @@ mozc_cc_test(
     ],
 )
 
-# TODO(yuryu): Move this target to renderer/win32.
 mozc_cc_library(
     name = "win_font_test_helper",
     testonly = True,
@@ -173,7 +172,6 @@ mozc_cc_library(
     tags = MOZC_TAGS.WIN_ONLY,
     target_compatible_with = ["@platforms//os:windows"],
     visibility = [
-        "//renderer/win32:__subpackages__",
         "//server:__pkg__",
     ],
     deps = [
