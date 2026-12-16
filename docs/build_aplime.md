@@ -59,3 +59,53 @@ Left out:
   14 lacks, so they need Xcode 16, as upstream Mozc says in
   [build_mozc_in_osx.md](build_mozc_in_osx.md), and so macOS 14.5 or later.
   The APL IME's macOS frontend does not use them.
+
+## Windows
+
+Prerequisites, as in [build_mozc_in_windows.md](build_mozc_in_windows.md):
+Visual Studio 2022 (or its Build Tools) with the Windows 11 SDK, the x64 C++
+tools and ATL; Python 3.12 or later on `PATH`; and `bazelisk` on `PATH`. .NET
+is not needed, because the installer is not built.
+
+LLVM (clang-cl) must be in `third_party\llvm`. This fetches it, and MSYS2, but
+not Qt, Ninja or the WiX tools:
+
+```bat
+python build_tools\update_deps.py --noqt --noninja --nowix
+```
+
+If MSYS2 is already installed, add `--nomsys2` and set `BAZEL_SH`, e.g. to
+`C:\msys64\usr\bin\bash.exe`. With Python older than 3.14, `update_deps.py`
+downloads the large `.tar.xz` LLVM archive and keeps it in
+`third_party_cache`; delete that folder afterwards if disk is short.
+
+Then run:
+
+```bat
+powershell -ExecutionPolicy Bypass -File build_tools\aplime\check_windows.ps1
+```
+
+This builds the text service DLL (`//win32/tip:mozc_tip64`) and the server
+(`//server:mozc_server_win`), and runs the APL tests (`//apl/...`), the key
+event handler test and the session test. It builds with `-c opt`, which
+keeps the output to about 1.8 GB; `fastbuild` and `dbg` (which upstream CI
+uses for tests) add debug information and are likely to need more disk (not
+measured). Because `opt` defines `NDEBUG`, `DCHECK`s do not run. It does not
+use `--config release_build`, which also strips log messages that tests may
+check.
+
+Set `APLIME_BAZEL_STARTUP` for Bazel startup options, and pass build options
+as arguments. For example, on a small machine:
+
+```bat
+set APLIME_BAZEL_STARTUP=--output_user_root=C:\ab --host_jvm_args=-Xmx2g
+powershell -ExecutionPolicy Bypass -File build_tools\aplime\check_windows.ps1 --jobs=4 --local_resources=memory=4096
+```
+
+Left out:
+
+*   The installer (`//win32/installer`), because it bundles the Qt settings
+    tool and needs WiX.
+*   The ARM64 DLLs (`mozc_tip64arm`, `mozc_tip64x`) and the 32-bit DLL
+    (`mozc_tip32`), to save time and disk.
+*   The other `win32` tests, which do not cover APL changes.
