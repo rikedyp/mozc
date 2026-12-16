@@ -132,7 +132,10 @@ std::string CreateEnginesXml(const ibus::Config& config) {
         &output,
         "<engine>\n",
         "  <description>", kEngineDescription, "</description>\n",
-        "  <language>", kEngineLanguage, "</language>\n",
+        "  <language>",
+        engine.has_language() ? EscapeXmlValue(engine.language())
+                              : kEngineLanguage,
+        "</language>\n",
         "  <icon>", kEngineIcon, "</icon>\n",
         "  <rank>", engine.rank(), "</rank>\n",
         "  <icon_prop_key>", kEngineIcon_prop_key, "</icon_prop_key>\n",

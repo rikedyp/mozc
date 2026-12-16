@@ -97,5 +97,36 @@ active_on_launch: False
   EXPECT_EQ(config_proto.engines(0).layout_option(), "09AZaz______________-");
 }
 
+// APL IME: an engine on another layout is listed under that layout's language.
+TEST(IbusConfigTest, EngineLanguage) {
+  IbusConfig config;
+  EXPECT_TRUE(config.LoadConfig(R"(engines {
+  name : "apl-ime"
+  longname : "APL"
+  layout : "default"
+}
+engines {
+  name : "apl-ime-ca"
+  longname : "APL"
+  layout : "ca"
+  language : "fr_CA"
+}
+engines {
+  name : "apl-ime-odd"
+  longname : "APL"
+  layout : "us"
+  language : "<x>"
+}
+)"));
+  const std::string& xml = config.GetEnginesXml();
+  const size_t ca = xml.find("<name>apl-ime-ca</name>");
+  ASSERT_NE(ca, std::string::npos);
+  EXPECT_EQ(xml.find("<language>en</language>"),
+            xml.rfind("<language>en</language>"));
+  EXPECT_LT(xml.find("<language>en</language>"), ca);
+  EXPECT_NE(xml.find("<language>fr_CA</language>"), std::string::npos);
+  EXPECT_NE(xml.find("<language>&lt;x&gt;</language>"), std::string::npos);
+}
+
 }  // namespace ibus
 }  // namespace mozc
