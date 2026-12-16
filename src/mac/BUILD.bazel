@@ -30,6 +30,8 @@
 load(
     "//:build_defs.bzl",
     "MOZC_TAGS",
+    "mozc_cc_library",
+    "mozc_cc_test",
     "mozc_macos_application",
     "mozc_objc_library",
     "mozc_objc_test",
@@ -569,4 +571,52 @@ genrule(
     local = True,
     tags = ["manual"],
     target_compatible_with = ["@platforms//os:macos"],
+)
+
+# The APL IME's key handling on macOS (see apl_key_handler.h).
+mozc_cc_library(
+    name = "apl_key_handler",
+    srcs = ["apl_key_handler.cc"],
+    hdrs = ["apl_key_handler.h"],
+    deps = [
+        ":apl_key_translator",
+        "//apl:core",
+        "//apl:settings",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "apl_key_handler_test",
+    size = "small",
+    srcs = ["apl_key_handler_test.cc"],
+    deps = [
+        ":apl_key_handler",
+        ":apl_key_translator",
+        "//apl:core",
+        "//apl:settings",
+        "//testing:gunit_main",
+    ],
+)
+
+mozc_cc_library(
+    name = "apl_key_translator",
+    srcs = ["apl_key_translator.cc"],
+    hdrs = ["apl_key_translator.h"],
+    deps = [
+        "//apl:core",
+        "//base:dom_code",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "apl_key_translator_test",
+    size = "small",
+    srcs = ["apl_key_translator_test.cc"],
+    deps = [
+        ":apl_key_translator",
+        "//apl:core",
+        "//testing:gunit_main",
+    ],
 )
