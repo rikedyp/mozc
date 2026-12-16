@@ -17,14 +17,20 @@ if (-not (Test-Path 'third_party\llvm\bin\clang-cl.exe')) {
 $targets = @(
   # The APL core and its tests.
   '//apl/...'
-  # The text service DLL.
+  # The APL IME's Windows frontend: the text service DLL, the settings
+  # program, the register tool, and their tests.
+  '//win32/aplime:aplime_tip64'
+  '//win32/aplime:aplime_settings'
+  '//win32/aplime:aplime_register'
+  '//win32/aplime:key_translator_test'
+  '//win32/aplime:layout_check_test'
+  '//win32/aplime:windows_keyboard_test'
+  '//win32/aplime:settings_acl_test'
+  # Mozc's text service, kept until the server and client are deleted, and
+  # the post-install helper that no longer adds the IME to the keyboard list.
   '//win32/tip:mozc_tip64'
-  # Key event handling, which has the APL changes. (tsf_profile, which also
-  # has them, is a library without a test.)
   '//win32/base:keyevent_handler_test'
-  # The server, which the text service still talks to on master.
-  '//server:mozc_server_win'
-  '//session:session_test'
+  '//win32/base:imm_util'
 )
 
 $startup = @()

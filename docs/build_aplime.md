@@ -185,13 +185,16 @@ Then run:
 powershell -ExecutionPolicy Bypass -File build_tools\aplime\check_windows.ps1
 ```
 
-This builds the text service DLL (`//win32/tip:mozc_tip64`) and the server
-(`//server:mozc_server_win`), and runs the APL tests (`//apl/...`), the key
-event handler test and the session test. It builds with `-c opt`, which
-keeps the output to about 1.8 GB; `fastbuild` and `dbg` (which upstream CI
-uses for tests) add debug information and are likely to need more disk (not
-measured). Because `opt` defines `NDEBUG`, `DCHECK`s do not run. It does not
-use `--config release_build`, which also strips log messages that tests may
+This builds the APL IME's Windows frontend in `//win32/aplime`: the text
+service DLL (`aplime_tip64.dll`), which runs the APL core in-process with no
+server and no pipe, the settings program (`aplime_settings.exe`) and a
+register tool (`aplime_register.exe`). It runs the APL tests (`//apl/...`)
+and the frontend's tests: key translation, the keyboard layout check, reading
+keyboard layout DLLs, and the settings file's access list. It also still
+builds Mozc's text service (`//win32/tip:mozc_tip64`) and runs its key event
+handler test, until that code is deleted. It builds with `-c opt`. Because
+`opt` defines `NDEBUG`, `DCHECK`s do not run. It does not use
+`--config release_build`, which also strips log messages that tests may
 check.
 
 Set `APLIME_BAZEL_STARTUP` for Bazel startup options, and pass build options
@@ -204,8 +207,42 @@ powershell -ExecutionPolicy Bypass -File build_tools\aplime\check_windows.ps1 --
 
 Left out:
 
-*   The installer (`//win32/installer`), because it bundles the Qt settings
-    tool and needs WiX.
-*   The ARM64 DLLs (`mozc_tip64arm`, `mozc_tip64x`) and the 32-bit DLL
-    (`mozc_tip32`), to save time and disk.
-*   The other `win32` tests, which do not cover APL changes.
+*   The installer (`//win32/installer`), because it still bundles the Qt
+    settings tool, the server, the broker and the renderer, and needs WiX.
+*   The 32-bit DLL (`//win32/aplime:aplime_tip32`, for 32-bit apps) and
+    Mozc's ARM64 and 32-bit DLLs, to save time and disk.
+*   The server (`//server:mozc_server_win`) and `//session:session_test`:
+    the APL IME does not use the Japanese converter.
+
+### Installing for testing
+
+From an elevated prompt, copy `aplime_tip64.dll`, `aplime_settings.exe` and
+`aplime_register.exe` from `bazel-out` into one folder under
+`C:\Program Files` (the settings program must sit next to the DLL, which
+opens it from the taskbar input indicator), then run:
+
+```bat
+aplime_register register "C:\Program Files\APL IME\aplime_tip64.dll"
+```
+
+This registers the text service under each supported language
+(`TsfProfile::GetSupportedLangIds` in `win32/base/tsf_profile.cc`), switched
+off, and does not touch anyone's keyboard list, so plain typing keeps the
+person's own layout. Then, as the person who will type (not elevated), run:
+
+```bat
+"C:\Program Files\APL IME\aplime_settings" --repair
+```
+
+This switches the IME on for each language in your keyboard settings; it then
+appears in Win+Space under each of them and types plain characters with that
+language's keyboard. The settings program's keyboard check offers the same
+repair. `aplime_settings --check` prints the check without changing anything.
+`Set-WinUserLanguageList` switches the IME off again; run the repair after
+it.
+
+`aplime_register unregister` removes the IME. Mozc's own text service uses
+the same identifiers, so unregister one before registering the other.
+`aplime_register list` prints the session's keyboards and input methods, and
+`aplime_register activate 0809` switches the session to the APL IME under a
+language, for scripted tests.
