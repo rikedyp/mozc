@@ -69,14 +69,20 @@ mozc::mac::AplKeyHandler &Handler() {
 }
 
 - (void)activateServer:(id)sender {
-  [super activateServer:sender];
+  // A controller made without a server (the unit tests) skips
+  // InputMethodKit's own handling, which raises on newer macOS releases.
+  if ([self server] != nil) {
+    [super activateServer:sender];
+  }
   // Picks up a change made in the settings window or by another process.
   Handler().Activate();
 }
 
 - (void)deactivateServer:(id)sender {
   Handler().Deactivate();
-  [super deactivateServer:sender];
+  if ([self server] != nil) {
+    [super deactivateServer:sender];
+  }
 }
 
 - (BOOL)handleEvent:(NSEvent *)event client:(id)sender {
