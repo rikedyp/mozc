@@ -35,7 +35,6 @@ depending on it.
 Macro naming guideline: Use mozc_ as a prefix, e.g.:
   - mozc_cc_library
   - mozc_objc_test
-  - mozc_macos_application
   - mozc_select
 
 See also: https://bazel.build/rules/bzl-style#rules
@@ -43,7 +42,7 @@ See also: https://bazel.build/rules/bzl-style#rules
 """
 
 load("@bazel_skylib//rules:select_file.bzl", "select_file")
-load("@build_bazel_rules_apple//apple:macos.bzl", "macos_application", "macos_bundle", "macos_unit_test")
+load("@build_bazel_rules_apple//apple:macos.bzl", "macos_unit_test")
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_import.bzl", "cc_import")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
@@ -58,7 +57,6 @@ load(
     "MACOS_BUNDLE_ID_PREFIX",
     "MACOS_MIN_OS_VER",
 )
-load("//bazel:run_build_tool.bzl", "mozc_run_build_tool")
 load("//bazel:stubs.bzl", "register_extension_info")
 
 # Tags aliases for build filtering.
@@ -171,80 +169,11 @@ register_extension_info(
     label_regex_for_dep = "{extension_name}",
 )
 
-def _mozc_gen_win32_resource_file(
-        name,
-        src,
-        utf8 = False):
-    """
-    Generates a resource file from the specified resource file and template.
-    """
-    args = []
-    if utf8:
-        args.append("--utf8")
-    mozc_run_build_tool(
-        name = name,
-        srcs = {
-            "--main": [src],
-            "--template": ["//build_tools:mozc_win32_resource_template.rc"],
-            "--version_file": ["//base:mozc_version_txt"],
-        },
-        outs = {
-            "--output": name,
-        },
-        args = args,
-        tool = "//build_tools:gen_win32_resource_header",
-    )
-
 # Alias to the rule for Windows resource
 mozc_win32_resource = windows_resource
 
 register_extension_info(
     extension = mozc_win32_resource,
-    label_regex_for_dep = "{extension_name}",
-)
-
-def mozc_win32_resource_from_template(
-        name,
-        src,
-        manifests = [],
-        resources = [],
-        tags = MOZC_TAGS.WIN_ONLY,
-        target_compatible_with = ["@platforms//os:windows"],
-        **kwargs):
-    """A rule to generate Win32 resource file from a template.
-
-    Args:
-      name: name for the generated resource target.
-      src: a *.rc file to be overlayed to the template.
-      manifests: Win32 manifest files to be embedded.
-      resources: files to be referenced from the resource file.
-      tags: optional tags.
-      target_compatible_with: optional target_compatible_with.
-      **kwargs: other args for resource compiler.
-    """
-    generated_rc_file = name + "_gen.rc"
-    _mozc_gen_win32_resource_file(
-        generated_rc_file,
-        src = src,
-    )
-    _rc_defines = {
-        "Mozc": ["MOZC_BUILD"],
-        "GoogleJapaneseInput": ["GOOGLE_JAPANESE_INPUT_BUILD"],
-    }.get(BRANDING, [])
-
-    mozc_win32_resource(
-        name = name,
-        rc_files = [":" + generated_rc_file],
-        manifests = manifests,
-        resources = resources,
-        defines = _rc_defines,
-        tags = tags,
-        target_compatible_with = target_compatible_with,
-        **kwargs
-    )
-
-register_extension_info(
-    extension = mozc_win32_resource_from_template,
     label_regex_for_dep = "{extension_name}",
 )
 
@@ -621,39 +550,6 @@ register_extension_info(
     label_regex_for_dep = "{extension_name}",
 )
 
-def mozc_infoplist(name, srcs = [], outs = []):
-    mozc_run_build_tool(
-        name = name,
-        srcs = {
-            "--input": srcs,
-            "--version_file": ["//base:mozc_version_txt"],
-        },
-        args = [
-            "--branding",
-            BRANDING,
-        ],
-        outs = {
-            "--output": outs[0],
-        },
-        tool = "//build_tools:tweak_info_plist",
-    )
-
-def mozc_infoplist_strings(name, srcs = [], outs = []):
-    mozc_run_build_tool(
-        name = name,
-        srcs = {
-            "--input": srcs,
-        },
-        outs = {
-            "--output": outs[0],
-        },
-        args = [
-            "--branding",
-            BRANDING,
-        ],
-        tool = "//build_tools:tweak_info_plist_strings",
-    )
-
 def mozc_objc_library(
         name,
         srcs = [],
@@ -746,90 +642,6 @@ register_extension_info(
     label_regex_for_dep = "{extension_name}",
 )
 
-def _tweak_infoplists(name, infoplists):
-    tweaked_infoplists = []
-    for i, plist in enumerate(infoplists):
-        plist_name = "%s_plist%d" % (name, i)
-        mozc_infoplist(
-            name = plist_name,
-            srcs = [plist],
-            outs = [plist.replace(".plist", "_tweaked.plist")],
-        )
-        tweaked_infoplists.append(plist_name)
-    return tweaked_infoplists
-
-def _tweak_strings(name, strings):
-    tweaked_strings = []
-    for i, string in enumerate(strings):
-        string_name = "%s_string%d" % (name, i)
-        mozc_infoplist_strings(
-            name = string_name,
-            srcs = [string],
-            outs = ["tweaked/" + string],
-        )
-        tweaked_strings.append(string_name)
-    return tweaked_strings
-
-def mozc_macos_application(name, bundle_name, infoplists, strings = [], bundle_id = None, tags = [], **kwargs):
-    """Rule to create .app for macOS.
-
-    Args:
-      name: name for macos_application.
-      bundle_name: bundle_name for macos_application.
-      infoplists: infoplists are tweaked and applied to macos_application.
-      strings: strings are tweaked and applied to macos_application.
-      bundle_id: bundle_id for macos_application.
-      tags: tags for macos_application.
-      **kwargs: other arguments for macos_application.
-    """
-    macos_application(
-        name = name,
-        bundle_id = bundle_id or (MACOS_BUNDLE_ID_PREFIX + "." + bundle_name),
-        bundle_name = bundle_name,
-        infoplists = _tweak_infoplists(name, infoplists),
-        strings = _tweak_strings(name, strings),
-        minimum_os_version = MACOS_MIN_OS_VER,
-        version = "//:version_macos",
-        target_compatible_with = ["@platforms//os:macos"],
-        tags = tags + MOZC_TAGS.MAC_ONLY,
-        **kwargs
-    )
-
-register_extension_info(
-    extension = mozc_macos_application,
-    label_regex_for_dep = "{extension_name}",
-)
-
-def mozc_macos_bundle(name, bundle_name, infoplists, strings = [], bundle_id = None, tags = [], **kwargs):
-    """Rule to create .bundle for macOS.
-
-    Args:
-      name: name for macos_bundle.
-      bundle_name: bundle_name for macos_bundle.
-      infoplists: infoplists are tweaked and applied to macos_bundle.
-      strings: strings are tweaked and applied to macos_bundle.
-      bundle_id: bundle_id for macos_bundle.
-      tags: tags for macos_bundle.
-      **kwargs: other arguments for macos_bundle.
-    """
-    macos_bundle(
-        name = name,
-        bundle_id = bundle_id or (MACOS_BUNDLE_ID_PREFIX + "." + bundle_name),
-        bundle_name = bundle_name,
-        infoplists = _tweak_infoplists(name, infoplists),
-        strings = _tweak_strings(name, strings),
-        minimum_os_version = MACOS_MIN_OS_VER,
-        version = "//:version_macos",
-        target_compatible_with = ["@platforms//os:macos"],
-        tags = tags + MOZC_TAGS.MAC_ONLY,
-        **kwargs
-    )
-
-register_extension_info(
-    extension = mozc_macos_bundle,
-    label_regex_for_dep = "{extension_name}",
-)
-
 def _get_value(args):
     for arg in args:
         if arg != None:
@@ -917,26 +729,4 @@ def mozc_select_release_channel(dev = [], stable = []):
         "//:dev_channel": dev,
         "//:stable_channel": stable,
         "//conditions:default": dev,
-    })
-
-# Macros for build config settings.
-#
-# These macros are syntax sugars for the Bazel select statement.
-
-def mozc_select_enable_session_watchdog(on = [], off = []):
-    return select({
-        "//:enable_session_watchdog": on,
-        "//conditions:default": off,
-    })
-
-def mozc_select_enable_supplemental_model(on = [], off = []):
-    return select({
-        "//:enable_spellchecker": on,
-        "//conditions:default": off,
-    })
-
-def mozc_select_enable_usage_rewriter(on = [], off = []):
-    return select({
-        "//:enable_usage_rewriter": on,
-        "//conditions:default": off,
     })

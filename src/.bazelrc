@@ -21,9 +21,6 @@ common:oss_windows      --noenable_platform_specific_config --config=windows_env
 common:prod_windows     --noenable_platform_specific_config --config=windows_env --define TARGET=prod_windows
 common:prod_windows_dev --noenable_platform_specific_config --config=windows_env --define TARGET=prod_windows --config=dev_channel
 
-common:android      --noenable_platform_specific_config --config=android_env --define TARGET=oss_android
-common:oss_android  --noenable_platform_specific_config --config=android_env --define TARGET=oss_android
-
 ## Build channels
 build:dev_channel    --define CHANNEL=dev
 build:stable_channel --define CHANNEL=stable
@@ -42,7 +39,6 @@ build:windows_env --action_env=BAZEL_VC
 
 ## Compiler options
 common:linux_env   --config=compiler_gcc_like
-common:android_env --config=compiler_gcc_like
 common:macos_env   --config=compiler_gcc_like
 common:windows_env --config=compiler_msvc_like
 
@@ -83,13 +79,6 @@ test:macos_env   --test_tag_filters=-nomac
 common:windows_env --enable_runfiles
 build:windows_env --build_tag_filters=-nowin
 test:windows_env   --test_tag_filters=-nowin
-
-build:win_universal_installer --//:win_universal_installer
-
-# Android specific options
-build:android_env --copt "-DOS_ANDROID"
-build:android_env --build_tag_filters=-noandroid
-test:android_env  --test_tag_filters=-noandroid
 
 ## SFrame relocation errors workaround for GCC 15+ and LLD 19+
 build:no_sframe --copt="-Wa,--gsframe=no" --host_copt="-Wa,--gsframe=no"
