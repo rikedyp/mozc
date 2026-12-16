@@ -65,3 +65,56 @@ mozc_cc_test(
         "//testing:gunit_main",
     ],
 )
+
+mozc_cc_library(
+    name = "layout_check",
+    srcs = ["layout_check.cc"],
+    hdrs = ["layout_check.h"],
+    deps = [
+        "//apl:layout",
+        "//apl:settings",
+        "//base:dom_code",
+        "@com_google_absl//absl/container:flat_hash_map",
+        "@com_google_absl//absl/functional:function_ref",
+        "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/strings:str_format",
+    ],
+)
+
+mozc_cc_test(
+    name = "layout_check_test",
+    size = "small",
+    srcs = ["layout_check_test.cc"],
+    deps = [
+        ":layout_check",
+        "//apl:settings",
+        "//testing:gunit_main",
+        "@com_google_absl//absl/strings:str_format",
+    ],
+)
+
+mozc_cc_library(
+    name = "windows_keyboard",
+    srcs = ["windows_keyboard.cc"],
+    hdrs = ["windows_keyboard.h"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        ":layout_check",
+        "//base/win32:wide_char",
+        "//win32/base:tsf_profile",
+    ],
+)
+
+mozc_cc_test(
+    name = "windows_keyboard_test",
+    size = "small",
+    srcs = ["windows_keyboard_test.cc"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        ":layout_check",
+        ":windows_keyboard",
+        "//testing:gunit_main",
+    ],
+)
