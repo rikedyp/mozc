@@ -58,6 +58,11 @@
 - (NSString *)bundleIdentifier {
   return @"com.example.client";
 }
+// IMKInputController's initializer accepts a client only if it looks like the
+// proxy InputMethodKit passes (macOS 15 checks; macOS 13 did not).
+- (NSConnection *)connectionForProxy {
+  return nil;
+}
 - (void)insertText:(NSString *)string replacementRange:(NSRange)range {
   [_text appendString:string];
 }
