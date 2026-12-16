@@ -82,8 +82,7 @@ GNOME Settings' Preferences button opens
 `ibus-setup-<engine name up to the first ':'>.desktop`, not the engine's
 `<setup>`, so `//unix/ibus:gen_setup_desktop` makes
 `ibus-setup-apl-ime.desktop`, which must be installed in
-`/usr/share/applications`; a package (`//unix:package` does not yet) must
-ship it. The engine also offers "Preferences…" in the input source menu.
+`/usr/share/applications`; a package (there is none yet) must ship it. The engine also offers "Preferences…" in the input source menu.
 
 ## macOS
 

@@ -211,7 +211,6 @@ mozc_cc_library(
         "//client:__pkg__",
         "//gui/config_dialog:__pkg__",
         "//session:__pkg__",
-        "//unix/emacs:__pkg__",
     ],
     deps = [
         "//base:util",
