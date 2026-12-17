@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026, Dyalog Ltd.
+  SPDX-License-Identifier: BSD-3-Clause
+
+  The APL IME's macOS installer (productbuild distribution). package_macos.sh
+  replaces @VERSION@ and @MIN_OS@.
+-->
+<installer-gui-script minSpecVersion="2">
+  <title>APL IME</title>
+  <organization>com.dyalog</organization>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <conclusion file="conclusion.html" mime-type="text/html"/>
+  <options customize="never" require-scripts="true" rootVolumeOnly="true"
+           hostArchitectures="arm64,x86_64"/>
+  <domains enable_anywhere="false" enable_currentUserHome="false"
+           enable_localSystem="true"/>
+  <volume-check>
+    <allowed-os-versions>
+      <os-version min="@MIN_OS@"/>
+    </allowed-os-versions>
+  </volume-check>
+  <choices-outline>
+    <line choice="default"/>
+  </choices-outline>
+  <choice id="default" title="APL IME">
+    <pkg-ref id="com.dyalog.inputmethod.AplIme"/>
+  </choice>
+  <pkg-ref id="com.dyalog.inputmethod.AplIme" version="@VERSION@"
+           onConclusion="none">AplIme.pkg</pkg-ref>
+</installer-gui-script>

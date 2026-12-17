@@ -1,0 +1,20 @@
+#!/bin/bash
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
+# Runs as root after the APL IME is installed in /Library/Input Methods.
+# Registers the input source for the person logged in at the screen, in
+# their GUI session, so that it shows up in their input menu without logging
+# out. The first registration asks them to allow the input method. Other
+# accounts find it in System Settings > Keyboard > Input Sources.
+APP="/Library/Input Methods/AplIme.app"
+user="$(/usr/bin/stat -f %Su /dev/console 2>/dev/null)"
+if [[ -z "$user" || "$user" == root || "$user" == loginwindow ]]; then
+  exit 0  # Nobody is logged in at the screen (e.g. a remote install).
+fi
+uid="$(/usr/bin/id -u "$user")" || exit 0
+# In the background, so that the installer never waits on the dialog that
+# asks to allow the input method.
+/bin/launchctl asuser "$uid" /usr/bin/sudo -u "$user" \
+  "$APP/Contents/MacOS/AplIme" --register > /dev/null 2>&1 &
+exit 0
