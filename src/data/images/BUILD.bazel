@@ -28,9 +28,10 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+# The APL IME's icon (the glyph ⍴), drawn by mac/aplime_icon.swift; the
+# Linux packages install it as the IBus engine's icon.
 exports_files([
-    "icon.svg",
-    "product_icon_32bpp-128.png",
+    "aplime_icon_128.png",
 ])
 
 exports_files([

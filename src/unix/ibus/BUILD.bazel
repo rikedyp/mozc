@@ -330,7 +330,6 @@ mozc_cc_binary(
     ),
     data = [
         ":gen_mozc_xml",
-        "//unix:icons",
     ],
     visibility = ["//unix:__subpackages__"],
     deps = [
