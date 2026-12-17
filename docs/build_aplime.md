@@ -82,7 +82,8 @@ GNOME Settings' Preferences button opens
 `ibus-setup-<engine name up to the first ':'>.desktop`, not the engine's
 `<setup>`, so `//unix/ibus:gen_setup_desktop` makes
 `ibus-setup-apl-ime.desktop`, which must be installed in
-`/usr/share/applications`; a package (there is none yet) must ship it. The engine also offers "Preferences…" in the input source menu.
+`/usr/share/applications`; the packages ship it. The engine also offers
+"Preferences…" in the input source menu.
 
 ## macOS
 
@@ -147,8 +148,9 @@ rm -rf ~/Library/Input\ Methods/AplIme.app
 ## Windows
 
 Prerequisites: Visual Studio 2022 (or its Build Tools) with the Windows 11 SDK, the x64 C++
-tools and ATL; Python 3.12 or later on `PATH`; and `bazelisk` on `PATH`. .NET
-is not needed, because there is no installer yet.
+tools and ATL; Python 3.12 or later on `PATH`; and `bazelisk` on `PATH`. The
+installer also needs [Inno Setup 7](https://jrsoftware.org/isinfo.php) (see
+[Packages](#packages)); .NET and WiX are not needed.
 
 LLVM (clang-cl) must be in `third_party\llvm`. This fetches it, and MSYS2, but
 not Qt, Ninja or the WiX tools:
@@ -192,6 +194,9 @@ to save time and disk.
 
 ### Installing for testing
 
+The installer (see [Packages](#packages)) does all of this. To install a
+build by hand instead:
+
 From an elevated prompt, copy `aplime_tip64.dll`, `aplime_settings.exe` and
 `aplime_register.exe` from `bazel-out` into one folder under
 `C:\Program Files` (the settings program must sit next to the DLL, which
@@ -222,3 +227,137 @@ the same identifiers, so unregister one before registering the other.
 `aplime_register list` prints the session's keyboards and input methods, and
 `aplime_register activate 0809` switches the session to the APL IME under a
 language, for scripted tests.
+
+## Packages
+
+Each platform has a script that builds its installer from a clean build,
+with `-c opt`, and puts it in `out/packages` at the top of the repository
+(set `APLIME_PACKAGE_DIR` to put it elsewhere). The version comes from
+`MAJOR`, `MINOR` and `BUILD_OSS` in `src/version.bzl`
+(`build_tools/aplime/aplime_version.py` prints it). CI
+(`.github/workflows/aplime_package.yaml`) builds and tests all of them on
+every push, and keeps them as workflow artifacts. A tag `v<version>` also
+attaches them to a draft GitHub release, which a person checks and
+publishes.
+
+Nothing is signed yet. Each script signs when the variables described at its
+top are set (Developer ID and notarisation on macOS, Authenticode on
+Windows).
+
+### Linux: .deb and .rpm
+
+```sh
+build_tools/aplime/package_linux_in_container.sh
+build_tools/aplime/test_linux_packages.sh
+```
+
+The first script builds `aplime_<version>_<arch>.deb` and
+`aplime-<version>-1.<arch>.rpm` for the host's architecture (amd64 or arm64)
+in `docker/aplime_linux_package`. That image is Ubuntu 24.04, the oldest
+distribution supported, so the binaries need glibc 2.39 or newer: Ubuntu
+24.04 and later, Debian 13 (and Raspberry Pi OS based on it), and current
+Fedora. The package dependencies come from the binaries (`dpkg-shlibdeps`,
+and rpmbuild's sonames), plus `ibus`.
+
+The packages install:
+
+- `/opt/aplime/lib/ibus-engine-aplime` and `/opt/aplime/lib/aplime-setup`
+  (the settings dialog), and the engine icon in
+  `/opt/aplime/share/ibus-aplime`; these paths are compiled in
+  (`config.bzl`);
+- `/usr/share/ibus/component/aplime.xml`, the IBus component;
+- `/usr/share/applications/ibus-setup-apl-ime.desktop`, for GNOME Settings'
+  Preferences button.
+
+There are no install scripts. Installing the component changes IBus's
+component directory, so ibus-daemon rebuilds its engine list the next time
+it starts: log out and in, or run `ibus restart`. Then add an APL input
+source in the desktop's keyboard settings.
+
+The second script installs the packages on Ubuntu 24.04 and 26.04, Debian 13
+and Fedora 44 and 45, in containers. On each, it checks that the libraries
+the binaries need are there, that a new ibus-daemon lists the APL engines
+after install, and that removing the package leaves nothing behind. It then
+runs the IBus end-to-end test on the installed `.rpm`.
+
+### macOS: .pkg
+
+```sh
+build_tools/aplime/package_macos.sh
+```
+
+This builds `aplime-<version>-macos.pkg`. The app is universal (Apple
+silicon and Intel), and the package installs it in
+`/Library/Input Methods` for every account; that needs an administrator. The
+package is not relocatable, so Installer always puts the app there, even if
+a copy is in `~/Library/Input Methods`. Remove such copies first: two
+copies with one bundle ID confuse the input menu.
+
+Before installing, the package stops a running AplIme, so that apps get the
+new one the next time they use it. Afterwards, it registers the input
+source for the person logged in at the screen (`AplIme --register`, run in
+their session). The first time, macOS asks them to allow the input method.
+Other accounts add it in System Settings › Keyboard › Input Sources.
+
+Signing: `APLIME_MAC_APP_IDENTITY` signs the app with the hardened runtime,
+`APLIME_MAC_INSTALLER_IDENTITY` signs the package, and
+`APLIME_MAC_NOTARY_PROFILE` (a `notarytool store-credentials` profile)
+notarises and staples it. Without them, the app keeps Bazel's ad-hoc
+signature. That runs on the Mac that built it, but macOS blocks the input
+method when the package is downloaded from the internet.
+
+To uninstall, run as an administrator:
+
+```sh
+sudo pkill -x AplIme
+sudo rm -rf "/Library/Input Methods/AplIme.app"
+sudo pkgutil --forget com.dyalog.inputmethod.AplIme
+```
+
+### Windows: setup program
+
+```bat
+powershell -ExecutionPolicy Bypass -File build_tools\aplime\package_windows.ps1
+```
+
+This builds `aplime-<version>-windows-x64-setup.exe` with
+[Inno Setup 7](https://jrsoftware.org/isinfo.php), from
+`win32\installer\aplime.iss`. It needs everything `check_windows.ps1`
+needs, plus Inno Setup 7: `ISCC.exe` on `PATH`, in `APLIME_ISCC`, or in
+`C:\Program Files\Inno Setup 7`. It builds the 32-bit text service DLL as
+well as the 64-bit one, so 32-bit apps get the IME too.
+
+The setup program needs administrator rights, because the text service is
+registered for the whole machine. It:
+
+1. installs the DLLs, `aplime_settings.exe` and `aplime_register.exe` in
+   `C:\Program Files\APL IME`, and adds "APL IME Settings" to the Start
+   menu;
+2. runs `aplime_register register` with both DLLs (see
+   [Installing for testing](#installing-for-testing));
+3. on a fresh install, runs `aplime_settings --repair` as the person
+   installing, which switches the IME on for their languages, and adds an
+   Active Setup entry that runs it once for each other person when they
+   next sign in. Upgrades leave everyone's choice alone. A deployment tool
+   that runs the setup program as SYSTEM reaches people at their next
+   sign-in only.
+
+An upgrade renames the DLLs that running apps have loaded (Windows allows
+this) and deletes them at the next restart. Apps keep the old IME until
+they restart, and the upgrade never asks to close apps or restart Windows.
+Uninstalling (Settings › Apps) unregisters the text service.
+
+For managed deployment, the setup program takes Inno Setup's usual switches,
+e.g. `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=<file>`; the uninstaller,
+`C:\Program Files\APL IME\unins000.exe`, takes the same.
+
+Signing: set `APLIME_WIN_SIGN_ARGS` to the `signtool sign` arguments, e.g.
+`/fd sha256 /tr <timestamp URL> /td sha256 /sha1 <certificate thumbprint>`.
+The script then signs the DLLs and programs, the setup program and its
+uninstaller.
+
+`build_tools\aplime\test_windows_package.ps1 <setup.exe>`, run as an
+administrator on a machine without the APL IME, installs silently, upgrades
+over the top, then uninstalls. At each step it checks the files, both COM
+registrations, the TSF profile, the Active Setup entry and the Start menu
+entry.
