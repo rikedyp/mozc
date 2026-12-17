@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -27,12 +28,14 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-MAJOR = 3
+# The APL IME's version is MAJOR.MINOR.BUILD_OSS; the packages of all three
+# platforms carry it (build_tools/aplime/aplime_version.py prints it).
+MAJOR = 0
 
-MINOR = 35
+MINOR = 1
 
-# BUILD number used for the OSS version.
-BUILD_OSS = 6354
+# BUILD number used for the OSS version: the APL IME's patch number.
+BUILD_OSS = 0
 
 # Number to be increased. This value may be replaced by other tools.
 BUILD = BUILD_OSS

@@ -18,10 +18,6 @@
 	<string>APL IME</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
-	<key>CFBundleVersion</key>
-	<string>0.1</string>
-	<key>CFBundleShortVersionString</key>
-	<string>0.1</string>
 	<key>InputMethodConnectionName</key>
 	<string>${PRODUCT_BUNDLE_IDENTIFIER}_Connection</string>
 	<key>InputMethodServerControllerClass</key>

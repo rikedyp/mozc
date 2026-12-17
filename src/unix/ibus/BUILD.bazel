@@ -59,6 +59,7 @@ mozc_py_binary(
 
 genrule(
     name = "gen_mozc_xml",
+    srcs = ["//base:mozc_version_txt"],
     outs = ["mozc.xml"],
     cmd = " ".join([
         "LANG=C",
@@ -68,6 +69,7 @@ genrule(
         "--ibus_mozc_path=" + IBUS_MOZC_PATH,
         "--ibus_mozc_icon_path=" + IBUS_MOZC_ICON_PATH,
         "--setup_path=" + LINUX_APLIME_SETUP_PATH,
+        "--version_file=$(location //base:mozc_version_txt)",
         "> $@",
     ]),
     tools = [":gen_mozc_xml_main"],
@@ -93,6 +95,7 @@ genrule(
 
 genrule(
     name = "gen_main_h",
+    srcs = ["//base:mozc_version_txt"],
     outs = ["main.h"],
     cmd = " ".join([
         "LANG=C",
@@ -103,6 +106,7 @@ genrule(
         "--ibus_mozc_path=" + IBUS_MOZC_PATH,
         "--ibus_mozc_icon_path=" + IBUS_MOZC_ICON_PATH,
         "--setup_path=" + LINUX_APLIME_SETUP_PATH,
+        "--version_file=$(location //base:mozc_version_txt)",
         "> $@",
     ]),
     tools = [":gen_mozc_xml_main"],

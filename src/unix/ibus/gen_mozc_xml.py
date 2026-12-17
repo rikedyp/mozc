@@ -73,6 +73,18 @@ def GetXmlElement(key, value):
   return '  <%s>%s</%s>' % (key, value, key)
 
 
+def ReadVersion(version_file):
+  """Returns MAJOR.MINOR.BUILD_OSS from mozc_version.txt, or 0.0.0."""
+  if not version_file:
+    return '0.0.0'
+  values = {}
+  with open(version_file, encoding='utf-8') as f:
+    for line in f:
+      key, _, value = line.strip().partition('=')
+      values[key] = value
+  return '%s.%s.%s' % (values['MAJOR'], values['MINOR'], values['BUILD_OSS'])
+
+
 def OutputXml(component, ibus_mozc_path):
   """Outputs a XML data for ibus-daemon.
 
@@ -190,6 +202,12 @@ def main():
       default='',
       help='The absolute directory path to be installed the server executable.',
   )
+  parser.add_option(
+      '--version_file',
+      dest='version_file',
+      default='',
+      help='mozc_version.txt, for the component version.',
+  )
   options, unused_args = parser.parse_args()
 
   product_name = PRODUCT_NAMES[options.branding]
@@ -204,11 +222,10 @@ def main():
       'name': 'org.freedesktop.IBus.AplIme',
       'description': product_name + ' Component',
       'exec': ibus_mozc_path + ' --ibus',
-      # TODO(mazda): Generate the version number.
-      'version': '0.0.0.0',
-      'author': 'Google LLC',
-      'license': 'New BSD',
-      'homepage': 'https://github.com/google/mozc',
+      'version': ReadVersion(options.version_file),
+      'author': 'Dyalog Ltd.',
+      'license': 'BSD-3-Clause',
+      'homepage': 'https://www.dyalog.com/',
       'textdomain': 'ibus-aplime',
   }
 

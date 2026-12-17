@@ -29,6 +29,7 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 load("@build_bazel_rules_apple//apple:macos.bzl", "macos_application")
+load("@build_bazel_rules_apple//apple:versioning.bzl", "apple_bundle_version")
 load(
     "//:build_defs.bzl",
     "MOZC_TAGS",
@@ -42,8 +43,16 @@ load(
     "APLIME_MACOS_BUNDLE_ID",
     "MACOS_MIN_OS_VER",
 )
+load("//:version.bzl", "BUILD_OSS", "MAJOR", "MINOR")
 
 package(default_visibility = ["//visibility:private"])
+
+# CFBundleVersion and CFBundleShortVersionString: the APL IME's version.
+apple_bundle_version(
+    name = "aplime_version",
+    build_version = "%d.%d.%d" % (MAJOR, MINOR, BUILD_OSS),
+    short_version_string = "%d.%d.%d" % (MAJOR, MINOR, BUILD_OSS),
+)
 
 macos_application(
     name = "aplime_macos",
@@ -56,6 +65,7 @@ macos_application(
     resources = ["aplime_menu.tiff"],
     tags = MOZC_TAGS.MAC_ONLY,
     target_compatible_with = ["@platforms//os:macos"],
+    version = ":aplime_version",
     deps = [":aplime_macos_main_lib"],
 )
 
