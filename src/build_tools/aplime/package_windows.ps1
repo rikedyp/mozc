@@ -75,7 +75,8 @@ if ($env:APLIME_BAZEL_STARTUP) {
 }
 $flags = @('--config', 'oss_windows', '-c', 'opt') + $args
 $ErrorActionPreference = 'Continue'
-& bazelisk @($startup + @('build') + $flags + @('--') + $targets)
+$buildArgs = $startup + @('build') + $flags + @('--') + $targets
+& bazelisk @buildArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $ErrorActionPreference = 'Stop'
 
