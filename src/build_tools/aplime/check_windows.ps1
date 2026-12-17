@@ -38,7 +38,7 @@ $targets = @(
 
 $startup = @()
 if ($env:APLIME_BAZEL_STARTUP) {
-  $startup = $env:APLIME_BAZEL_STARTUP -split '\s+' | Where-Object { $_ }
+  $startup = @($env:APLIME_BAZEL_STARTUP -split '\s+' | Where-Object { $_ })
 }
 
 # -c opt rather than --config release_build: the same optimised code without
