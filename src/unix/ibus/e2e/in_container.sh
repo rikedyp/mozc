@@ -8,6 +8,11 @@
 set -euo pipefail
 export HOME=/tmp/h
 mkdir -p "$HOME/.config" "$HOME/component"
-cp /opt/aplime/share/ibus/component/aplime.xml "$HOME/component/"
-export IBUS_COMPONENT_PATH="/usr/share/ibus/component:$HOME/component"
+# run_e2e.sh mounts a staged tree with the component under /opt/aplime;
+# run_e2e_package.sh installs the package, which puts it in IBus's own
+# component directory.
+if [[ -f /opt/aplime/share/ibus/component/aplime.xml ]]; then
+  cp /opt/aplime/share/ibus/component/aplime.xml "$HOME/component/"
+  export IBUS_COMPONENT_PATH="/usr/share/ibus/component:$HOME/component"
+fi
 dbus-run-session -- bash /e2e/session.sh 2>&1 | grep -v '^dbus-daemon\['
