@@ -30,6 +30,9 @@ struct ModifierKeys {
   bool right_alt = false;
   bool left_win = false;
   bool right_win = false;
+  // The Caps Lock key is held (the high bit of GetKeyState(VK_CAPITAL)), not
+  // whether the lock is on.
+  bool caps_lock = false;
 };
 
 // The scan code of a WM_KEYDOWN LPARAM (bits 16-23), with 0xE0 in the high

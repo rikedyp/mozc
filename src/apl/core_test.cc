@@ -76,6 +76,52 @@ TEST(CoreTest, RightAlt) {
   EXPECT_EQ(Press(core, "KeyR", kRightCtrl), kPass);
 }
 
+TEST(CoreTest, LeftAlt) {
+  Settings settings = ShiftKeys(false, false, false);
+  settings.shift_left_alt = true;
+  Core core(settings);
+  EXPECT_EQ(Press(core, "KeyR", kLeftAlt), Commit("⍴"));
+  EXPECT_EQ(Press(core, "KeyE", kLeftAlt | kShift), Commit("⍷"));
+  EXPECT_EQ(Press(core, "KeyR", kAlt | kLeftAlt), Commit("⍴"));
+  // Right Alt is not on; both Alt keys, an Alt of unknown side, and Left Alt
+  // with Ctrl or Meta are shortcuts.
+  EXPECT_EQ(Press(core, "KeyR", kRightAlt), kPass);
+  EXPECT_EQ(Press(core, "KeyR", kLeftAlt | kRightAlt), kPass);
+  EXPECT_EQ(Press(core, "KeyR", kAlt), kPass);
+  EXPECT_EQ(Press(core, "KeyR", kLeftCtrl | kLeftAlt), kPass);
+  EXPECT_EQ(Press(core, "KeyR", kLeftMeta | kLeftAlt), kPass);
+
+  // With both on, either Alt key works, but not the two together.
+  settings.shift_right_alt = true;
+  core.SetSettings(settings);
+  EXPECT_EQ(Press(core, "KeyR", kLeftAlt), Commit("⍴"));
+  EXPECT_EQ(Press(core, "KeyR", kRightAlt), Commit("⍴"));
+  EXPECT_EQ(Press(core, "KeyR", kLeftAlt | kRightAlt), kPass);
+}
+
+TEST(CoreTest, CapsLock) {
+  Settings settings = ShiftKeys(false, false, false);
+  // Off by default.
+  Core off(settings);
+  EXPECT_EQ(Press(off, "KeyR", kCapsLock), kPass);
+  settings.shift_caps_lock = true;
+  Core core(settings);
+  EXPECT_EQ(Press(core, "KeyR", kCapsLock), Commit("⍴"));
+  EXPECT_EQ(Press(core, "KeyE", kCapsLock | kShift), Commit("⍷"));
+  EXPECT_EQ(Press(core, "KeyR", 0), kPass);
+  // With Ctrl, Alt or Meta, the chord is a shortcut.
+  EXPECT_EQ(Press(core, "KeyR", kCapsLock | kLeftCtrl), kPass);
+  EXPECT_EQ(Press(core, "KeyR", kCapsLock | kRightCtrl), kPass);
+  EXPECT_EQ(Press(core, "KeyR", kCapsLock | kLeftAlt), kPass);
+  EXPECT_EQ(Press(core, "KeyR", kCapsLock | kMeta), kPass);
+
+  // Holding Caps Lock does not get in the way of another shift key.
+  settings.shift_caps_lock = false;
+  settings.shift_right_ctrl = true;
+  core.SetSettings(settings);
+  EXPECT_EQ(Press(core, "KeyR", kCapsLock | kRightCtrl), Commit("⍴"));
+}
+
 TEST(CoreTest, LeftCtrlOnly) {
   Core core(ShiftKeys(false, true, false));
   EXPECT_EQ(Press(core, "KeyR", kLeftCtrl), Commit("⍴"));

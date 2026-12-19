@@ -42,6 +42,9 @@ enum Modifier : uint32_t {
   kMeta = 1 << 7,      // The Windows, Command or Super key.
   kLeftMeta = 1 << 8,
   kRightMeta = 1 << 9,
+  // The Caps Lock key is held down. Not the lock: whether the lock is on
+  // means nothing to the core.
+  kCapsLock = 1 << 10,
 };
 
 inline constexpr uint32_t kAnyCtrl = kCtrl | kLeftCtrl | kRightCtrl;
@@ -85,9 +88,11 @@ struct Action {
 // Returns true if |modifiers| hold one of the APL shift keys that |settings|
 // enable, and no other Ctrl, Alt or Meta key that would make the chord an
 // application shortcut instead:
-// - Right Alt: kRightAlt, with no Left Alt, no Ctrl and no Meta.
+// - Left Alt / Right Alt: that side's Alt, with no other Alt, no Ctrl and no
+//   Meta.
 // - Left Ctrl / Right Ctrl: that side's Ctrl, with no Alt and no Meta.
 // - Meta, either side: with no Alt and no Ctrl.
+// - Caps Lock (the key held, kCapsLock): with no Alt, no Ctrl and no Meta.
 // Windows reports a fake left Ctrl with AltGr; the Windows frontend must drop
 // it before calling the core.
 bool IsAplShiftHeld(uint32_t modifiers, const Settings& settings);

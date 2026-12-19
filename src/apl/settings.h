@@ -39,9 +39,20 @@ struct Settings {
   // Ctrl is the default on every platform; a few keyboard layouts use it
   // themselves and need another choice.
   bool shift_right_alt = false;  // Also AltGr.
+  bool shift_left_alt = false;
   bool shift_left_ctrl = false;
   bool shift_right_ctrl = true;
   bool shift_meta = false;  // The Windows, Command or Super key, either side.
+  // Caps Lock, held like the others. The system still turns the lock on or
+  // off at each press. It has no effect on macOS, which is not known to
+  // report how long the key is held.
+  bool shift_caps_lock = false;
+
+  // True if any APL shift key is on.
+  bool AnyShiftKey() const {
+    return shift_right_alt || shift_left_alt || shift_left_ctrl ||
+           shift_right_ctrl || shift_meta || shift_caps_lock;
+  }
 
   // The prefix key, as the character it types, e.g. "`". Empty for none.
   // Stored, and shown by the dialogs; prefix input itself comes later.

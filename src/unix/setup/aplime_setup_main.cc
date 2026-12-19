@@ -37,6 +37,10 @@ constexpr ShiftKey kShiftKeys[] = {
     {"Right Al_t (AltGr)", &Settings::shift_right_alt},
     {"_Left Ctrl", &Settings::shift_left_ctrl},
     {"_Super (Windows key)", &Settings::shift_meta},
+    {"Left Alt (Alt+letter _menu shortcuts then type glyphs instead)",
+     &Settings::shift_left_alt},
+    {"Caps Lock, _held (each press still turns the lock on or off)",
+     &Settings::shift_caps_lock},
 };
 constexpr size_t kNumShiftKeys = std::size(kShiftKeys);
 
@@ -88,8 +92,7 @@ Settings ReadDialog(const Dialog& dialog) {
 void UpdateWarning(GtkWidget*, gpointer data) {
   Dialog* dialog = static_cast<Dialog*>(data);
   const Settings settings = ReadDialog(*dialog);
-  const bool any = settings.shift_right_alt || settings.shift_left_ctrl ||
-                   settings.shift_right_ctrl || settings.shift_meta;
+  const bool any = settings.AnyShiftKey();
   gtk_label_set_text(GTK_LABEL(dialog->warning),
                      any ? "" : "No APL shift key is chosen: glyphs cannot be "
                                 "typed by chord.");

@@ -19,6 +19,7 @@ namespace {
 constexpr uint kEvRightAlt = 100;
 constexpr uint kEvLeftAlt = 56;
 constexpr uint kEvLeftShift = 42;
+constexpr uint kEvCapsLock = 58;
 constexpr uint kEvLeftCtrl = 29;
 constexpr uint kEvRightCtrl = 97;
 constexpr uint kEvLeftMeta = 125;
@@ -131,6 +132,49 @@ TEST_F(AplKeyTrackerTest, MissedReleaseDoesNotStick) {
   Modifier(IBUS_ISO_Level3_Shift, kEvRightAlt, 0);
   tracker_.Clear();
   EXPECT_EQ(Press(IBUS_r, kEvR, IBUS_MOD5_MASK), apl::kAlt);
+}
+
+TEST_F(AplKeyTrackerTest, CapsLockHeld) {
+  // The key is held: the lock state (on or off) does not matter.
+  Modifier(IBUS_Caps_Lock, kEvCapsLock, 0);
+  EXPECT_EQ(Press(IBUS_r, kEvR, IBUS_LOCK_MASK), apl::kCapsLock);
+  EXPECT_EQ(Press(IBUS_R, kEvR, IBUS_LOCK_MASK | IBUS_SHIFT_MASK),
+            apl::kCapsLock | apl::kShift);
+  Modifier(IBUS_Caps_Lock, kEvCapsLock, IBUS_LOCK_MASK | IBUS_RELEASE_MASK);
+  // The lock is on, but the key is not held.
+  EXPECT_EQ(Press(IBUS_R, kEvR, IBUS_LOCK_MASK), 0);
+
+  // Pressed again, which turns the lock off.
+  Modifier(IBUS_Caps_Lock, kEvCapsLock, IBUS_LOCK_MASK);
+  EXPECT_EQ(Press(IBUS_r, kEvR, 0), apl::kCapsLock);
+  tracker_.Clear();
+  EXPECT_EQ(Press(IBUS_r, kEvR, 0), 0);
+
+  // The key is tracked by position: remapped to Ctrl, it is not Left Ctrl.
+  Modifier(IBUS_Control_L, kEvCapsLock, 0);
+  EXPECT_EQ(Press(IBUS_r, kEvR, IBUS_CONTROL_MASK),
+            apl::kCapsLock | apl::kCtrl);
+}
+
+TEST_F(AplKeyTrackerTest, LeftAltAndCapsLockWithTheCore) {
+  apl::Settings settings;
+  settings.shift_right_ctrl = false;
+  settings.shift_left_alt = true;
+  settings.shift_caps_lock = true;
+  apl::Core core(settings);
+  apl::KeyInput input;
+
+  Modifier(IBUS_Alt_L, kEvLeftAlt, 0);
+  ASSERT_TRUE(tracker_.Translate(IBUS_r, kEvR, IBUS_MOD1_MASK, &input));
+  EXPECT_EQ(core.HandleKey(input), apl::Action::Commit("⍴"));
+  Modifier(IBUS_Alt_L, kEvLeftAlt, IBUS_MOD1_MASK | IBUS_RELEASE_MASK);
+
+  Modifier(IBUS_Caps_Lock, kEvCapsLock, 0);
+  ASSERT_TRUE(tracker_.Translate(IBUS_R, kEvR, IBUS_LOCK_MASK, &input));
+  EXPECT_EQ(core.HandleKey(input), apl::Action::Commit("⍴"));
+  // With the key remapped to Ctrl, the chord is a shortcut.
+  ASSERT_TRUE(tracker_.Translate(IBUS_r, kEvR, IBUS_CONTROL_MASK, &input));
+  EXPECT_EQ(core.HandleKey(input), apl::Action::PassThrough());
 }
 
 TEST_F(AplKeyTrackerTest, PhysicalKey) {

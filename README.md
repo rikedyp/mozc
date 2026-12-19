@@ -19,8 +19,10 @@ key position, so they work whatever the OS keyboard layout is.
 
 * **Layouts:** en-GB (the default) and en-US.
 * **Shift keys:** set in `Config.apl_config`. Any combination of AltGr
-  (Right Alt), Right Ctrl, Left Ctrl and Meta (Windows/Super) can be enabled.
-  AltGr and Right Ctrl are on by default.
+  (Right Alt), Left Alt, Right Ctrl, Left Ctrl, Meta (Windows/Super) and
+  Caps Lock can be enabled. Right Ctrl is on by default. Caps Lock is held
+  like the others, and the system still turns the lock on or off at each
+  press; it is not offered on macOS.
 
 ### Windows
 
@@ -37,8 +39,9 @@ key position, so they work whatever the OS keyboard layout is.
   `apl-ime` engine (**APL IME**). It has its own server binary
   (`aplime_server`), profile directory and install prefix (`/opt/aplime` by
   default), so it can be installed next to Mozc.
-* AltGr, Left/Right Ctrl and Meta all work as shift keys. Chords with a key
-  that isn't enabled, or with more than one modifier held, are left alone, so
+* AltGr, Left Alt, Left/Right Ctrl, Meta and Caps Lock all work as shift
+  keys. Chords with a key that isn't enabled, or with more than one modifier
+  held, are left alone, so
   desktop shortcuts keep working.
 
 Not done yet: macOS, other locales, picking the layout from the

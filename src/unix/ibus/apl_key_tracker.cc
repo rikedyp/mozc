@@ -34,6 +34,10 @@ constexpr SideModifier kSideModifiers[] = {
     {126, apl::kRightMeta, kMetaStateMask},    // KEY_RIGHTMETA
 };
 
+// Caps Lock, by position. The state says whether the lock is on, not whether
+// the key is held, so only the key's own press and release are tracked.
+constexpr uint kCapsLockKeycode = 58;  // KEY_CAPSLOCK
+
 bool IsModifierKeyval(uint keyval) {
   return (keyval >= IBUS_Shift_L && keyval <= IBUS_Hyper_R) ||
          (keyval >= IBUS_ISO_Lock && keyval <= IBUS_ISO_Last_Group_Lock) ||
@@ -47,6 +51,14 @@ bool AplKeyTracker::Translate(uint keyval, uint keycode, uint state,
   const bool is_key_up = (state & IBUS_RELEASE_MASK) != 0;
 
   // Track the modifier keys by position.
+  if (keycode == kCapsLockKeycode) {
+    if (is_key_up) {
+      sides_ &= ~apl::kCapsLock;
+    } else {
+      sides_ |= apl::kCapsLock;
+    }
+    return false;
+  }
   for (const SideModifier& modifier : kSideModifiers) {
     if (keycode == modifier.keycode) {
       if (is_key_up) {

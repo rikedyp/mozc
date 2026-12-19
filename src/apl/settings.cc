@@ -77,6 +77,10 @@ Settings SettingsFromConfig(const config::Config& config) {
     settings.shift_right_ctrl = apl.shift_right_ctrl();
   }
   if (apl.has_shift_meta()) settings.shift_meta = apl.shift_meta();
+  if (apl.has_shift_left_alt()) settings.shift_left_alt = apl.shift_left_alt();
+  if (apl.has_shift_caps_lock()) {
+    settings.shift_caps_lock = apl.shift_caps_lock();
+  }
   if (apl.has_prefix_key()) settings.prefix_key = apl.prefix_key();
   return settings;
 }
@@ -88,6 +92,8 @@ void SetSettingsInConfig(const Settings& settings, config::Config* config) {
   apl->set_shift_left_ctrl(settings.shift_left_ctrl);
   apl->set_shift_right_ctrl(settings.shift_right_ctrl);
   apl->set_shift_meta(settings.shift_meta);
+  apl->set_shift_left_alt(settings.shift_left_alt);
+  apl->set_shift_caps_lock(settings.shift_caps_lock);
   apl->set_prefix_key(settings.prefix_key);
 }
 

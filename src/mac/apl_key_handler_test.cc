@@ -103,6 +103,26 @@ TEST_F(AplKeyHandlerTest, ControlOfUnknownSideIsNotAShiftKey) {
   EXPECT_EQ(handler.OnKeyDown(kVkR, kMacFlagControl, ""), PassThrough());
 }
 
+TEST_F(AplKeyHandlerTest, LeftOptionAndCapsLock) {
+  apl::Settings settings;
+  settings.shift_right_ctrl = false;
+  settings.shift_left_alt = true;
+  // Caps Lock cannot be held like a shift key on macOS: with the lock on,
+  // plain typing stays plain.
+  settings.shift_caps_lock = true;
+  Save(settings);
+  AplKeyHandler handler(path_);
+  EXPECT_EQ(handler.OnKeyDown(kVkR, kLeftOption, "®"), Commit("⍴"));
+  EXPECT_EQ(handler.OnKeyDown(kVkE, kLeftOption | kLeftShift, "´"),
+            Commit("⍷"));
+  EXPECT_EQ(handler.OnKeyDown(kVkR, kRightOption, "®"), PassThrough());
+  EXPECT_EQ(handler.OnKeyDown(kVkR, kLeftOption | kRightOption, "®"),
+            PassThrough());
+  EXPECT_EQ(handler.OnKeyDown(kVkR, kLeftOption | kLeftCommand, "®"),
+            PassThrough());
+  EXPECT_EQ(handler.OnKeyDown(kVkR, kMacFlagCapsLock, "R"), PassThrough());
+}
+
 TEST_F(AplKeyHandlerTest, OtherShiftKeys) {
   apl::Settings settings;
   settings.shift_right_ctrl = false;

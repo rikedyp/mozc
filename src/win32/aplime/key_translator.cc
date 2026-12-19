@@ -70,6 +70,7 @@ bool TranslateKey(uint32_t virtual_key, uint16_t scan_code,
   if (keys.right_alt) modifiers |= apl::kRightAlt;
   if (keys.left_win) modifiers |= apl::kLeftMeta;
   if (keys.right_win) modifiers |= apl::kRightMeta;
+  if (keys.caps_lock) modifiers |= apl::kCapsLock;
 
   const std::optional<absl::string_view> code =
       dom_code::FromWinScanCode(scan_code);

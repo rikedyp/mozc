@@ -138,6 +138,23 @@ TEST(KeyTranslatorTest, AltGrWithRightAltOffKeepsTheLayoutsCharacter) {
   EXPECT_EQ(Type(kVkR, kScanR, altgr, true, settings), "(pass)");
 }
 
+TEST(KeyTranslatorTest, CapsLockHeld) {
+  apl::Settings settings;
+  settings.shift_right_ctrl = false;
+  settings.shift_caps_lock = true;
+  apl::Core core(settings);
+  apl::KeyInput input;
+  ModifierKeys keys;
+  keys.caps_lock = true;
+  ASSERT_TRUE(TranslateKey(kVkR, kScanR, keys, false, &input));
+  EXPECT_EQ(input.modifiers, apl::kCapsLock);
+  EXPECT_EQ(core.HandleKey(input), apl::Action::Commit("⍴"));
+  // With Ctrl, the chord is a shortcut.
+  keys.left_ctrl = true;
+  ASSERT_TRUE(TranslateKey(kVkR, kScanR, keys, false, &input));
+  EXPECT_EQ(core.HandleKey(input), apl::Action::PassThrough());
+}
+
 TEST(KeyTranslatorTest, WindowsKey) {
   apl::Settings settings;
   settings.shift_right_ctrl = false;

@@ -32,15 +32,21 @@ bool IsAplShiftHeld(uint32_t modifiers, const Settings& settings) {
   const bool alt = modifiers & kAnyAlt;
   const bool meta = modifiers & kAnyMeta;
   if (alt) {
-    // Right Alt alone. Left Alt, and Alt with Ctrl or Meta, are shortcuts.
-    return settings.shift_right_alt && (modifiers & kRightAlt) &&
-           !(modifiers & (kAlt | kLeftAlt)) && !ctrl && !meta;
+    // One Alt key alone. Both Alt keys, an Alt whose side is unknown, and
+    // Alt with Ctrl or Meta, are shortcuts.
+    if (ctrl || meta) return false;
+    const uint32_t alts = modifiers & kAnyAlt;
+    return (settings.shift_right_alt && alts == kRightAlt) ||
+           (settings.shift_left_alt && alts == kLeftAlt);
   }
   if (ctrl) {
     return !meta && ((settings.shift_left_ctrl && (modifiers & kLeftCtrl)) ||
                      (settings.shift_right_ctrl && (modifiers & kRightCtrl)));
   }
-  return settings.shift_meta && meta;
+  if (meta) {
+    return settings.shift_meta;
+  }
+  return settings.shift_caps_lock && (modifiers & kCapsLock);
 }
 
 Core::Core(const Settings& settings) { SetSettings(settings); }

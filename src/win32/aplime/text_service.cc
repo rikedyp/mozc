@@ -150,6 +150,7 @@ ModifierKeys CurrentModifierKeys() {
   keys.right_alt = IsDown(VK_RMENU);
   keys.left_win = IsDown(VK_LWIN);
   keys.right_win = IsDown(VK_RWIN);
+  keys.caps_lock = IsDown(VK_CAPITAL);
   return keys;
 }
 
@@ -430,13 +431,14 @@ class InputModeButton final : public ITfLangBarItemButton,
   ITfLangBarItemSink* sink_ = nullptr;
 };
 
-// Right Alt chords as preserved keys. TSF does not pass keys pressed with
-// Alt to the key event sink: not on a layout without AltGr, where Right Alt
-// is a plain Alt (WM_SYSKEYDOWN), and not on a layout with AltGr either,
-// where Windows adds a fake Left Ctrl to Right Alt (seen on Windows 11
-// 26300). TSF does match such chords against preserved keys. Each chord the
-// APL layout has a glyph for is reserved, with and without Shift, and with
-// the fake Left Ctrl on a layout with AltGr.
+// Alt chords as preserved keys. TSF does not pass keys pressed with Alt to
+// the key event sink: not a plain Alt (WM_SYSKEYDOWN), which Left Alt always
+// is and Right Alt is on a layout without AltGr, and not on a layout with
+// AltGr either, where Windows adds a fake Left Ctrl to Right Alt (seen on
+// Windows 11 26300). TSF does match such chords against preserved keys. For
+// each Alt key that is an APL shift key, each chord the APL layout has a
+// glyph for is reserved, with and without Shift, and for Right Alt with the
+// fake Left Ctrl on a layout with AltGr.
 constexpr GUID kPreservedKeyBase = {
     0x5a1c0000,
     0x7d1e,
@@ -447,6 +449,7 @@ struct PreservedChord {
   GUID guid;
   TF_PRESERVEDKEY key;
   uint16_t scan_code;
+  uint32_t alt;  // apl::kLeftAlt or apl::kRightAlt.
   bool shift;
 };
 
@@ -630,7 +633,7 @@ class AplTextService final : public ITfTextInputProcessorEx,
           dom_code::FromWinScanCode(chord.scan_code);
       const apl::KeyInput input{
           .code = code.value_or(""),
-          .modifiers = apl::kRightAlt | (chord.shift ? apl::kShift : 0u)};
+          .modifiers = chord.alt | (chord.shift ? apl::kShift : 0u)};
       const apl::Action action = core_.HandleKey(input);
       if (action.kind == apl::Action::Kind::kCommit) {
         Commit(context, Utf8ToWide(action.text));
@@ -668,9 +671,10 @@ class AplTextService final : public ITfTextInputProcessorEx,
       core_.SetSettings(settings_file_.settings());
       const apl::Settings& s = settings_file_.settings();
       Log(L"settings layout=%S right_ctrl=%d right_alt=%d left_ctrl=%d "
-          L"meta=%d",
+          L"meta=%d left_alt=%d caps_lock=%d",
           s.layout.c_str(), s.shift_right_ctrl, s.shift_right_alt,
-          s.shift_left_ctrl, s.shift_meta);
+          s.shift_left_ctrl, s.shift_meta, s.shift_left_alt,
+          s.shift_caps_lock);
     }
     changed = UpdateLayout() || changed;
     if (changed) {
@@ -728,7 +732,8 @@ class AplTextService final : public ITfTextInputProcessorEx,
   void UpdatePreservedKeys() {
     UnpreserveKeys();
     const apl::Settings& settings = core_.settings();
-    if (thread_mgr_ == nullptr || !settings.shift_right_alt ||
+    if (thread_mgr_ == nullptr ||
+        !(settings.shift_right_alt || settings.shift_left_alt) ||
         settings.layout.empty()) {
       return;
     }
@@ -746,29 +751,36 @@ class AplTextService final : public ITfTextInputProcessorEx,
       if (!code.has_value() || vk == 0) {
         continue;
       }
-      for (const bool shift : {false, true}) {
-        const apl::Layout::Level level =
-            shift ? apl::Layout::Level::kAplShift : apl::Layout::Level::kApl;
-        if (!layout->Lookup(*code, level).has_value()) {
+      for (const bool left : {false, true}) {
+        if (!(left ? settings.shift_left_alt : settings.shift_right_alt)) {
           continue;
         }
-        PreservedChord chord;
-        chord.guid = kPreservedKeyBase;
-        chord.guid.Data1 += scan_code * 2 + (shift ? 1 : 0);
-        chord.key.uVKey = vk;
-        chord.key.uModifiers = TF_MOD_RALT |
-                               (layout_has_altgr_ ? TF_MOD_LCONTROL : 0) |
-                               (shift ? TF_MOD_SHIFT : 0);
-        chord.scan_code = scan_code;
-        chord.shift = shift;
-        if (SUCCEEDED(keystroke_mgr->PreserveKey(client_id_, chord.guid,
-                                                 &chord.key, nullptr, 0))) {
-          preserved_.push_back(chord);
+        for (const bool shift : {false, true}) {
+          const apl::Layout::Level level =
+              shift ? apl::Layout::Level::kAplShift : apl::Layout::Level::kApl;
+          if (!layout->Lookup(*code, level).has_value()) {
+            continue;
+          }
+          PreservedChord chord;
+          chord.guid = kPreservedKeyBase;
+          chord.guid.Data1 += scan_code * 4 + (left ? 2 : 0) + (shift ? 1 : 0);
+          chord.key.uVKey = vk;
+          chord.key.uModifiers =
+              (left ? TF_MOD_LALT
+                    : TF_MOD_RALT | (layout_has_altgr_ ? TF_MOD_LCONTROL : 0)) |
+              (shift ? TF_MOD_SHIFT : 0);
+          chord.scan_code = scan_code;
+          chord.alt = left ? apl::kLeftAlt : apl::kRightAlt;
+          chord.shift = shift;
+          if (SUCCEEDED(keystroke_mgr->PreserveKey(client_id_, chord.guid,
+                                                   &chord.key, nullptr, 0))) {
+            preserved_.push_back(chord);
+          }
         }
       }
     }
     keystroke_mgr->Release();
-    Log(L"preserved %d Right Alt chords", static_cast<int>(preserved_.size()));
+    Log(L"preserved %d Alt chords", static_cast<int>(preserved_.size()));
   }
 
   void UnpreserveKeys() {

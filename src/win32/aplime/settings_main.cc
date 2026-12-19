@@ -112,6 +112,10 @@ apl::Settings SettingsFromDialog(HWND dialog, const apl::Settings& base) {
       ::IsDlgButtonChecked(dialog, IDC_SHIFT_LEFT_CTRL) == BST_CHECKED;
   settings.shift_meta =
       ::IsDlgButtonChecked(dialog, IDC_SHIFT_META) == BST_CHECKED;
+  settings.shift_left_alt =
+      ::IsDlgButtonChecked(dialog, IDC_SHIFT_LEFT_ALT) == BST_CHECKED;
+  settings.shift_caps_lock =
+      ::IsDlgButtonChecked(dialog, IDC_SHIFT_CAPS_LOCK) == BST_CHECKED;
   wchar_t prefix[8] = {};
   ::GetDlgItemTextW(dialog, IDC_PREFIX, prefix, 8);
   settings.prefix_key = WideToUtf8(prefix);
@@ -156,6 +160,10 @@ void ShowSettings(HWND dialog, const apl::Settings& settings,
                    settings.shift_left_ctrl ? BST_CHECKED : BST_UNCHECKED);
   ::CheckDlgButton(dialog, IDC_SHIFT_META,
                    settings.shift_meta ? BST_CHECKED : BST_UNCHECKED);
+  ::CheckDlgButton(dialog, IDC_SHIFT_LEFT_ALT,
+                   settings.shift_left_alt ? BST_CHECKED : BST_UNCHECKED);
+  ::CheckDlgButton(dialog, IDC_SHIFT_CAPS_LOCK,
+                   settings.shift_caps_lock ? BST_CHECKED : BST_UNCHECKED);
   ::SendDlgItemMessageW(dialog, IDC_PREFIX, EM_SETLIMITTEXT, 2, 0);
   ::SetDlgItemTextW(dialog, IDC_PREFIX,
                     Utf8ToWide(settings.prefix_key).c_str());
@@ -242,6 +250,8 @@ INT_PTR CALLBACK DialogProc(HWND dialog, UINT message, WPARAM wparam,
         case IDC_SHIFT_RIGHT_ALT:
         case IDC_SHIFT_LEFT_CTRL:
         case IDC_SHIFT_META:
+        case IDC_SHIFT_LEFT_ALT:
+        case IDC_SHIFT_CAPS_LOCK:
           if (HIWORD(wparam) == BN_CLICKED) {
             ::SetDlgItemTextW(dialog, IDC_STATUS, L"");
             RunCheck(dialog, state);

@@ -26,6 +26,9 @@ TEST(SettingsTest, Defaults) {
   EXPECT_FALSE(settings.shift_left_ctrl);
   EXPECT_TRUE(settings.shift_right_ctrl);
   EXPECT_FALSE(settings.shift_meta);
+  EXPECT_FALSE(settings.shift_left_alt);
+  EXPECT_FALSE(settings.shift_caps_lock);
+  EXPECT_TRUE(settings.AnyShiftKey());
   EXPECT_EQ(settings.prefix_key, "");
 }
 
@@ -56,6 +59,8 @@ TEST(SettingsTest, ConfigRoundTrip) {
   settings.shift_left_ctrl = true;
   settings.shift_right_ctrl = false;
   settings.shift_meta = true;
+  settings.shift_left_alt = true;
+  settings.shift_caps_lock = true;
   settings.prefix_key = "`";
   config::Config config;
   config.set_incognito_mode(true);
@@ -68,6 +73,8 @@ TEST(SettingsTest, ConfigRoundTrip) {
   EXPECT_TRUE(config.apl_config().has_shift_altgr());
   EXPECT_FALSE(config.apl_config().shift_altgr());
   EXPECT_TRUE(config.apl_config().has_prefix_key());
+  EXPECT_TRUE(config.apl_config().has_shift_left_alt());
+  EXPECT_TRUE(config.apl_config().has_shift_caps_lock());
 }
 
 class SettingsFileTest : public ::testing::Test {

@@ -26,7 +26,8 @@ class AplKeyTracker {
   // |input| for the press of a key other than a modifier key. |input| then
   // has the physical key (empty if unknown) and the modifiers: the side bits
   // of the Ctrl, Alt and Meta keys that are held, the "side unknown" bit of
-  // a modifier the state reports without a tracked key, and kShift.
+  // a modifier the state reports without a tracked key, kCapsLock while the
+  // Caps Lock key is held, and kShift.
   // Returns false for releases and for the modifier keys themselves.
   bool Translate(uint keyval, uint keycode, uint state, apl::KeyInput* input);
 
@@ -35,7 +36,8 @@ class AplKeyTracker {
   void Clear() { sides_ = 0; }
 
  private:
-  uint32_t sides_ = 0;  // apl::Modifier side bits of the keys held.
+  // apl::Modifier side bits of the keys held, and kCapsLock.
+  uint32_t sides_ = 0;
 };
 
 }  // namespace ibus
