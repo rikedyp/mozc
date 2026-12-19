@@ -1,9 +1,7 @@
 # unix/ibus
 
-Directory for the Ibus client.
+Directory for the IBus engine.
 
-The Ibus client is a binary communicating with:
-
-*   [Ibus](https://github.com/ibus/ibus) input method framework (via D-bus),
-*   Mozc [converter server](https://github.com/google/mozc/blob/master/src/server) process (via IPC), and
-*   Mozc [candidate renderer](https://github.com/google/mozc/blob/master/src/renderer) process (via IPC).
+The engine (`ibus-engine-aplime`, built as `//unix/ibus:ibus_mozc`) talks to
+[IBus](https://github.com/ibus/ibus) over D-Bus and runs the APL core
+(`//apl:core`) in its own process. See `docs/build_aplime.md`.

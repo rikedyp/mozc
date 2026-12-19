@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -32,6 +33,8 @@
 
 #include <windows.h>
 
+#include <span>
+
 namespace mozc {
 namespace win32 {
 
@@ -43,6 +46,12 @@ class TsfProfile {
   static const GUID& GetTextServiceGuid();
   static const GUID& GetProfileGuid();
   static LANGID GetLangId();
+  // The languages the text service is registered for: one profile per
+  // language (RegisterProfile once for each). Windows offers the IME under
+  // each of these languages that the person has, and the IME types plain
+  // characters with that language's own keyboard. GetLangId() is one of
+  // them.
+  static std::span<const LANGID> GetSupportedLangIds();
   static int GetIconIndex();
   static int GetDescriptionTextIndex();
 };

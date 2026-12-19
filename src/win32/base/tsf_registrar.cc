@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -177,70 +178,56 @@ void TsfRegistrar::UnregisterCOMServer(COMServerBitness bitness) {
   key.Close();
 }
 
-// Register this COM server to the profile store for input processors.
-// After completing this operation, Windows can treat this module as a
-// text-input service.
-// To see the list of registers input processors:
-//  1. Open the "Control Panel";
-//  2. Select "Date, Time, Language and Regional Options";
-//  3. Select "Language and Regional Options";
-//  4. Click the "Languages" tab;
-//  5. Click "Details" in the "Text services and input languages" frame, and;
-//  6. All installed prossors are enumerated in the "Installed services"
-//     frame.
+// Registers the text service's profile once for each supported language
+// (TsfProfile::GetSupportedLangIds), switched off by default. Each person
+// then switches it on for the languages they have (the settings program's
+// keyboard check does this, through ITfInputProcessorProfiles::
+// EnableLanguageProfile), and Windows offers it in Win+Space under each of
+// them, typing with that language's own keyboard.
+//
+// Switched on by default, Windows would offer it under every supported
+// language, including those the person does not have, each on a hidden
+// placeholder keyboard of that language: Win+Space would step through
+// Danish, German, and so on.
+//
+// This only registers. It must not add the profile to anyone's keyboard list
+// (InstallLayoutOrTip, Set-WinUserLanguageList): Windows would then give the
+// IME a hidden US placeholder keyboard, and plain typing with the IME would
+// turn US for every language whose own layout sorts after US (issue #18).
 HRESULT TsfRegistrar::RegisterProfiles(std::wstring_view resource_dll_path) {
-  // Retrieve the profile store for input processors.
-  // If you might want to create the manager object w/o calling the pair of
-  // CoInitialize/CoUninitialize, there is a helper function to retrieve the
-  // object.
-  // http://msdn.microsoft.com/en-us/library/ms629059.aspx
-  auto profiles = ComCreateInstance<ITfInputProcessorProfiles>(
+  auto profile_mgr = ComCreateInstance<ITfInputProcessorProfileMgr>(
       CLSID_TF_InputProcessorProfiles);
-  if (!profiles) {
+  if (!profile_mgr) {
     return E_FAIL;
   }
+  // We use English name here as culture-invariant description.
+  // Localized name is specified later by SetLanguageProfileDisplayName.
+  const std::wstring description = Utf8ToWide(mozc::kProductNameInEnglish);
+  auto profiles_ex = ComQuery<ITfInputProcessorProfilesEx>(profile_mgr);
 
-  // Register this COM server as an input processor, and add this module as an
-  // input processor for the language |kTextServiceLanguage|.
-  HRESULT result = profiles->Register(TsfProfile::GetTextServiceGuid());
-  if (SUCCEEDED(result)) {
-    // We use English name here as culture-invariant description.
-    // Localized name is specified later by SetLanguageProfileDisplayName.
-    std::wstring description = Utf8ToWide(mozc::kProductNameInEnglish);
-
-    result = profiles->AddLanguageProfile(
-        TsfProfile::GetTextServiceGuid(), TsfProfile::GetLangId(),
-        TsfProfile::GetProfileGuid(), description.c_str(), description.size(),
-        resource_dll_path.data(), resource_dll_path.length(),
-        TsfProfile::GetIconIndex());
-
-    auto profiles_ex = ComQuery<ITfInputProcessorProfilesEx>(profiles);
+  for (const LANGID langid : TsfProfile::GetSupportedLangIds()) {
+    const HRESULT result = profile_mgr->RegisterProfile(
+        TsfProfile::GetTextServiceGuid(), langid, TsfProfile::GetProfileGuid(),
+        description.c_str(), static_cast<ULONG>(description.size()),
+        resource_dll_path.data(), static_cast<ULONG>(resource_dll_path.size()),
+        TsfProfile::GetIconIndex(), /*hklSubstitute=*/nullptr,
+        /*dwPreferredLayout=*/0, /*bEnabledByDefault=*/FALSE, /*dwFlags=*/0);
+    if (FAILED(result)) {
+      LOG(ERROR) << "RegisterProfile failed for " << langid
+                 << ". hr = " << result;
+      return result;
+    }
     if (profiles_ex) {
-      // Unfortunately, the document of SetLanguageProfileDisplayName is very
-      // poor but we can guess that the mechanism of MUI is similar to that of
-      // IMM32. IMM32 uses registry value "Layout Text" and
-      // "Layout Display Name", where the content of "Layout Display Name" is
-      // used by SHLoadIndirectString to display appropriate string based on
-      // the current UI language.
-      // This mechanism is called "Registry String Redirection".
-      //   http://msdn.microsoft.com/en-us/library/dd374120.aspx
-      // You can find similar string based on "Registry String Redirection"
-      // used by the TSF:
-      //   HKLM\SOFTWARE\Microsoft\CTF\TIP\<TextService CLSID>\LanguageProfile
-      //       \<LangID>\<Profile GUID>\Display Description
-      // Therefore, it is considered that arguments "pchFile" and "pchFile" of
-      // the SetLanguageProfileDisplayName is resource file name and string
-      // resource id, respectively.
-
-      // You should use a new resource ID when you need to update the MUI text
-      // because SetLanguageProfileDisplayName does not support version
-      // modifiers.  See b/2994558 and the following article for details.
-      // http://msdn.microsoft.com/en-us/library/bb759919.aspx
-      HRESULT set_display_name_result =
+      // The display name comes from a string resource of the DLL ("Registry
+      // String Redirection",
+      // http://msdn.microsoft.com/en-us/library/dd374120.aspx).
+      // Use a new resource ID to update it: SetLanguageProfileDisplayName
+      // does not support version modifiers (b/2994558).
+      const HRESULT set_display_name_result =
           profiles_ex->SetLanguageProfileDisplayName(
-              TsfProfile::GetTextServiceGuid(), TsfProfile::GetLangId(),
+              TsfProfile::GetTextServiceGuid(), langid,
               TsfProfile::GetProfileGuid(), resource_dll_path.data(),
-              resource_dll_path.length(),
+              static_cast<ULONG>(resource_dll_path.length()),
               TsfProfile::GetDescriptionTextIndex());
       if (FAILED(set_display_name_result)) {
         LOG(ERROR) << "SetLanguageProfileDisplayName failed."
@@ -248,8 +235,7 @@ HRESULT TsfRegistrar::RegisterProfiles(std::wstring_view resource_dll_path) {
       }
     }
   }
-
-  return result;
+  return S_OK;
 }
 
 // Unregister this COM server from the text-service framework.

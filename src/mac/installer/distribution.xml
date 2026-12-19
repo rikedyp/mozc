@@ -1,52 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
- Copyright 2010-2021, Google Inc.
- All rights reserved.
+  Copyright 2026, Dyalog Ltd.
+  SPDX-License-Identifier: BSD-3-Clause
 
- Redistribution and use in source and binary forms, with or without
- modification, are permitted provided that the following conditions are
- met:
-
-     * Redistributions of source code must retain the above copyright
- notice, this list of conditions and the following disclaimer.
-     * Redistributions in binary form must reproduce the above
- copyright notice, this list of conditions and the following disclaimer
- in the documentation and/or other materials provided with the
- distribution.
-     * Neither the name of Google Inc. nor the names of its
- contributors may be used to endorse or promote products derived from
- this software without specific prior written permission.
-
- THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  The APL IME's macOS installer (productbuild distribution). package_macos.sh
+  replaces @VERSION@ and @MIN_OS@.
 -->
-
-<installer-gui-script minSpecVersion="1">
-    <title>Mozc</title>
+<installer-gui-script minSpecVersion="2">
+  <title>APL IME</title>
+  <organization>com.dyalog</organization>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <conclusion file="conclusion.html" mime-type="text/html"/>
+  <options customize="never" require-scripts="true" rootVolumeOnly="true"
+           hostArchitectures="arm64,x86_64"/>
+  <domains enable_anywhere="false" enable_currentUserHome="false"
+           enable_localSystem="true"/>
+  <volume-check>
     <allowed-os-versions>
-        <os-version min="12.0"/>
+      <os-version min="@MIN_OS@"/>
     </allowed-os-versions>
-    <pkg-ref id="org.mozc.pkg.JapaneseInput"/>
-    <domains enable_localSystem="true"/>
-    <options rootVolumeOnly="true"/>
-    <options customize="never" require-scripts="false" hostArchitectures="x86_64,arm64"/>
-    <choices-outline>
-        <line choice="default">
-            <line choice="org.mozc.pkg.JapaneseInput"/>
-        </line>
-    </choices-outline>
-    <choice id="default"/>
-    <choice id="org.mozc.pkg.JapaneseInput" visible="false">
-        <pkg-ref id="org.mozc.pkg.JapaneseInput"/>
-    </choice>
-    <pkg-ref id="org.mozc.pkg.JapaneseInput" version="0" onConclusion="RequireLogout">Mozc.pkg</pkg-ref>
+  </volume-check>
+  <choices-outline>
+    <line choice="default"/>
+  </choices-outline>
+  <choice id="default" title="APL IME">
+    <pkg-ref id="com.dyalog.inputmethod.AplIme"/>
+  </choice>
+  <pkg-ref id="com.dyalog.inputmethod.AplIme" version="@VERSION@"
+           onConclusion="none">AplIme.pkg</pkg-ref>
 </installer-gui-script>

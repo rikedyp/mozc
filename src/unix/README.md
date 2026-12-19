@@ -1,10 +1,9 @@
 # unix
 
-Directory for the Linux clients and packages.
+Directory for the Linux frontend.
 
 ## Directories
 
-*   [emacs](https://github.com/google/mozc/blob/master/src/unix/emacs): Emacs client and a helper binary to
-    communicate with the Mozc converter server process.
-*   [ibus](https://github.com/google/mozc/blob/master/src/unix/ibus): Linux client and configuration files
-    for [Ibus](https://github.com/ibus/ibus) input method framework.
+*   [ibus](ibus): the APL IME's engine for the
+    [IBus](https://github.com/ibus/ibus) input method framework.
+*   [setup](setup): the APL IME's settings dialog (GTK 3).

@@ -1,33 +1,9 @@
-# Copyright 2010-2021, Google Inc.
-# All rights reserved.
-#
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions are
-# met:
-#
-#     * Redistributions of source code must retain the above copyright
-# notice, this list of conditions and the following disclaimer.
-#     * Redistributions in binary form must reproduce the above
-# copyright notice, this list of conditions and the following disclaimer
-# in the documentation and/or other materials provided with the
-# distribution.
-#     * Neither the name of Google Inc. nor the names of its
-# contributors may be used to endorse or promote products derived from
-# this software without specific prior written permission.
-#
-# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-# LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-# A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-# OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-# SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-# LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-# DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-# THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
 
-# APL IME: locale layouts and the server-side resolution of APL input.
+# APL IME core: the key handling and settings shared by every frontend.
+#
+# :core and :settings are what frontends and settings dialogs use.
 
 load(
     "//:build_defs.bzl",
@@ -37,6 +13,17 @@ load(
 load("//build_tools:embed_file.bzl", "mozc_embed_file")
 
 package(default_visibility = ["//visibility:private"])
+
+# The frontends and their settings dialogs.
+package_group(
+    name = "users",
+    packages = [
+        "//mac",
+        "//unix/ibus",
+        "//unix/setup",
+        "//win32/...",
+    ],
+)
 
 mozc_embed_file(
     name = "en_gb_layout_tsv_inc",
@@ -62,7 +49,7 @@ mozc_cc_library(
         ":en_gb_layout_tsv_inc",
         ":en_us_layout_tsv_inc",
     ],
-    visibility = ["//session:__pkg__"],
+    visibility = [":users"],
     deps = [
         "//base:dom_code",
         "//base/strings:unicode",
@@ -72,6 +59,7 @@ mozc_cc_library(
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/status:statusor",
         "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/types:span",
     ],
 )
 
@@ -88,54 +76,60 @@ mozc_cc_test(
 )
 
 mozc_cc_library(
-    name = "shift_resolver",
-    srcs = ["shift_resolver.cc"],
-    hdrs = ["shift_resolver.h"],
-    visibility = ["//session:__pkg__"],
+    name = "core",
+    srcs = ["core.cc"],
+    hdrs = ["core.h"],
+    visibility = [":users"],
     deps = [
         ":layout",
-        "//composer:key_event_util",
-        "//protocol:commands_cc_proto",
-        "//protocol:config_cc_proto",
+        ":settings",
         "@com_google_absl//absl/strings",
     ],
 )
 
 mozc_cc_test(
-    name = "shift_resolver_test",
+    name = "core_test",
     size = "small",
-    srcs = ["shift_resolver_test.cc"],
+    srcs = ["core_test.cc"],
     deps = [
-        ":layout",
-        ":shift_resolver",
-        "//protocol:commands_cc_proto",
-        "//protocol:config_cc_proto",
+        ":core",
+        ":settings",
         "//testing:gunit_main",
         "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/types:span",
     ],
 )
 
 mozc_cc_library(
-    name = "default_config",
-    srcs = ["default_config.cc"],
-    hdrs = ["default_config.h"],
-    visibility = ["//server:__pkg__"],
+    name = "settings",
+    srcs = ["settings.cc"],
+    hdrs = ["settings.h"],
+    visibility = [":users"],
     deps = [
-        "//config:config_handler",
         "//protocol:config_cc_proto",
         "@com_google_absl//absl/log",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
         "@com_google_absl//absl/strings",
     ],
 )
 
 mozc_cc_test(
-    name = "default_config_test",
+    name = "settings_test",
     size = "small",
-    srcs = ["default_config_test.cc"],
+    srcs = ["settings_test.cc"],
     deps = [
-        ":default_config",
+        ":settings",
         "//protocol:config_cc_proto",
         "//testing:gunit_main",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
     ],
+)
+
+mozc_cc_library(
+    name = "settings_path",
+    srcs = ["settings_path.cc"],
+    hdrs = ["settings_path.h"],
+    visibility = [":users"],
+    deps = ["//base:system_util"],
 )

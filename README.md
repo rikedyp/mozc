@@ -19,8 +19,10 @@ key position, so they work whatever the OS keyboard layout is.
 
 * **Layouts:** en-GB (the default) and en-US.
 * **Shift keys:** set in `Config.apl_config`. Any combination of AltGr
-  (Right Alt), Right Ctrl, Left Ctrl and Meta (Windows/Super) can be enabled.
-  AltGr and Right Ctrl are on by default.
+  (Right Alt), Left Alt, Right Ctrl, Left Ctrl, Meta (Windows/Super) and
+  Caps Lock can be enabled. Right Ctrl is on by default. Caps Lock is held
+  like the others, and the system still turns the lock on or off at each
+  press; it is not offered on macOS.
 
 ### Windows
 
@@ -37,8 +39,9 @@ key position, so they work whatever the OS keyboard layout is.
   `apl-ime` engine (**APL IME**). It has its own server binary
   (`aplime_server`), profile directory and install prefix (`/opt/aplime` by
   default), so it can be installed next to Mozc.
-* AltGr, Left/Right Ctrl and Meta all work as shift keys. Chords with a key
-  that isn't enabled, or with more than one modifier held, are left alone, so
+* AltGr, Left Alt, Left/Right Ctrl, Meta and Caps Lock all work as shift
+  keys. Chords with a key that isn't enabled, or with more than one modifier
+  held, are left alone, so
   desktop shortcuts keep working.
 
 Not done yet: macOS, other locales, picking the layout from the
@@ -88,10 +91,7 @@ For policies on vocabulary and conversion results, see
 Build Instructions
 ------------------
 
-* [How to build Mozc for Android](docs/build_mozc_for_android.md): for Android library (`libmozc.so`)
-* [How to build Mozc for Linux](docs/build_mozc_for_linux.md): for Linux desktop
-* [How to build Mozc for macOS](docs/build_mozc_in_osx.md): for macOS build
-* [How to build Mozc for Windows](docs/build_mozc_in_windows.md): for Windows
+* [Building the APL IME](docs/build_aplime.md): for Linux, macOS and Windows
 
 Release Plan
 ------------
@@ -112,21 +112,13 @@ information and useful links about recent changes.
 License
 -------
 
-All Mozc code written by Google is released under
-[The BSD 3-Clause License](http://opensource.org/licenses/BSD-3-Clause).
-For third party code under [src/third_party](src/third_party) directory,
-see each sub directory to find the copyright notice.  Note also that
-outside [src/third_party](src/third_party) following directories contain
-third party code.
+The APL IME is released under
+[The BSD 3-Clause License](LICENSE). Code from Mozc is copyright Google Inc.;
+code written for the APL IME is copyright Dyalog Ltd. Each source file's
+header says which.
 
-### [src/data/dictionary_oss/](src/data/dictionary_oss)
-Mixed.
-See [src/data/dictionary_oss/README.txt](src/data/dictionary_oss/README.txt)
-
-### [src/data/test/dictionary/](src/data/test/dictionary)
-The same as [src/data/dictionary_oss/](src/data/dictionary_oss).
-See [src/data/dictionary_oss/README.txt](src/data/dictionary_oss/README.txt)
-
-### [src/data/test/stress_test/](src/data/test/stress_test)
-Public Domain.  See the comment in
-[src/data/test/stress_test/sentences.txt](src/data/test/stress_test/sentences.txt)
+[src/base/dom_code_data.inc](src/base/dom_code_data.inc) comes from Chromium
+and keeps its own notice. Libraries that Bazel fetches at build time are under
+their own licences;
+[src/data/installer/credits_en.html](src/data/installer/credits_en.html) lists
+those that ship in the APL IME.

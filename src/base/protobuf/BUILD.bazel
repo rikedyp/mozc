@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -59,53 +60,8 @@ mozc_cc_library(
 )
 
 mozc_cc_library(
-    name = "zero_copy_stream_impl",
-    hdrs = ["zero_copy_stream_impl.h"],
-    deps = [
-        ":protobuf",
-        "@com_google_protobuf//:protobuf",
-    ],
-)
-
-mozc_cc_library(
-    name = "coded_stream",
-    hdrs = ["coded_stream.h"],
-    deps = [
-        ":protobuf",
-        "@com_google_protobuf//:protobuf",
-    ],
-)
-
-mozc_cc_library(
-    name = "repeated_field",
-    hdrs = ["repeated_field.h"],
-    deps = [
-        ":protobuf",
-        "@com_google_protobuf//:protobuf",
-    ],
-)
-
-mozc_cc_library(
-    name = "repeated_ptr_field",
-    hdrs = ["repeated_ptr_field.h"],
-    deps = [
-        ":protobuf",
-        "@com_google_protobuf//:protobuf",
-    ],
-)
-
-mozc_cc_library(
     name = "text_format",
     hdrs = ["text_format.h"],
-    deps = [
-        ":protobuf",
-        "@com_google_protobuf//:protobuf",
-    ],
-)
-
-mozc_cc_library(
-    name = "wire_format_lite",
-    hdrs = ["wire_format_lite.h"],
     deps = [
         ":protobuf",
         "@com_google_protobuf//:protobuf",

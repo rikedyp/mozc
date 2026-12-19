@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -59,7 +60,8 @@ class TsfRegistrar {
   // |bitness| specifies which registry view to unregister from.
   static void UnregisterCOMServer(COMServerBitness bitness);
 
-  // Registers this COM server to the profile store for input processors.
+  // Registers the profile once per supported language. Registers only: it
+  // does not add the IME to anyone's keyboard list.
   // The caller is responsible for initializing COM before call this function.
   static HRESULT RegisterProfiles(std::wstring_view resource_dll_path);
 

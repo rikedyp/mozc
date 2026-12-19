@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -40,36 +41,6 @@ load("//bazel:stubs.bzl", "bzl_library")
 
 package(default_visibility = ["//:__subpackages__"])
 
-mozc_py_binary(
-    name = "replace_macros",
-    srcs = ["replace_macros.py"],
-)
-
-py_test(
-    name = "replace_macros_test",
-    size = "small",
-    srcs = ["replace_macros_test.py"],
-    deps = [
-        ":replace_macros",
-        "@abseil-py//absl/testing:absltest",
-    ],
-)
-
-mozc_py_library(
-    name = "code_generator_util",
-    srcs = ["code_generator_util.py"],
-)
-
-py_test(
-    name = "code_generator_util_test",
-    size = "small",
-    srcs = ["code_generator_util_test.py"],
-    deps = [
-        ":code_generator_util",
-        "@abseil-py//absl/testing:absltest",
-    ],
-)
-
 mozc_py_library(
     name = "mozc_version_lib",
     srcs = ["mozc_version.py"],
@@ -96,21 +67,6 @@ mozc_py_binary(
     deps = [":mozc_version_lib"],
 )
 
-mozc_py_library(
-    name = "util",
-    srcs = ["util.py"],
-)
-
-mozc_py_library(
-    name = "zlib_util_lib",
-    srcs = ["zlib_util.py"],
-)
-
-mozc_py_binary(
-    name = "zlib_util",
-    srcs = ["zlib_util.py"],
-)
-
 mozc_py_binary(
     name = "embed_pathname",
     srcs = ["embed_pathname.py"],
@@ -121,71 +77,6 @@ mozc_py_binary(
     srcs = ["embed_file.py"],
 )
 
-mozc_py_binary(
-    name = "unzip",
-    srcs = ["unzip.py"],
-    deps = [":util"],
-)
-
-mozc_py_library(
-    name = "serialized_string_array_builder",
-    srcs = ["serialized_string_array_builder.py"],
-)
-
-mozc_py_library(
-    name = "tweak_data",
-    srcs = ["tweak_data.py"],
-)
-
-mozc_py_binary(
-    name = "tweak_info_plist",
-    srcs = ["tweak_info_plist.py"],
-    deps = [
-        ":mozc_version_lib",
-        ":tweak_data",
-    ],
-)
-
-mozc_py_binary(
-    name = "tweak_info_plist_strings",
-    srcs = ["tweak_info_plist_strings.py"],
-    deps = [
-        ":tweak_data",
-    ],
-)
-
-mozc_py_binary(
-    name = "tweak_macinstaller_script",
-    srcs = ["tweak_macinstaller_script.py"],
-    deps = [":mozc_version_lib"],
-)
-
-mozc_py_binary(
-    name = "tweak_pkgproj",
-    srcs = ["tweak_pkgproj.py"],
-    deps = [":mozc_version_lib"],
-)
-
-mozc_py_binary(
-    name = "build_diskimage_mac",
-    srcs = ["build_diskimage_mac.py"],
-)
-
-mozc_py_library(
-    name = "create_bazel_vendor_lib",
-    srcs = ["create_bazel_vendor.py"],
-)
-
-py_test(
-    name = "create_bazel_vendor_test",
-    size = "small",
-    srcs = ["create_bazel_vendor_test.py"],
-    deps = [
-        ":create_bazel_vendor_lib",
-        "@abseil-py//absl/testing:absltest",
-    ],
-)
-
 bzl_library(
     name = "embed_file_bzl",
     srcs = ["embed_file.bzl"],
@@ -193,16 +84,6 @@ bzl_library(
     deps = [
         "//bazel:run_build_tool_bzl",
     ],
-)
-
-exports_files([
-    "mozc_win32_resource_template.rc",
-])
-
-mozc_py_binary(
-    name = "gen_win32_resource_header",
-    srcs = ["gen_win32_resource_header.py"],
-    deps = [":mozc_version_lib"],
 )
 
 mozc_py_library(

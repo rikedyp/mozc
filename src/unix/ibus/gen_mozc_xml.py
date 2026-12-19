@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -60,6 +61,9 @@ namespace {"""
 CPP_FOOTER = """}  // namespace
 #endif  // %s"""
 
+# APL IME: the XKB rules registry that unix/ibus/xkb_layouts.h reads.
+XKB_RULES_PATH = '/usr/share/X11/xkb/rules/evdev.xml'
+
 XDG_CURRENT_DESKTOP_URL = 'https://specifications.freedesktop.org/desktop-entry-spec/desktop-entry-spec-latest.html#recognized-keys'
 
 
@@ -67,6 +71,18 @@ def GetXmlElement(key, value):
   if key == 'composition_mode':
     return '  <!-- %s : %s -->' % (key, value)
   return '  <%s>%s</%s>' % (key, value, key)
+
+
+def ReadVersion(version_file):
+  """Returns MAJOR.MINOR.BUILD_OSS from mozc_version.txt, or 0.0.0."""
+  if not version_file:
+    return '0.0.0'
+  values = {}
+  with open(version_file, encoding='utf-8') as f:
+    for line in f:
+      key, _, value = line.strip().partition('=')
+      values[key] = value
+  return '%s.%s.%s' % (values['MAJOR'], values['MINOR'], values['BUILD_OSS'])
 
 
 def OutputXml(component, ibus_mozc_path):
@@ -81,6 +97,12 @@ def OutputXml(component, ibus_mozc_path):
   for key, value in component.items():
     print(GetXmlElement(key, value))
   print('  <engines exec="%s --xml" />' % ibus_mozc_path)
+  # APL IME: the engine lists one engine per keyboard layout in this file.
+  # IBus runs the command above only when it rebuilds its registry cache, and
+  # it rebuilds the cache when an observed path changes.
+  print('  <observed-paths>')
+  print('    <path>%s</path>' % XKB_RULES_PATH)
+  print('  </observed-paths>')
   print('</component>')
 
   print("""
@@ -91,6 +113,23 @@ def OutputXml(component, ibus_mozc_path):
 <!-- * $HOME/.aplime/ibus_config.textproto -->
 <!-- `ibus write-cache; ibus restart` might be necessary to apply changes. -->
 """)
+
+
+def OutputSetupDesktop(product_name, setup_path):
+  """Outputs ibus-setup-apl-ime.desktop.
+
+  GNOME Settings' Preferences button for an IBus engine opens
+  ibus-setup-<engine name up to the first ':'>.desktop, not the engine's
+  <setup>. Every engine of the APL IME is named apl-ime or apl-ime:...
+  """
+  print('[Desktop Entry]')
+  print('Type=Application')
+  print('Name=%s Preferences' % product_name)
+  print('Comment=Set up the %s' % product_name)
+  print('Exec=%s' % setup_path)
+  print('Icon=input-keyboard')
+  print('NoDisplay=true')
+  print('StartupNotify=true')
 
 
 def OutputCppVariable(prefix, key, value):
@@ -127,6 +166,13 @@ def main():
       help='If specified, output a C++ header. Otherwise, output XML.',
   )
   parser.add_option(
+      '--output_setup_desktop',
+      action='store_true',
+      dest='output_setup_desktop',
+      default=False,
+      help='If specified, output the desktop file of the settings dialog.',
+  )
+  parser.add_option(
       '--branding',
       dest='branding',
       default=None,
@@ -145,10 +191,22 @@ def main():
       help='The absolute path of ibus_mozc icon.',
   )
   parser.add_option(
+      '--setup_path',
+      dest='setup_path',
+      default='',
+      help='The absolute path of the settings dialog, or empty for none.',
+  )
+  parser.add_option(
       '--server_dir',
       dest='server_dir',
       default='',
       help='The absolute directory path to be installed the server executable.',
+  )
+  parser.add_option(
+      '--version_file',
+      dest='version_file',
+      default='',
+      help='mozc_version.txt, for the component version.',
   )
   options, unused_args = parser.parse_args()
 
@@ -164,11 +222,10 @@ def main():
       'name': 'org.freedesktop.IBus.AplIme',
       'description': product_name + ' Component',
       'exec': ibus_mozc_path + ' --ibus',
-      # TODO(mazda): Generate the version number.
-      'version': '0.0.0.0',
-      'author': 'Google LLC',
-      'license': 'New BSD',
-      'homepage': 'https://github.com/google/mozc',
+      'version': ReadVersion(options.version_file),
+      'author': 'Dyalog Ltd.',
+      'license': 'BSD-3-Clause',
+      'homepage': 'https://www.dyalog.com/',
       'textdomain': 'ibus-aplime',
   }
 
@@ -179,11 +236,13 @@ def main():
       # Make sure that the property key 'InputMode' matches to the property name
       # specified to |ibus_property_new| in unix/ibus/property_handler.cc
       'icon_prop_key': 'InputMode',
-      # APL IME: no configuration tool (mozc_tool) is shipped.
-      'setup': '',
+      # APL IME: the settings dialog (unix/setup), opened from Preferences.
+      'setup': options.setup_path,
   }
 
-  if options.output_cpp:
+  if options.output_setup_desktop:
+    OutputSetupDesktop(product_name, options.setup_path)
+  elif options.output_cpp:
     OutputCpp(component, engine_common)
   else:
     OutputXml(component, ibus_mozc_path)

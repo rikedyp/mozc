@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -42,6 +43,7 @@ load(
     "IBUS_MOZC_ICON_PATH",
     "IBUS_MOZC_INSTALL_DIR",
     "IBUS_MOZC_PATH",
+    "LINUX_APLIME_SETUP_PATH",
     "LINUX_MOZC_SERVER_DIR",
 )
 load("//build_tools:embed_file.bzl", "mozc_embed_file")
@@ -57,6 +59,7 @@ mozc_py_binary(
 
 genrule(
     name = "gen_mozc_xml",
+    srcs = ["//base:mozc_version_txt"],
     outs = ["mozc.xml"],
     cmd = " ".join([
         "LANG=C",
@@ -65,6 +68,25 @@ genrule(
         "--server_dir=" + LINUX_MOZC_SERVER_DIR,
         "--ibus_mozc_path=" + IBUS_MOZC_PATH,
         "--ibus_mozc_icon_path=" + IBUS_MOZC_ICON_PATH,
+        "--setup_path=" + LINUX_APLIME_SETUP_PATH,
+        "--version_file=$(location //base:mozc_version_txt)",
+        "> $@",
+    ]),
+    tools = [":gen_mozc_xml_main"],
+    visibility = ["//unix:__subpackages__"],
+)
+
+# APL IME: what GNOME Settings' Preferences button opens for the engines.
+# Installed in /usr/share/applications.
+genrule(
+    name = "gen_setup_desktop",
+    outs = ["ibus-setup-apl-ime.desktop"],
+    cmd = " ".join([
+        "LANG=C",
+        "$(location :gen_mozc_xml_main)",
+        "--branding=Mozc",
+        "--output_setup_desktop",
+        "--setup_path=" + LINUX_APLIME_SETUP_PATH,
         "> $@",
     ]),
     tools = [":gen_mozc_xml_main"],
@@ -73,6 +95,7 @@ genrule(
 
 genrule(
     name = "gen_main_h",
+    srcs = ["//base:mozc_version_txt"],
     outs = ["main.h"],
     cmd = " ".join([
         "LANG=C",
@@ -82,6 +105,8 @@ genrule(
         "--server_dir=" + LINUX_MOZC_SERVER_DIR,
         "--ibus_mozc_path=" + IBUS_MOZC_PATH,
         "--ibus_mozc_icon_path=" + IBUS_MOZC_ICON_PATH,
+        "--setup_path=" + LINUX_APLIME_SETUP_PATH,
+        "--version_file=$(location //base:mozc_version_txt)",
         "> $@",
     ]),
     tools = [":gen_mozc_xml_main"],
@@ -115,54 +140,18 @@ mozc_cc_library(
 )
 
 mozc_cc_library(
-    name = "ibus_property_handler",
-    srcs = mozc_select(linux = ["property_handler.cc"]),
-    hdrs = mozc_select(linux = ["property_handler.h"]),
-    deps = [
-        ":ibus_header",
-        ":ibus_utils",
-        ":ibus_wrapper",
-        "//base:const",
-        "//base:file_util",
-        "//base:port",
-        "//base:system_util",
-        "//client",
-        "//protocol:commands_cc_proto",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/strings",
-    ] + mozc_select(
-        linux = ["//third_party/ibus"],
-        oss_linux = ["@ibus//:ibus"],
-    ),
-)
-
-mozc_cc_library(
     name = "ibus_utils",
-    srcs = [
-        "message_translator.cc",
-        "path_util.cc",
-    ],
-    hdrs = [
-        "message_translator.h",
-        "path_util.h",
-    ],
+    srcs = ["path_util.cc"],
+    hdrs = ["path_util.h"],
     local_defines = [
         'MOZC_IBUS_INSTALL_DIR=\\"' + IBUS_MOZC_INSTALL_DIR + '\\"',
-    ],
-    deps = [
-        "//base/container:flat_map",
-        "@com_google_absl//absl/strings",
     ],
 )
 
 mozc_cc_test(
     name = "ibus_utils_test",
     size = "small",
-    srcs = [
-        "message_translator_test.cc",
-        "path_util_test.cc",
-    ],
+    srcs = ["path_util_test.cc"],
     target_compatible_with = ["@platforms//os:linux"],
     deps = [
         ":ibus_utils",
@@ -171,62 +160,77 @@ mozc_cc_test(
 )
 
 mozc_cc_library(
-    name = "ibus_mozc_lib",
-    srcs = mozc_select(
-        linux = [
-            "engine_registrar.cc",
-            "ibus_candidate_window_handler.cc",
-            "key_event_handler.cc",
-            "key_translator.cc",
-            "mozc_engine.cc",
-            "preedit_handler.cc",
-            "surrounding_text_util.cc",
-        ],
-    ),
+    name = "engine_registrar",
+    srcs = mozc_select(linux = ["engine_registrar.cc"]),
     hdrs = mozc_select(
         linux = [
-            "candidate_window_handler_interface.h",
             "engine_interface.h",
             "engine_registrar.h",
-            "ibus_candidate_window_handler.h",
-            "key_event_handler.h",
-            "key_translator.h",
-            "mozc_engine.h",
-            "preedit_handler.h",
-            "surrounding_text_util.h",
         ],
     ),
-    defines = [
-        "ENABLE_QT_RENDERER",
-    ],
     deps = [
-        ":candidate_window_handler",
-        ":ibus_config",
         ":ibus_header",
-        ":ibus_property_handler",
-        ":ibus_utils",
         ":ibus_wrapper",
-        "//base:clock",
-        "//base:const",
-        "//base:dom_code",
-        "//base:file_util",
-        "//base:system_util",
-        "//base:util",
         "//base:vlog",
-        "//base/container:flat_map",
-        "//base/strings:unicode",
-        "//client",
-        "//protocol:candidate_window_cc_proto",
-        "//protocol:commands_cc_proto",
-        "//protocol:config_cc_proto",
-        "//renderer:renderer_client",
-        "@com_google_absl//absl/container:flat_hash_map",
-        "@com_google_absl//absl/flags:flag",
-        "@com_google_absl//absl/log",
         "@com_google_absl//absl/log:check",
+    ],
+)
+
+# The APL IME engine: calls the APL core in process. No client, server or
+# renderer.
+mozc_cc_library(
+    name = "apl_engine",
+    srcs = mozc_select(linux = ["apl_engine.cc"]),
+    hdrs = mozc_select(linux = ["apl_engine.h"]),
+    deps = [
+        ":apl_key_tracker",
+        ":engine_registrar",
+        ":ibus_header",
+        ":ibus_wrapper",
+        "//apl:core",
+        "//apl:settings",
+        "@com_google_absl//absl/log",
+    ],
+)
+
+mozc_cc_test(
+    name = "apl_engine_test",
+    size = "small",
+    srcs = mozc_select(linux = ["apl_engine_test.cc"]),
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        ":apl_engine",
+        ":ibus_header",
+        ":ibus_wrapper",
+        "//apl:core",
+        "//apl:settings",
+        "//testing:gunit_main",
+    ],
+)
+
+mozc_cc_library(
+    name = "apl_key_tracker",
+    srcs = mozc_select(linux = ["apl_key_tracker.cc"]),
+    hdrs = mozc_select(linux = ["apl_key_tracker.h"]),
+    deps = [
+        ":ibus_header",
+        "//apl:core",
+        "//base:dom_code",
         "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/strings:str_format",
-        "@com_google_absl//absl/time",
+    ],
+)
+
+mozc_cc_test(
+    name = "apl_key_tracker_test",
+    size = "small",
+    srcs = mozc_select(linux = ["apl_key_tracker_test.cc"]),
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        ":apl_key_tracker",
+        ":ibus_header",
+        "//apl:core",
+        "//apl:settings",
+        "//testing:gunit_main",
     ],
 )
 
@@ -266,6 +270,7 @@ mozc_cc_library(
         "//base:system_util",
         "//base:text_normalizer",
         "//base/protobuf:text_format",
+        "@com_google_absl//absl/container:flat_hash_set",
         "@com_google_absl//absl/log",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/status:statusor",
@@ -285,6 +290,35 @@ mozc_cc_test(
     ],
 )
 
+# APL IME: one engine per XKB keyboard layout, from the XKB rules registry.
+mozc_cc_library(
+    name = "xkb_layouts",
+    srcs = mozc_select(linux = ["xkb_layouts.cc"]),
+    hdrs = mozc_select(linux = ["xkb_layouts.h"]),
+    deps = [
+        ":ibus_config_cc_proto",
+        ":ibus_header",
+        "@com_google_absl//absl/container:flat_hash_set",
+        "@com_google_absl//absl/functional:function_ref",
+        "@com_google_absl//absl/log",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "xkb_layouts_test",
+    size = "small",
+    srcs = mozc_select(linux = ["xkb_layouts_test.cc"]),
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        ":ibus_config",
+        ":ibus_config_cc_proto",
+        ":xkb_layouts",
+        "//testing:gunit_main",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
 mozc_cc_binary(
     name = "ibus_mozc",
     srcs = mozc_select(
@@ -296,99 +330,20 @@ mozc_cc_binary(
     ),
     data = [
         ":gen_mozc_xml",
-        "//unix:icons",
     ],
     visibility = ["//unix:__subpackages__"],
     deps = [
+        ":apl_engine",
+        ":engine_registrar",
         ":ibus_config",
         ":ibus_header",
-        ":ibus_mozc_lib",
         ":ibus_utils",
+        ":ibus_wrapper",
+        ":xkb_layouts",
+        "//apl:settings_path",
         "//base:init_mozc",
         "//base:version",
         "@com_google_absl//absl/flags:flag",
-        "@com_google_absl//absl/log:check",
         "@com_google_absl//absl/strings",
-    ],
-)
-
-mozc_cc_test(
-    name = "ibus_mozc_test",
-    size = "small",
-    srcs = mozc_select(
-        linux = [
-            "key_event_handler_test.cc",
-            "key_translator_test.cc",
-            "mozc_engine_test.cc",
-            "surrounding_text_util_test.cc",
-        ],
-    ),
-    target_compatible_with = ["@platforms//os:linux"],
-    deps = [
-        ":ibus_config",
-        ":ibus_mozc_lib",
-        "//base:clock",
-        "//base:port",
-        "//base:util",
-        "//base/protobuf",
-        "//client:client_mock",
-        "//protocol:commands_cc_proto",
-        "//protocol:config_cc_proto",
-        "//testing:gunit_main",
-        "//testing:test_peer",
-        "@com_google_absl//absl/container:flat_hash_map",
-        "@com_google_absl//absl/random",
-        "@com_google_absl//absl/strings:str_format",
-    ],
-)
-
-mozc_cc_library(
-    name = "candidate_window_handler",
-    srcs = mozc_select(linux = ["candidate_window_handler.cc"]),
-    hdrs = mozc_select(
-        linux = [
-            "candidate_window_handler_interface.h",
-            "candidate_window_handler.h",
-        ],
-    ),
-    copts = mozc_select(linux = ["-Ithird_party/glib"]),
-    deps = [
-        ":ibus_header",
-        "//base:coordinates",
-        "//base:port",
-        "//protocol:candidate_window_cc_proto",
-        "//protocol:commands_cc_proto",
-        "//protocol:renderer_cc_proto",
-        "//renderer:renderer_client",
-        "//renderer:renderer_interface",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/strings",
-    ] + mozc_select(
-        linux = [
-            ":ibus_wrapper",
-            "//third_party/ibus",
-            "//third_party/glib/gio",
-        ],
-        oss_linux = [
-            ":ibus_wrapper",
-            "@ibus//:ibus",
-        ],
-    ),
-)
-
-mozc_cc_test(
-    name = "candidate_window_handler_test",
-    srcs = mozc_select(linux = ["candidate_window_handler_test.cc"]),
-    target_compatible_with = ["@platforms//os:linux"],
-    deps = [
-        ":candidate_window_handler",
-        "//base:coordinates",
-        "//base/protobuf:text_format",
-        "//protocol:candidate_window_cc_proto",
-        "//protocol:commands_cc_proto",
-        "//protocol:renderer_cc_proto",
-        "//renderer:renderer_mock",
-        "//testing:gunit_main",
     ],
 )

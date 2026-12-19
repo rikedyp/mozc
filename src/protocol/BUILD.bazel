@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -27,59 +28,13 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+# The settings file format. config::Config's AplConfig holds the APL IME's
+# settings (//apl:settings).
+
 load("@com_google_protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
-load("@com_google_protobuf//bazel:java_lite_proto_library.bzl", "java_lite_proto_library")
 load("@com_google_protobuf//bazel:proto_library.bzl", "proto_library")
-load("//bazel:stubs.bzl", "jspb_proto_library")
 
 package(default_visibility = ["//visibility:public"])
-
-proto_library(
-    name = "commands_proto",
-    srcs = [
-        "commands.proto",
-    ],
-    deps = [
-        ":candidate_window_proto",
-        ":config_proto",
-        ":engine_builder_proto",
-    ],
-)
-
-cc_proto_library(
-    name = "commands_cc_proto",
-    deps = [":commands_proto"],
-)
-
-jspb_proto_library(
-    name = "commands_jspb_proto",
-    deps = [":commands_proto"],
-)
-
-java_lite_proto_library(
-    name = "candidate_window_java_proto_lite",
-    deps = [":candidate_window_proto"],
-)
-
-java_lite_proto_library(
-    name = "commands_java_proto_lite",
-    deps = [":commands_proto"],
-)
-
-java_lite_proto_library(
-    name = "config_java_proto_lite",
-    deps = [":config_proto"],
-)
-
-java_lite_proto_library(
-    name = "engine_builder_java_proto_lite",
-    deps = [":engine_builder_proto"],
-)
-
-java_lite_proto_library(
-    name = "user_dictionary_storage_java_proto_lite",
-    deps = [":user_dictionary_storage_proto"],
-)
 
 proto_library(
     name = "config_proto",
@@ -89,87 +44,4 @@ proto_library(
 cc_proto_library(
     name = "config_cc_proto",
     deps = [":config_proto"],
-)
-
-jspb_proto_library(
-    name = "config_jspb_proto",
-    deps = [":config_proto"],
-)
-
-proto_library(
-    name = "renderer_proto",
-    srcs = [
-        "renderer_command.proto",
-        "renderer_style.proto",
-    ],
-    deps = [":commands_proto"],
-)
-
-cc_proto_library(
-    name = "renderer_cc_proto",
-    deps = [":renderer_proto"],
-)
-
-proto_library(
-    name = "candidate_window_proto",
-    srcs = ["candidate_window.proto"],
-)
-
-cc_proto_library(
-    name = "candidate_window_cc_proto",
-    deps = [":candidate_window_proto"],
-)
-
-jspb_proto_library(
-    name = "candidate_window_jspb_proto",
-    deps = [":candidate_window_proto"],
-)
-
-proto_library(
-    name = "state_proto",
-    srcs = ["state.proto"],
-    deps = [
-        ":candidate_window_proto",
-        ":commands_proto",
-    ],
-)
-
-cc_proto_library(
-    name = "state_cc_proto",
-    deps = ["state_proto"],
-)
-
-proto_library(
-    name = "user_dictionary_storage_proto",
-    srcs = ["user_dictionary_storage.proto"],
-)
-
-cc_proto_library(
-    name = "user_dictionary_storage_cc_proto",
-    deps = [":user_dictionary_storage_proto"],
-)
-
-jspb_proto_library(
-    name = "user_dictionary_storage_jspb_proto",
-    deps = [":user_dictionary_storage_proto"],
-)
-
-proto_library(
-    name = "segmenter_data_proto",
-    srcs = ["segmenter_data.proto"],
-)
-
-cc_proto_library(
-    name = "segmenter_data_cc_proto",
-    deps = [":segmenter_data_proto"],
-)
-
-proto_library(
-    name = "engine_builder_proto",
-    srcs = ["engine_builder.proto"],
-)
-
-cc_proto_library(
-    name = "engine_builder_cc_proto",
-    deps = [":engine_builder_proto"],
 )

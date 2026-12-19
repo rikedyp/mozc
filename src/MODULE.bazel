@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -69,13 +70,6 @@ bazel_dep(
     version = "1.9.5",
 )
 
-# re2: 2025-08-12.bcr.1 2025-08-13
-# https://github.com/google/re2
-bazel_dep(
-    name = "re2",
-    version = "2025-08-12.bcr.1",
-)
-
 # platforms: 1.0.0 2025-05-22
 # https://github.com/bazelbuild/platforms/
 bazel_dep(
@@ -88,13 +82,6 @@ bazel_dep(
 bazel_dep(
     name = "bazel_skylib",
     version = "1.9.0",
-)
-
-# rules_pkg: 1.2.0 2025-12-04
-# https://github.com/bazelbuild/rules_pkg
-bazel_dep(
-    name = "rules_pkg",
-    version = "1.2.0",
 )
 
 # rules_python: 1.9.0 2026-02-24
@@ -179,42 +166,6 @@ bazel_dep(
     version = "0.7.1",
 )
 
-# rules_android_ndk: 0.1.5 2026-03-27
-# https://github.com/bazelbuild/rules_android_ndk
-bazel_dep(
-    name = "rules_android_ndk",
-    version = "0.1.5",
-)
-single_version_override(
-    module_name = "rules_android_ndk",
-    patches = [
-        # Might be removed after the following PR.
-        # https://github.com/bazelbuild/rules_android_ndk/pull/63
-        "bazel/rules_android_ndk.patch",
-    ],
-    version = "0.1.5",
-)
-
-android_ndk_repository_extension = use_extension(
-    "@rules_android_ndk//:extension.bzl",
-    "android_ndk_repository_extension",
-    dev_dependency = True,
-)
-android_ndk_repository_extension.configure(
-    path = "$WORKSPACE_ROOT/third_party/ndk/android-ndk-r30",
-)
-use_repo(android_ndk_repository_extension, "androidndk")
-
-register_toolchains(
-    "@androidndk//:all",
-    dev_dependency = True,
-)
-
-new_local_repository = use_repo_rule(
-    "@bazel_tools//tools/build_defs/repo:local.bzl",
-    "new_local_repository",
-)
-
 pkg_config_repository = use_repo_rule(
     "//bazel:pkg_config_repository.bzl",
     "pkg_config_repository",
@@ -231,32 +182,11 @@ pkg_config_repository(
     ],
 )
 
-# Qt for Linux
+# GTK 3 for the APL IME settings dialog on Linux.
 pkg_config_repository(
-    name = "qt_linux",
+    name = "gtk3",
     exec_os = ["linux"],
-    packages = [
-        "Qt6Core",
-        "Qt6Gui",
-        "Qt6Widgets",
-    ],
-)
-
-# Qt for macOS
-qt_mac_repository = use_repo_rule("//bazel:qt_mac_repository.bzl", "qt_mac_repository")
-
-QT_PATH = "third_party/qt"
-
-qt_mac_repository(
-    name = "qt_mac",
-    default_path = QT_PATH,  # can be replaced with MOZC_QT_PATH envvar.
-)
-
-# Qt for Windows
-new_local_repository(
-    name = "qt_win",
-    build_file = "//bazel:BUILD.qt_win.bazel",
-    path = QT_PATH,  # Windows build requires the Qt source code to be in QT_PATH.
+    packages = ["gtk+-3.0"],
 )
 
 # Windows SDK
@@ -267,74 +197,6 @@ windows_sdk_repository = use_repo_rule(
 
 windows_sdk_repository(
     name = "windows_sdk",
-)
-
-# dotnet tool repository (to load "wix")
-dotnet_tool_repository = use_repo_rule(
-    "//bazel:dotnet_tool_repository.bzl",
-    "dotnet_tool_repository",
-)
-
-dotnet_tool_repository(
-    name = "wix",
-    version = "5.0.2",
-)
-
-http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
-
-# Material icons
-http_file(
-    name = "material_icon_dictionary_png",
-    downloaded_file_path = "dictionary.png",
-    sha256 = "6d2ac7befa038d4f32e07136293acaf5d8645a4daecb6d063f34be2ffea59b55",
-    urls = [
-        "https://raw.githubusercontent.com/google/material-design-icons/4.0.0/png/action/chrome_reader_mode/materialiconsoutlined/48dp/1x/outline_chrome_reader_mode_black_48dp.png",
-    ],
-)
-
-http_file(
-    name = "material_icon_dictionary_svg",
-    downloaded_file_path = "dictionary.svg",
-    sha256 = "a4c7b9bfb442a7497b72d74358c31034c4fef1ab2a50659834784580751ac04d",
-    urls = [
-        "https://raw.githubusercontent.com/google/material-design-icons/4.0.0/src/action/chrome_reader_mode/materialiconsoutlined/24px.svg",
-    ],
-)
-
-http_file(
-    name = "material_icon_properties_png",
-    downloaded_file_path = "properties.png",
-    sha256 = "c4ae8bb7992f43157be9d026f76a7039af6e0e3de0f220842208dfda8c38714a",
-    urls = [
-        "https://raw.githubusercontent.com/google/material-design-icons/4.0.0/png/action/settings/materialiconsround/48dp/1x/round_settings_black_48dp.png",
-    ],
-)
-
-http_file(
-    name = "material_icon_properties_svg",
-    downloaded_file_path = "properties.svg",
-    sha256 = "9b01b133be1caffc680f132d385d0e594262d6cfd29759a63c428050b83fe628",
-    urls = [
-        "https://raw.githubusercontent.com/google/material-design-icons/4.0.0/src/action/settings/materialiconsround/24px.svg",
-    ],
-)
-
-http_file(
-    name = "material_icon_tool_png",
-    downloaded_file_path = "tool.png",
-    sha256 = "269433bf6d6948a93ab6a57a73ceb5930870223046052cfffe01eeca37327d3e",
-    urls = [
-        "https://raw.githubusercontent.com/google/material-design-icons/4.0.0/png/action/build/materialicons/48dp/1x/baseline_build_black_48dp.png",
-    ],
-)
-
-http_file(
-    name = "material_icon_tool_svg",
-    downloaded_file_path = "tool.svg",
-    sha256 = "df34fba3d09778db69503a23b688761051dbf65b5bccb0d7b729c69ff61c3804",
-    urls = [
-        "https://raw.githubusercontent.com/google/material-design-icons/4.0.0/src/action/build/materialicons/24px.svg",
-    ],
 )
 
 # Note that there is also 'archive_override', which wraps 'http_archive'.
@@ -368,34 +230,4 @@ http_archive(
     urls = [
         "https://github.com/google/google-toolbox-for-mac/archive/%s.zip" % GTM_GIT_SHA,
     ],
-)
-
-# Japanese Usage Dictionary (2025-01-25)
-JA_USAGE_DICT_TAG = "2025-01-25"
-
-http_archive(
-    name = "ja_usage_dict",
-    sha256 = "140f24f71f7d78d5eb5b93a9c079f44f23728dca5ab16bf857fe8a3fa1bf20ed",
-    strip_prefix = "japanese-usage-dictionary-%s" % JA_USAGE_DICT_TAG,
-    url = "https://github.com/hiroyuki-komatsu/japanese-usage-dictionary/archive/refs/tags/%s.zip" % JA_USAGE_DICT_TAG,
-)
-
-# Zip code (2026-04-03, 621d059fbcbfae17bfca15b439692bae934268c3)
-# https://github.com/hiroyuki-komatsu/japanpost_zipcode/ contains snapshots of the zip code data
-# with version control.
-# The data files are mirror of the following files.
-# * https://www.post.japanpost.jp/zipcode/dl/jigyosyo/zip/jigyosyo.zip
-# * https://www.post.japanpost.jp/zipcode/dl/kogaki/zip/ken_all.zip
-http_archive(
-    name = "zip_code_jigyosyo",
-    build_file_content = "exports_files([\"JIGYOSYO.CSV\"])",
-    sha256 = "14be1030f607c5f819f2f45a485e89511907bdd1d62e7fb1931b6e48a3431c3a",
-    url = "https://github.com/hiroyuki-komatsu/japanpost_zipcode/raw/621d059fbcbfae17bfca15b439692bae934268c3/jigyosyo.zip",
-)
-
-http_archive(
-    name = "zip_code_ken_all",
-    build_file_content = "exports_files([\"KEN_ALL.CSV\"])",
-    sha256 = "3adc97d8e19e1168a6cdcb2fce759d0e9e613a9a3b630cc180aecfd56ae81eaf",
-    url = "https://github.com/hiroyuki-komatsu/japanpost_zipcode/raw/621d059fbcbfae17bfca15b439692bae934268c3/ken_all.zip",
 )

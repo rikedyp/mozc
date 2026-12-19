@@ -1,0 +1,18 @@
+// Copyright 2026, Dyalog Ltd.
+// SPDX-License-Identifier: BSD-3-Clause
+
+// Resources of the APL IME text service: the icon Windows shows for the
+// profile (icon index 0, TsfProfile::GetIconIndex) and its display name
+// (TsfProfile::GetDescriptionTextIndex).
+#include <windows.h>
+
+#include "win32/base/display_name_resource.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+1 ICON "data/images/win/product_icon.ico"
+
+STRINGTABLE
+BEGIN
+  IDS_TEXTSERVICE_DISPLAYNAME_SYNONYM "APL IME"
+END
