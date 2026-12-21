@@ -75,6 +75,25 @@ std::atomic<LONG> g_lock_count{0};
 
 bool IsDown(int vk) { return (::GetKeyState(vk) & 0x8000) != 0; }
 
+// Marks the Caps Lock presses that PressCapsLockAgain() injects ("APLC").
+constexpr ULONG_PTR kInjectedCapsLock = 0x41504C43;
+// How long an injected press is expected to take to come back.
+constexpr ULONGLONG kInjectedCapsLockTimeoutMs = 500;
+
+// Releases Caps Lock and presses it again, which flips the lock once more.
+// The key is left down, as the user holds it. Returns false if Windows
+// refused the input.
+bool PressCapsLockAgain() {
+  INPUT inputs[2] = {};
+  for (INPUT& input : inputs) {
+    input.type = INPUT_KEYBOARD;
+    input.ki.wVk = VK_CAPITAL;
+    input.ki.dwExtraInfo = kInjectedCapsLock;
+  }
+  inputs[0].ki.dwFlags = KEYEVENTF_KEYUP;
+  return ::SendInput(2, inputs, sizeof(INPUT)) == 2;
+}
+
 std::wstring HostProcessName() {
   wchar_t path[MAX_PATH] = {};
   ::GetModuleFileNameW(nullptr, path, MAX_PATH);
@@ -591,13 +610,19 @@ class AplTextService final : public ITfTextInputProcessorEx,
     if (eaten == nullptr) {
       return E_INVALIDARG;
     }
-    *eaten = Decide(context, wparam, lparam).has_value();
+    *eaten = IsCapsLockShiftKey(context, wparam) ||
+             Decide(context, wparam, lparam).has_value();
     return S_OK;
   }
   STDMETHODIMP OnKeyDown(ITfContext* context, WPARAM wparam, LPARAM lparam,
                          BOOL* eaten) override {
     if (eaten == nullptr) {
       return E_INVALIDARG;
+    }
+    if (IsCapsLockShiftKey(context, wparam)) {
+      KeepCapsLockState(lparam);
+      *eaten = TRUE;
+      return S_OK;
     }
     const std::optional<std::wstring> text = Decide(context, wparam, lparam);
     *eaten = text.has_value();
@@ -691,6 +716,41 @@ class AplTextService final : public ITfTextInputProcessorEx,
     hkl_ = hkl;
     layout_has_altgr_ = LayoutHasAltGr(hkl);
     return true;
+  }
+
+  // True for a press of Caps Lock while it is an APL shift key. Not where
+  // the shift keys are off (e.g. a password field): there it locks as usual.
+  bool IsCapsLockShiftKey(ITfContext* context, WPARAM wparam) {
+    return LOWORD(wparam) == VK_CAPITAL && context != nullptr &&
+           core_.enabled() && core_.settings().shift_caps_lock &&
+           !IsDisabledContext(context);
+  }
+
+  // Caps Lock as an APL shift key must not lock capitals as well. Windows
+  // has flipped the lock before the press gets here, and a text service
+  // cannot stop that, so the key is pressed again to flip the lock back.
+  void KeepCapsLockState(LPARAM lparam) {
+    constexpr LPARAM kWasDown = LPARAM{1} << 30;
+    if (lparam & kWasDown) {
+      return;  // Auto-repeat, which does not flip the lock.
+    }
+    // The injected press comes here too. It is known by its extra info, and
+    // by having been sent a moment ago in case the host does not pass the
+    // extra info on: answering it with another press would never end.
+    const ULONGLONG now = ::GetTickCount64();
+    const bool injected =
+        static_cast<ULONG_PTR>(::GetMessageExtraInfo()) == kInjectedCapsLock ||
+        (caps_lock_injected_at_ != 0 &&
+         now - caps_lock_injected_at_ < kInjectedCapsLockTimeoutMs);
+    caps_lock_injected_at_ = 0;
+    if (injected) {
+      return;
+    }
+    if (PressCapsLockAgain()) {
+      caps_lock_injected_at_ = now;
+    } else {
+      Log(L"caps lock: SendInput failed error=%lu", ::GetLastError());
+    }
   }
 
   // What to insert for this key press, or nullopt to leave it alone.
@@ -805,6 +865,9 @@ class AplTextService final : public ITfTextInputProcessorEx,
   DWORD thread_focus_cookie_ = TF_INVALID_COOKIE;
   InputModeButton* button_ = nullptr;
   apl::SettingsFile settings_file_;
+  // When PressCapsLockAgain() last succeeded (GetTickCount64), or 0 once its
+  // press has come back.
+  ULONGLONG caps_lock_injected_at_ = 0;
   apl::Core core_;
   HKL hkl_ = nullptr;
   bool layout_has_altgr_ = false;

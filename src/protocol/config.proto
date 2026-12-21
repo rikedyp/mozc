@@ -407,9 +407,10 @@ message Config {
     // Left Alt. Alt+letter menu shortcuts stop working for the keys that
     // have an APL glyph.
     optional bool shift_left_alt = 7 [default = false];
-    // Caps Lock, held like the other shift keys. The system still turns the
-    // lock on or off at each press of the key. Not used on macOS, which is
-    // not known to report how long the key is held.
+    // Caps Lock, held like the other shift keys; it then no longer locks
+    // capitals. Windows only: on Linux an input method cannot stop the key
+    // locking capitals, and macOS is not known to report how long the key is
+    // held.
     optional bool shift_caps_lock = 8 [default = false];
   }
   optional AplConfig apl_config = 2000;

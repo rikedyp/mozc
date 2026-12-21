@@ -43,9 +43,10 @@ struct Settings {
   bool shift_left_ctrl = false;
   bool shift_right_ctrl = true;
   bool shift_meta = false;  // The Windows, Command or Super key, either side.
-  // Caps Lock, held like the others. The system still turns the lock on or
-  // off at each press. It has no effect on macOS, which is not known to
-  // report how long the key is held.
+  // Caps Lock, held like the others; it then no longer locks capitals.
+  // Windows only. It has no effect on Linux, where an input method cannot
+  // stop the key locking capitals, or on macOS, which is not known to report
+  // how long the key is held.
   bool shift_caps_lock = false;
 
   // True if any APL shift key is on.

@@ -22,7 +22,7 @@ BEGIN
   AUTOCHECKBOX "Left Ct&rl (Ctrl+C and other shortcuts then type glyphs instead)", IDC_SHIFT_LEFT_CTRL, 16, 66, 270, 10, WS_TABSTOP
   AUTOCHECKBOX "&Windows key", IDC_SHIFT_META, 16, 79, 260, 10, WS_TABSTOP
   AUTOCHECKBOX "&Left Alt (Alt+letter menu shortcuts then type glyphs instead)", IDC_SHIFT_LEFT_ALT, 16, 92, 270, 10, WS_TABSTOP
-  AUTOCHECKBOX "Caps Lock, &held (each press still turns the lock on or off)", IDC_SHIFT_CAPS_LOCK, 16, 105, 270, 10, WS_TABSTOP
+  AUTOCHECKBOX "Caps Lock, &held (it then no longer locks capitals)", IDC_SHIFT_CAPS_LOCK, 16, 105, 270, 10, WS_TABSTOP
 
   LTEXT "&Prefix key:", -1, 8, 130, 80, 10
   EDITTEXT IDC_PREFIX, 92, 128, 20, 13, ES_AUTOHSCROLL | WS_TABSTOP
