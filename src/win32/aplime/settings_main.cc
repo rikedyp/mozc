@@ -110,8 +110,6 @@ apl::Settings SettingsFromDialog(HWND dialog, const apl::Settings& base) {
       ::IsDlgButtonChecked(dialog, IDC_SHIFT_RIGHT_ALT) == BST_CHECKED;
   settings.shift_left_ctrl =
       ::IsDlgButtonChecked(dialog, IDC_SHIFT_LEFT_CTRL) == BST_CHECKED;
-  settings.shift_meta =
-      ::IsDlgButtonChecked(dialog, IDC_SHIFT_META) == BST_CHECKED;
   settings.shift_left_alt =
       ::IsDlgButtonChecked(dialog, IDC_SHIFT_LEFT_ALT) == BST_CHECKED;
   settings.shift_caps_lock =
@@ -158,8 +156,6 @@ void ShowSettings(HWND dialog, const apl::Settings& settings,
                    settings.shift_right_alt ? BST_CHECKED : BST_UNCHECKED);
   ::CheckDlgButton(dialog, IDC_SHIFT_LEFT_CTRL,
                    settings.shift_left_ctrl ? BST_CHECKED : BST_UNCHECKED);
-  ::CheckDlgButton(dialog, IDC_SHIFT_META,
-                   settings.shift_meta ? BST_CHECKED : BST_UNCHECKED);
   ::CheckDlgButton(dialog, IDC_SHIFT_LEFT_ALT,
                    settings.shift_left_alt ? BST_CHECKED : BST_UNCHECKED);
   ::CheckDlgButton(dialog, IDC_SHIFT_CAPS_LOCK,
@@ -249,7 +245,6 @@ INT_PTR CALLBACK DialogProc(HWND dialog, UINT message, WPARAM wparam,
         case IDC_SHIFT_RIGHT_CTRL:
         case IDC_SHIFT_RIGHT_ALT:
         case IDC_SHIFT_LEFT_CTRL:
-        case IDC_SHIFT_META:
         case IDC_SHIFT_LEFT_ALT:
         case IDC_SHIFT_CAPS_LOCK:
           if (HIWORD(wparam) == BN_CLICKED) {

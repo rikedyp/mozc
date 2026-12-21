@@ -243,9 +243,9 @@ TEST(LayoutCheckTest, CanadianMultilingualTakesRightCtrl) {
   ASSERT_THAT(Kinds(findings), ElementsAre(Kind::kShiftKeyUsedByLayout));
   EXPECT_THAT(findings[0].message,
               HasSubstr("uses Right Ctrl for its own characters"));
-  // Its Right Alt is AltGr too, so only Left Ctrl or the Windows key is
-  // left (until the prefix key types).
-  EXPECT_THAT(findings[0].message, HasSubstr("Left Ctrl or the Windows key"));
+  // Its Right Alt is AltGr too, so only Left Ctrl is left (until the prefix
+  // key types).
+  EXPECT_THAT(findings[0].message, HasSubstr("Choose Left Ctrl instead"));
 }
 
 TEST(LayoutCheckTest, RightAltOnGermanTakesItsAltGrCharacters) {
@@ -295,16 +295,6 @@ TEST(LayoutCheckTest, UnreadableLayoutIsNotReported) {
   apl::Settings settings;
   settings.shift_right_alt = true;
   EXPECT_THAT(CheckKeyboard(system, settings), IsEmpty());
-}
-
-TEST(LayoutCheckTest, WindowsKey) {
-  FakeKeyboardSystem system;
-  system.AddLanguage("en-GB", 0x0809, {kUk});
-  apl::Settings settings;
-  settings.shift_meta = true;
-  const std::vector<Finding> findings = CheckKeyboard(system, settings);
-  ASSERT_THAT(Kinds(findings), ElementsAre(Kind::kWindowsKeyTaken));
-  EXPECT_TRUE(findings[0].language.empty());
 }
 
 TEST(LayoutCheckTest, EachLayoutIsReadOnce) {

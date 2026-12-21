@@ -693,13 +693,15 @@ class AplTextService final : public ITfTextInputProcessorEx,
   void Reload(bool force) {
     bool changed = settings_file_.ReloadIfChanged() || force;
     if (changed) {
-      core_.SetSettings(settings_file_.settings());
-      const apl::Settings& s = settings_file_.settings();
+      apl::Settings s = settings_file_.settings();
+      // The Windows key is not an APL shift key here, even if the file asks
+      // for it: Windows keeps too many of its chords for itself.
+      s.shift_meta = false;
+      core_.SetSettings(s);
       Log(L"settings layout=%S right_ctrl=%d right_alt=%d left_ctrl=%d "
-          L"meta=%d left_alt=%d caps_lock=%d",
+          L"left_alt=%d caps_lock=%d",
           s.layout.c_str(), s.shift_right_ctrl, s.shift_right_alt,
-          s.shift_left_ctrl, s.shift_meta, s.shift_left_alt,
-          s.shift_caps_lock);
+          s.shift_left_ctrl, s.shift_left_alt, s.shift_caps_lock);
     }
     changed = UpdateLayout() || changed;
     if (changed) {

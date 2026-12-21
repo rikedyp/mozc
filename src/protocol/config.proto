@@ -396,9 +396,10 @@ message Config {
     optional bool shift_altgr = 2 [default = true];
     optional bool shift_left_ctrl = 3 [default = false];
     optional bool shift_right_ctrl = 4 [default = true];
-    // The Windows key, the Command key on macOS, Super on Linux: either side.
-    // Desktop shortcuts that use this key and a key with an APL glyph stop
-    // working while the IME is active.
+    // The Command key on macOS, Super on Linux: either side. Desktop
+    // shortcuts that use this key and a key with an APL glyph stop working
+    // while the IME is active. Not used on Windows, which keeps too many
+    // Windows-key chords for itself.
     optional bool shift_meta = 5 [default = false];
 
     // The prefix key, as the character it types (e.g. "`"). Empty for none.

@@ -42,7 +42,9 @@ struct Settings {
   bool shift_left_alt = false;
   bool shift_left_ctrl = false;
   bool shift_right_ctrl = true;
-  bool shift_meta = false;  // The Windows, Command or Super key, either side.
+  // The Command or Super key, either side. It has no effect on Windows,
+  // which keeps too many Windows-key chords for itself.
+  bool shift_meta = false;
   // Caps Lock, held like the others; it then no longer locks capitals.
   // Windows only. It has no effect on Linux, where an input method cannot
   // stop the key locking capitals, or on macOS, which is not known to report

@@ -97,8 +97,6 @@ struct Finding {
     kTwoKeyboards,
     // A chosen APL shift key is one the layout uses itself.
     kShiftKeyUsedByLayout,
-    // The Windows key is chosen, and Windows takes Windows-key chords.
-    kWindowsKeyTaken,
   };
   Kind kind;
   std::string language;  // The language tag, or empty.

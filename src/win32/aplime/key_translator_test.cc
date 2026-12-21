@@ -155,18 +155,6 @@ TEST(KeyTranslatorTest, CapsLockHeld) {
   EXPECT_EQ(core.HandleKey(input), apl::Action::PassThrough());
 }
 
-TEST(KeyTranslatorTest, WindowsKey) {
-  apl::Settings settings;
-  settings.shift_right_ctrl = false;
-  settings.shift_meta = true;
-  ModifierKeys keys;
-  keys.left_win = true;
-  EXPECT_EQ(Type(kVkR, kScanR, keys, true, settings), "⍴");
-  keys.left_win = false;
-  keys.right_win = true;
-  EXPECT_EQ(Type(kVkR, kScanR, keys, true, settings), "⍴");
-}
-
 }  // namespace
 }  // namespace aplime
 }  // namespace win32

@@ -116,9 +116,9 @@ void CheckShiftKeys(const LanguageEntry& language, uint32_t klid,
       absl::StrAppend(&message, " Right Alt is free on this keyboard.");
     } else {
       absl::StrAppend(&message,
-                      " Its Right Alt is AltGr too. Choose Left Ctrl or the "
-                      "Windows key instead (each then types APL in place of "
-                      "its own shortcuts), or use another keyboard for this "
+                      " Its Right Alt is AltGr too. Choose Left Ctrl "
+                      "instead (it then types APL in place of its own "
+                      "shortcuts), or use another keyboard for this "
                       "language.");
     }
     findings->push_back({Finding::Kind::kShiftKeyUsedByLayout, language.tag,
@@ -202,13 +202,6 @@ std::vector<Finding> CheckKeyboardSetup(
     }
   }
 
-  if (settings.shift_meta) {
-    findings.push_back(
-        {Finding::Kind::kWindowsKeyTaken, "",
-         "Windows key: Windows keeps many Windows-key chords for itself "
-         "(Win+R, Win+E, Win+L and others), and those never reach the APL "
-         "IME. Right Ctrl is the recommended APL shift key."});
-  }
   return findings;
 }
 

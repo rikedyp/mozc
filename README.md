@@ -19,10 +19,11 @@ key position, so they work whatever the OS keyboard layout is.
 
 * **Layouts:** en-GB (the default) and en-US.
 * **Shift keys:** set in `Config.apl_config`. Any combination of AltGr
-  (Right Alt), Left Alt, Right Ctrl, Left Ctrl, Meta (Windows/Super) and
-  Caps Lock can be enabled. Right Ctrl is on by default. Caps Lock is held
-  like the others, and no longer locks capitals while it is a shift key; it
-  is offered on Windows only.
+  (Right Alt), Left Alt, Right Ctrl, Left Ctrl, Meta (Command/Super) and
+  Caps Lock can be enabled. Right Ctrl is on by default. Meta is not offered
+  on Windows, which keeps too many Windows-key chords for itself. Caps Lock
+  is held like the others, and no longer locks capitals while it is a shift
+  key; it is offered on Windows only.
 
 ### Windows
 
