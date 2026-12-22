@@ -3,7 +3,7 @@
 
 # Builds the APL IME's Windows installer, aplime-<version>-windows-x64-setup.exe,
 # in $env:APLIME_PACKAGE_DIR (default: ..\out\packages, beside src\). See
-# docs/build_aplime.md.
+# docs/packaging.md.
 #
 # Needs what check_windows.ps1 needs, plus Inno Setup 7 (ISCC.exe on PATH, in
 # $env:APLIME_ISCC, or in its default folder). Builds the 64-bit and 32-bit

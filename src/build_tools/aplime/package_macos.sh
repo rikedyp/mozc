@@ -5,7 +5,7 @@
 # Builds the APL IME's macOS installer, aplime-<version>-macos.pkg, in
 # $APLIME_PACKAGE_DIR (default: ../out/packages, beside src/). The app is
 # universal (Apple silicon and Intel) and installs in /Library/Input Methods.
-# See docs/build_aplime.md.
+# See docs/packaging.md.
 #
 # Unsigned by default: the app keeps the ad-hoc signature Bazel gives it.
 # These variables turn on signing and notarisation:

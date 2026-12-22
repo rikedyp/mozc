@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 name: APL IME packages
-# docs/build_aplime.md, "Packages": builds and tests the installers of all
+# docs/packaging.md: builds and tests the installers of all
 # three platforms on every push, and keeps them as workflow artifacts. A tag
 # v<version> also attaches them to a draft GitHub release, for a person to
 # check and publish.

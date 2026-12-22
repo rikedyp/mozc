@@ -3,7 +3,7 @@
 
 # Build environment for the APL IME's Linux packages. Used by
 # src/build_tools/aplime/package_linux_in_container.sh; see
-# docs/build_aplime.md.
+# docs/packaging.md.
 #
 # Ubuntu 24.04 is the oldest distribution the packages support, so building
 # here keeps the binaries' glibc and libstdc++ requirements at its versions
