@@ -226,31 +226,4 @@ ibus::Engine::CompositionMode IbusConfig::GetCompositionMode(
   return ibus::Engine::NONE;
 }
 
-bool IbusConfig::IsActiveOnLaunch() const {
-  if (config_.has_active_on_launch()) {
-    return config_.active_on_launch();
-  }
-
-  // The default value is off as IBus team's recommendation.
-  // https://github.com/google/mozc/issues/201
-  return false;
-}
-
-bool IbusConfig::IsMozcRendererEnabled() const {
-  if (!config_.has_mozc_renderer()) {
-    return true;
-  }
-  return config_.mozc_renderer().enabled();
-}
-
-std::vector<std::string>
-IbusConfig::GetMozcRendererCompatibleWaylandDesktopNames() const {
-  if (!config_.has_mozc_renderer()) {
-    return {};
-  }
-  const auto& desktop_names =
-      config_.mozc_renderer().compatible_wayland_desktop_names();
-  return {desktop_names.begin(), desktop_names.end()};
-}
-
 }  // namespace mozc

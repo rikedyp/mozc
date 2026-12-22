@@ -21,7 +21,6 @@ MODULE.bazel.lock
 /src/third_party/msys64/
 /src/third_party_cache/
 
-
 # Visual Studio per-project settings
 /.vs/
 
@@ -33,21 +32,12 @@ MODULE.bazel.lock
 /src-*
 /src_*
 
-# Mozc build artifacts by Bazel (symbolic links)
+# Build artifacts by Bazel (symbolic links)
 /src/bazel-bin
 /src/bazel-out
 /src/bazel-src
 /src/bazel-src_*
 /src/bazel-testlogs
-
-# Mozc build artifacts by GYP (maybe symbolic links)
-/src/out_android
-/src/out_linux
-/src/out_mac
-/src/out_nacl
-/src/out_win
-/src/out_win_msvs
-/src/mozc_version.txt
 
 # Packages built by src/build_tools/aplime/package_*
 /out/

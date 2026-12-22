@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -204,7 +205,7 @@ DecodeResult Decode(const char* ptr, const char* last) {
     return HandleBufferTooShort(ptr, last, needed);
   }
   if (needed == 3) [[likely]] {
-    // The overwhelming majority of UTF-8 characters in Mozc are three bytes
+    // The overwhelming majority of UTF-8 characters in Japanese text are three bytes
     // long. All full-width romaji alphabets, half- and full-width hiragana,
     // and katakana letters are three bytes. Almost all kanji are three bytes,
     // too, except additional characters defined in JIS X 0213:2004, but they're

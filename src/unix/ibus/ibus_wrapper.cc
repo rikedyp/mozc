@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -43,7 +44,7 @@ static_assert(std::is_same<gboolean, int>::value, "gboolean must be int.");
 static_assert(std::is_same<gpointer, void*>::value, "gpointer must be void*.");
 
 #if !IBUS_CHECK_VERSION(1, 5, 4)
-#error "ibus-mozc requires IBus>=1.5.4"
+#error "IBus 1.5.4 or later is required."
 #endif  // libibus (<1.5.4)
 
 namespace mozc {

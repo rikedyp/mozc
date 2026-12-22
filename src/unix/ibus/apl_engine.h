@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 // The APL IME's IBus engine. It hands each key press to the APL core
-// (apl/core.h) and commits the glyph itself: there is no server, no socket
-// and no candidate window process.
+// (apl/core.h) and commits the glyph itself.
 
 #ifndef MOZC_UNIX_IBUS_APL_ENGINE_H_
 #define MOZC_UNIX_IBUS_APL_ENGINE_H_

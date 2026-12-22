@@ -120,7 +120,7 @@ mozc_objc_library(
     ],
     tags = [
         "avoid_dep",
-    ],  # The overwhelming majority of the build targets in mozc are C++.
+    ],  # The overwhelming majority of the build targets are C++.
     deps = [
         "@com_google_googletest//:gtest",
         "@google_toolbox_for_mac//:GTM_GoogleTestRunner_GTM_USING_XCTEST",  # fixdeps: keep

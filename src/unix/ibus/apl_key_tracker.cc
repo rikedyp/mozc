@@ -46,8 +46,7 @@ bool AplKeyTracker::Translate(uint keyval, uint keycode, uint state,
                               apl::KeyInput* input) {
   const bool is_key_up = (state & IBUS_RELEASE_MASK) != 0;
 
-  // Track the modifier keys by position. Not Caps Lock: an input method
-  // cannot stop the key locking capitals, so it is not an APL shift key here.
+  // Track the modifier keys by position.
   for (const SideModifier& modifier : kSideModifiers) {
     if (keycode == modifier.keycode) {
       if (is_key_up) {

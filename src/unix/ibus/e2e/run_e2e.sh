@@ -11,8 +11,8 @@
 #    install puts in /usr/share/applications).
 # 2. Runs keys.py in the image from this directory: a private ibus-daemon,
 #    the engine installed read-only at /opt/aplime, the key cases (also on a
-#    per-layout engine), and checks that no server process ran and that the
-#    engine listened on no socket.
+#    per-layout engine), and checks that the engine ran as one process and
+#    listened on no socket.
 #
 # Exits non-zero if the build or any check fails.
 set -euo pipefail

@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -88,7 +89,7 @@ bool IsValidUtf8(const absl::string_view sv) {
 
 std::u32string Utf8ToUtf32(const absl::string_view sv) {
   const Utf8AsChars32 c32s{sv};
-  // Most strings in Mozc are fairly short, so it's faster to depend on
+  // Most strings are fairly short, so it's faster to depend on
   // automatic growth rather than calling reserve(CharsLen()).
   return std::u32string(c32s.begin(), c32s.end());
 }

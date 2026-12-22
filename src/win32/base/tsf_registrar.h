@@ -43,7 +43,7 @@ enum class COMServerBitness {
   k32bit,
 };
 
-// Registers Mozc as a text input processor or unregister.
+// Registers and unregisters the APL IME as a text input processor.
 class TsfRegistrar {
  public:
   TsfRegistrar() = delete;

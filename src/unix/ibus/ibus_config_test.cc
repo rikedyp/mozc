@@ -53,7 +53,7 @@ active_on_launch: False
 )";
   EXPECT_TRUE(config.LoadConfig(config_data));
 
-  // APL IME: the icon and settings dialog paths depend on the install prefix
+  // The icon and settings dialog paths depend on the install prefix
   // in config.bzl, so they are taken from the generated main.h instead of
   // being spelled out.
   const std::string expected_xml = std::string(R"(<engines>
@@ -98,7 +98,7 @@ active_on_launch: False
   EXPECT_EQ(config_proto.engines(0).layout_option(), "09AZaz______________-");
 }
 
-// APL IME: an engine on another layout is listed under that layout's language.
+// An engine on another layout is listed under that layout's language.
 TEST(IbusConfigTest, EngineLanguage) {
   IbusConfig config;
   EXPECT_TRUE(config.LoadConfig(R"(engines {

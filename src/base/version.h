@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -41,11 +42,11 @@ class Version {
   Version(const Version&) = delete;
   Version& operator=(const Version&) = delete;
 
-  // Get current mozc version (former called MOZC_VERSION)
+  // Returns the current version.
   static std::string GetMozcVersion();
 
 #ifdef _WIN32
-  // Get current mozc version (former called MOZC_VERSION) by std::wstring
+  // Returns the current version as std::wstring.
   static std::wstring GetMozcVersionW();
 #endif  // _WIN32
 

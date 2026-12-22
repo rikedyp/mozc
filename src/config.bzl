@@ -38,17 +38,13 @@ BRANDING = "Mozc"
 
 BAZEL_TOOLS_PREFIX = "@bazel_tools"
 
-# APL IME: every Linux install path hangs off this one prefix, so that this
-# build can be installed next to a distribution's Mozc (which owns
-# /usr/lib/mozc or /usr/libexec/mozc, /usr/share/ibus-mozc, ...) without
-# sharing a single file with it. The paths are compiled into the binaries.
+# Every Linux install path is under this prefix, except the files IBus and the
+# desktop look for in /usr/share. The paths are compiled into the binaries.
 # For a per-user install, set this to e.g. "/home/<user>/.local/opt/aplime".
 APLIME_LINUX_PREFIX = "/opt/aplime"
 
-# APL IME: name of the per-user profile directory on Linux
-# ($XDG_CONFIG_HOME/<name>, or legacy $HOME/.<name>). Upstream Mozc uses
-# "mozc"; the settings file and ibus_config.textproto live there, so a
-# distinct name is what keeps the two products apart.
+# Name of the per-user directory on Linux that holds the settings file and
+# ibus_config.textproto ($XDG_CONFIG_HOME/<name>, or $HOME/.<name>).
 LINUX_MOZC_PROFILE_DIR_NAME = "aplime"
 
 LINUX_MOZC_SERVER_DIR = APLIME_LINUX_PREFIX + "/lib"
@@ -63,14 +59,12 @@ LINUX_APLIME_SETUP_PATH = APLIME_LINUX_PREFIX + "/lib/aplime-setup"
 
 MACOS_BUNDLE_ID_PREFIX = "org.mozc.inputmethod.Japanese"
 
-# APL IME: identity of the macOS input method (//mac:aplime_macos). The
-# bundle identifier is also its input source ID. It keeps Apple's
-# ".inputmethod." convention for input method bundles and differs from
-# Mozc's (MACOS_BUNDLE_ID_PREFIX), so the two can be installed side by side.
+# Identity of the macOS input method (//mac:aplime_macos). The
+# bundle identifier is also its input source ID. It follows
+# Apple's ".inputmethod." convention for input method bundles.
 APLIME_MACOS_BUNDLE_ID = "com.dyalog.inputmethod.AplIme"
 
-# APL IME: name of the per-user profile directory on macOS, in
-# ~/Library/Application Support. Upstream Mozc uses "Mozc"; the settings file
-# (config1.db) lives there.
+# Name of the per-user directory on macOS that holds the settings file
+# (config1.db), in ~/Library/Application Support.
 APLIME_MACOS_PROFILE_DIR_NAME = "AplIme"
 MACOS_MIN_OS_VER = "12.0"

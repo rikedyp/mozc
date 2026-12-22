@@ -47,17 +47,6 @@ REVISION = 100
 DEFAULT_BUILD_LABEL_MACOS = "%d.%d.%d.%d" % (MAJOR, MINOR, BUILD, REVISION + 1)
 # LINT.ThenChange(//BUILD.bazel)
 
-# This version represents the version of Mozc IME engine (converter, predictor,
-# etc.).  This version info is included both in the Mozc server and in the Mozc
-# data set file so that the Mozc server can accept only the compatible version
-# of data set file.  The engine version must be incremented when:
-#  * POS matcher definition and/or conversion models were changed,
-#  * New data are added to the data set file, and/or
-#  * Any changes that loose data compatibility are made.
+# Required by build_tools/mozc_version.py; the APL IME does not use them.
 ENGINE_VERSION = 24
-
-# This version is used to manage the data version and is included only in the
-# data set file.  DATA_VERSION can be incremented without updating
-# ENGINE_VERSION as long as it's compatible with the engine.
-# This version should be reset to 0 when ENGINE_VERSION is incremented.
 DATA_VERSION = 11

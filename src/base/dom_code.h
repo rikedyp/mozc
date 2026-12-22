@@ -5,8 +5,8 @@
 // (https://www.w3.org/TR/uievents-code/), e.g. "KeyA", "IntlBackslash".
 //
 // The values identify the physical key, independent of the active keyboard
-// layout and of modifiers. They are what clients put in
-// commands::KeyEvent::physical_key.
+// layout and of modifiers. They are what frontends put in
+// apl::KeyInput::code.
 //
 // The data comes from Chromium's dom_code_data.inc (see dom_code.cc). Each
 // lookup returns std::nullopt when the native code is not in the table, is the

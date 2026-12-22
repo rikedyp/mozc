@@ -76,7 +76,7 @@ genrule(
     visibility = ["//unix:__subpackages__"],
 )
 
-# APL IME: what GNOME Settings' Preferences button opens for the engines.
+# What GNOME Settings' Preferences button opens for the engines.
 # Installed in /usr/share/applications.
 genrule(
     name = "gen_setup_desktop",
@@ -290,7 +290,7 @@ mozc_cc_test(
     ],
 )
 
-# APL IME: one engine per XKB keyboard layout, from the XKB rules registry.
+# One engine per XKB keyboard layout, from the XKB rules registry.
 mozc_cc_library(
     name = "xkb_layouts",
     srcs = mozc_select(linux = ["xkb_layouts.cc"]),

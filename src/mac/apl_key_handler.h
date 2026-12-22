@@ -3,8 +3,7 @@
 
 // What the APL input method does with each key event, in plain C++: the
 // InputMethodKit controller (apl_input_controller.mm) hands every event here
-// and carries out the result. It runs the APL core (apl/core.h) in process:
-// there is no server, no IPC and no renderer.
+// and carries out the result. It runs the APL core (apl/core.h) in process.
 //
 // IMK makes one controller per client application, but there is one keyboard
 // and one settings file, so the app keeps a single AplKeyHandler.

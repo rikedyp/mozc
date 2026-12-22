@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 # Runs inside the private D-Bus session (see in_container.sh). Besides the
-# key cases in keys.py, checks that the APL IME ran as one process: no
-# server, no other process of ours, and no socket that the engine listens on.
+# key cases in keys.py, checks that the engine ran as one process and
+# listens on no socket.
 set -uo pipefail
 ENGINE=/opt/aplime/lib/ibus-engine-aplime
 fail=0
@@ -47,7 +47,7 @@ ps -eo pid=,ppid=,args= | while read -r pid ppid args; do
 done
 others=$(ps -eo pid=,args= | grep -E 'aplime|mozc' | grep -v -E "$ENGINE|grep|session.sh|/e2e/" || true)
 if [ -n "$others" ]; then
-  echo "FAIL: processes of ours other than the engine:"
+  echo "FAIL: APL IME processes other than the engine:"
   echo "$others"
   fail=1
 fi
@@ -82,7 +82,7 @@ for pid in $engine_pids; do
   done
 done
 if ss -xlp 2>/dev/null | grep -q -E 'aplime|mozc'; then
-  echo "FAIL: ss shows a listening socket of ours:"
+  echo "FAIL: ss shows a listening APL IME socket:"
   ss -xlp | grep -E 'aplime|mozc'
   fail=1
 fi

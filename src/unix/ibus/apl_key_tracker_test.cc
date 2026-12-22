@@ -147,7 +147,7 @@ TEST_F(AplKeyTrackerTest, LeftAltWithTheCore) {
 }
 
 TEST_F(AplKeyTrackerTest, CapsLockIsNotAShiftKey) {
-  // Even if the settings file asks for it: the key would lock capitals too.
+  // Even if the settings file asks for it.
   apl::Settings settings;
   settings.shift_caps_lock = true;
   apl::Core core(settings);

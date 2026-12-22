@@ -104,7 +104,7 @@ void InitIbusComponent(IbusBusWrapper* bus, EngineInterface* engine,
 void OutputXml() {
   IbusConfig ibus_config;
   ibus_config.Initialize();
-  // APL IME: after the engines of ibus_config.textproto (by default the one
+  // After the engines of ibus_config.textproto (by default the one
   // "apl-ime" engine that follows the current layout), one engine per XKB
   // layout. IBus runs this only when it rebuilds its registry cache.
   ibus_config.AddEngines(SystemLayoutEngines());
@@ -114,8 +114,6 @@ void OutputXml() {
 void RunIbus() {
   IbusWrapper::Init();
   IbusBusWrapper bus;
-  // The engine resolves every key in this process: it starts no server and
-  // no other process.
   AplEngine engine(apl::DefaultSettingsPath(), kEngineSetup);
   InitIbusComponent(&bus, &engine, absl::GetFlag(FLAGS_ibus));
   IbusWrapper::Main();

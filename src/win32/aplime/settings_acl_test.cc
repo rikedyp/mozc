@@ -104,8 +104,8 @@ std::wstring DaclString(const fs::path& path) {
 }
 
 TEST_F(SettingsAclTest, KeepsAProtectedDirectoryAsItWas) {
-  // Mozc's own code made the settings directory with its own entries that
-  // do not inherit from the parent. Adding ours must keep them.
+  // A settings directory whose entries do not inherit from the parent. Adding
+  // the sandbox entries must keep them.
   const fs::path dir = dir_ / "protected";
   ASSERT_TRUE(fs::create_directories(dir));
   // Protected: SYSTEM, Administrators and the owner, full control.

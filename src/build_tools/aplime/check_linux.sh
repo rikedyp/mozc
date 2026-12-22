@@ -13,8 +13,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 TARGETS=(
   # The APL core and its tests.
   //apl/...
-  # The Mozc base and test libraries the frontends still use, and their
-  # tests.
+  # The base and test libraries, and their tests.
   //base/...
   //testing/...
   # The build tools' tests (the version file parser).

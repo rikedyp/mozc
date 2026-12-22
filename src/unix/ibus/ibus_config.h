@@ -54,7 +54,7 @@ class IbusConfig {
   // Returns false if failed to parse config_data.
   bool LoadConfig(absl::string_view config_data);
 
-  // APL IME: adds generated engines (e.g. one per keyboard layout, see
+  // Adds generated engines (e.g. one per keyboard layout, see
   // xkb_layouts.h) after the configured ones. An engine whose name is already
   // taken is skipped, so an entry in the user's file wins.
   void AddEngines(const std::vector<ibus::Engine>& engines);
@@ -62,9 +62,6 @@ class IbusConfig {
   const std::string& GetEnginesXml() const;
   const std::string& GetLayout(absl::string_view name) const;
   const ibus::Config& GetConfig() const;
-  bool IsActiveOnLaunch() const;
-  bool IsMozcRendererEnabled() const;
-  std::vector<std::string> GetMozcRendererCompatibleWaylandDesktopNames() const;
 
   ibus::Engine::CompositionMode GetCompositionMode(
       absl::string_view engine_name) const;

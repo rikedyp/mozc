@@ -1,55 +1,18 @@
 # src/
 
-Directory of the source code.
+The source code of the APL IME. [How the APL IME works](../docs/how_it_works.md)
+explains how the parts fit together, and
+[Building the APL IME](../docs/build_aplime.md) how to build and test them.
 
-## Overview of components and directories
-
-```
-+--------------------+  +--------------------+  +--------------------+
-| Windows frontend   |  | macOS frontend     |  | Linux frontend     |
-| win32/             |  | mac/               |  | unix/              |
-+--------------------+  +--------------------+  +--------------------+
-|                    APL core (apl/), in each process                  |
-+----------------------------------------------------------------------+
-|           Base libraries (base/) and the settings file format        |
-|                              (protocol/)                             |
-+----------------------------------------------------------------------+
-```
-
-Each frontend runs the APL core in its own process. The only thing they
-share is one settings file per user.
-
-### Core
-
-*   [apl/](apl/)
-    *   The APL core: the key handling and settings shared by every
-        frontend.
-
-### Platform
-
-*   [unix/](unix/)
-    *   Linux: the IBus engine and the GTK settings dialog.
-*   [win32/](win32/)
-    *   Windows: the text service, the settings program and the register
-        tool.
-*   [mac/](mac/)
-    *   macOS: the InputMethodKit app with its settings window.
-
-### Build
-
-*   [build_tools/](build_tools/)
-    *   Utilities used for build, and the APL IME's build and test commands
-        (`build_tools/aplime/`).
-*   [bazel/](bazel/)
-    *   Build rules and tools for Bazel build.
-
-### Base
-
-*   [base/](base/)
-    *   Fundamental libraries for generic purposes.
-*   [data/](data/)
-    *   The APL key layouts, icons and test data.
-*   [protocol/](protocol/)
-    *   The settings file format (`config.proto`).
-*   [testing/](testing/)
-    *   Libraries for testing.
+| Directory | Contents |
+|---|---|
+| [apl/](apl/) | the APL core: key handling, layouts and settings, used by every frontend |
+| [win32/](win32/) | the Windows frontend |
+| [mac/](mac/) | the macOS frontend |
+| [unix/](unix/) | the Linux frontend |
+| [data/](data/) | the APL layouts, icons, credits and test data |
+| [protocol/](protocol/) | the format of the settings file |
+| [base/](base/) | general libraries |
+| [testing/](testing/) | libraries for tests |
+| [build_tools/](build_tools/) | build utilities; the check and package scripts are in `aplime/` |
+| [bazel/](bazel/) | build rules and tools for Bazel |

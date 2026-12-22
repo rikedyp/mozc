@@ -29,7 +29,7 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 # Description:
-#   Contains tools which are required to build mozc.
+#   Contains tools which are required to build the APL IME.
 
 load("@rules_python//python:defs.bzl", "py_test")
 load(

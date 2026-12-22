@@ -29,21 +29,13 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-"""Pre-generate XML data of ibus-mozc engines.
-
-We don't support --xml command line option in the ibus-engines-mozc command
-since it could make start-up time of ibus-daemon slow when XML cache of the
-daemon in ~/.cache/ibus/bus/ is not ready or is expired.
-"""
+"""Generates the IBus component file, its C++ constants and the desktop file."""
 
 import optparse
 import os
 import sys
 
-# A dictionary from --branding to a product name which is embedded into the
-# properties above.
-# APL IME: the OSS branding is still called 'Mozc' in the build files, but the
-# product that IBus sees is 'APL IME'.
+# The product name IBus shows, by the --branding the build files pass.
 PRODUCT_NAMES = {
     'Mozc': 'APL IME',
     'GoogleJapaneseInput': 'Google Japanese Input',
@@ -61,7 +53,7 @@ namespace {"""
 CPP_FOOTER = """}  // namespace
 #endif  // %s"""
 
-# APL IME: the XKB rules registry that unix/ibus/xkb_layouts.h reads.
+# The XKB rules registry that unix/ibus/xkb_layouts.h reads.
 XKB_RULES_PATH = '/usr/share/X11/xkb/rules/evdev.xml'
 
 XDG_CURRENT_DESKTOP_URL = 'https://specifications.freedesktop.org/desktop-entry-spec/desktop-entry-spec-latest.html#recognized-keys'
@@ -90,14 +82,14 @@ def OutputXml(component, ibus_mozc_path):
 
   Args:
     component: A dictionary from a property name to a property value of the
-      ibus-mozc component. For example, {'name': 'com.google.IBus.Mozc'}.
-    ibus_mozc_path: A path to ibus-engine-mozc.
+      IBus component. For example, {'name': 'org.freedesktop.IBus.AplIme'}.
+    ibus_mozc_path: The path of the engine binary.
   """
   print('<component>')
   for key, value in component.items():
     print(GetXmlElement(key, value))
   print('  <engines exec="%s --xml" />' % ibus_mozc_path)
-  # APL IME: the engine lists one engine per keyboard layout in this file.
+  # The engine lists one engine per keyboard layout in this file.
   # IBus runs the command above only when it rebuilds its registry cache, and
   # it rebuilds the cache when an observed path changes.
   print('  <observed-paths>')
@@ -137,11 +129,11 @@ def OutputCppVariable(prefix, key, value):
 
 
 def OutputCpp(component, engine_common):
-  """Outputs a C++ header file for mozc/unix/ibus/main.cc.
+  """Outputs a C++ header file for unix/ibus/main.cc.
 
   Args:
     component: A dictionary from a property name to a property value of the
-      ibus-mozc component. For example, {'name': 'com.google.IBus.Mozc'}.
+      IBus component. For example, {'name': 'org.freedesktop.IBus.AplIme'}.
     engine_common: A dictionary from a property name to a property value that
       are commonly used in all engines. For example, {'language': 'ja'}.
   """
@@ -214,10 +206,8 @@ def main():
   ibus_mozc_path = options.ibus_mozc_path
   ibus_mozc_icon_path = options.ibus_mozc_icon_path
 
-  # Information to generate <component> part of mozc.xml.
-  # APL IME: the component name is also the D-Bus name the engine requests, so
-  # it must differ from upstream's 'com.google.IBus.Mozc' for both products to
-  # be registered with one ibus-daemon.
+  # The <component> part of the XML. Its name is also the D-Bus name the engine
+  # requests.
   component = {
       'name': 'org.freedesktop.IBus.AplIme',
       'description': product_name + ' Component',
@@ -234,9 +224,9 @@ def main():
       'language': 'en',
       'icon': ibus_mozc_icon_path,
       # Make sure that the property key 'InputMode' matches to the property name
-      # specified to |ibus_property_new| in unix/ibus/property_handler.cc
+      # of the engine's input mode property
       'icon_prop_key': 'InputMode',
-      # APL IME: the settings dialog (unix/setup), opened from Preferences.
+      # The settings dialog (unix/setup), opened from Preferences.
       'setup': options.setup_path,
   }
 

@@ -4,7 +4,7 @@
 // The InputMethodKit controller of the APL input method. IMK makes one per
 // client application. Each key event goes to the app's one AplKeyHandler,
 // which runs the APL core in process; the controller inserts the glyph, if
-// any, itself. There is no server, no IPC and no renderer.
+// any, itself.
 
 #import <InputMethodKit/InputMethodKit.h>
 

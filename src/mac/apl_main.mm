@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 // The APL input method app: an InputMethodKit server that runs the APL core
-// in process, and its settings window. Nothing else of ours runs. Run with
-// an argument, it manages its own input source and exits:
+// in process, and its settings window. Run with an
+// argument, it manages its own input source and exits:
 //   --register    make the input source known to the system and enable it
 //   --select      --register, then make it the current input source
 //   --disable     disable the input source (it stays registered until the

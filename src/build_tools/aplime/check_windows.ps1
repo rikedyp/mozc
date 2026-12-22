@@ -20,8 +20,7 @@ if (-not (Test-Path 'third_party\llvm\bin\clang-cl.exe')) {
 $targets = @(
   # The APL core and its tests.
   '//apl/...'
-  # The Mozc base and test libraries the frontend still uses, the TSF
-  # profile, registrar and text icon in win32/base, and their tests.
+  # The base and test libraries, the TSF profile, registrar and text icon in win32/base, and their tests.
   '//base/...'
   '//testing/...'
   '//win32/base/...'

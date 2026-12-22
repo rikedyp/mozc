@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -259,8 +260,8 @@ class Util {
   static bool DeserializeUint64(absl::string_view s, uint64_t* x);
 
   // Checks whether the letter is ucs 4 is appropriate target to be shown as
-  // candidate. This function is based on mozc internal logics, rather than
-  // orthodox classification logics.
+  // candidate. This function is based on the IME's own rules, not on a
+  // standard classification.
   static bool IsAcceptableCharacterAsCandidate(char32_t letter);
 };
 

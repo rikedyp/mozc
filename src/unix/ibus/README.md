@@ -1,7 +1,7 @@
 # unix/ibus
 
-Directory for the IBus engine.
+The [IBus](https://github.com/ibus/ibus) engine, `ibus-engine-aplime`, built as
+`//unix/ibus:ibus_mozc`. `e2e/` holds its
+[end-to-end test](../../../docs/build_aplime.md#end-to-end-test).
 
-The engine (`ibus-engine-aplime`, built as `//unix/ibus:ibus_mozc`) talks to
-[IBus](https://github.com/ibus/ibus) over D-Bus and runs the APL core
-(`//apl:core`) in its own process. See `docs/build_aplime.md`.
+See [How the APL IME works](../../../docs/how_it_works.md#linux).

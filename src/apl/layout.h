@@ -4,11 +4,11 @@
 // An APL shifting layout: which glyph each physical key gives when the APL
 // shift key is held, alone or with Shift.
 //
-// Layouts are data, not code (PLAN.md §3.4). Each locale has one TSV file in
+// Layouts are data, not code. Each locale has one TSV file in
 // data/apl/; see data/apl/en_GB.tsv for the format. Keys are identified by
-// their W3C KeyboardEvent.code name, as carried in
-// commands::KeyEvent::physical_key, so a layout is independent of the user's
-// OS keyboard layout.
+// their W3C KeyboardEvent.code name, as in
+// apl::KeyInput::code, so a layout is independent of the user's OS keyboard
+// layout.
 
 #ifndef MOZC_APL_LAYOUT_H_
 #define MOZC_APL_LAYOUT_H_

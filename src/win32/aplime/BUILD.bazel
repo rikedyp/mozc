@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 # The APL IME's Windows frontend: a TSF text service that runs the APL core
-# in-process (no server, no pipe), its settings program, and a register
+# in-process, its settings program, and a register
 # tool for testing. See docs/build_aplime.md.
 #
 # key_translator and layout_check hold the rules and have no Windows

@@ -137,7 +137,7 @@ register_toolchains("@local_config_cc//:all")
 
 # rules_go: 0.60.0 2026-02-09
 # https://github.com/bazel-contrib/rules_go
-# This is not a direct dependency of mozc, but is added to override the
+# This is not a direct dependency, but is added to override the
 # transitive dependency (protobuf -> rules_jvm_external -> rules_android ->
 # rules_go) to a version that supports Bazel 9.
 bazel_dep(
@@ -148,7 +148,7 @@ bazel_dep(
 
 # gazelle: 0.48.0 2026-03-26
 # https://github.com/bazel-contrib/bazel-gazelle
-# This is not a direct dependency of mozc, but is added to override the
+# This is not a direct dependency, but is added to override the
 # transitive dependency to a version that supports Bazel 9.
 bazel_dep(
     name = "gazelle",
@@ -158,7 +158,7 @@ bazel_dep(
 
 # rules_android: 0.7.1 2026-01-27
 # https://github.com/bazelbuild/rules_android
-# This is not a direct dependency of mozc, but is added to override the
+# This is not a direct dependency, but is added to override the
 # transitive dependency (protobuf -> rules_jvm_external -> rules_android)
 # to a version that supports Bazel 9.
 bazel_dep(

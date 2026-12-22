@@ -82,13 +82,13 @@ HRESULT List() {
     TF_INPUTPROCESSORPROFILE profile = {};
     ULONG fetched = 0;
     while (profiles->Next(1, &profile, &fetched) == S_OK && fetched == 1) {
-      const bool ours = IsEqualCLSID(
+      const bool is_apl_ime = IsEqualCLSID(
           profile.clsid, ::mozc::win32::TsfProfile::GetTextServiceGuid());
       if (profile.dwProfileType == TF_PROFILETYPE_KEYBOARDLAYOUT) {
         wprintf(L"%04x keyboard %08llx", profile.langid,
                 static_cast<unsigned long long>(
                     reinterpret_cast<uintptr_t>(profile.hkl)));
-      } else if (ours) {
+      } else if (is_apl_ime) {
         wprintf(L"%04x APL IME", profile.langid);
       } else {
         wchar_t clsid[64] = {};

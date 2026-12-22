@@ -1,5 +1,9 @@
 # mac
 
-`mac/` is the directory for the APL IME's macOS frontend: an InputMethodKit
-app (`//mac:aplime_macos`, `AplIme.app`) that runs the APL core in its own
-process and has the settings window inside it. See `docs/build_aplime.md`.
+The macOS frontend: `AplIme.app`, an InputMethodKit application
+(`//mac:aplime_macos`) with its settings window. `installer/` holds the files
+for the `.pkg`.
+
+See [How the APL IME works](../../docs/how_it_works.md#macos),
+[Building](../../docs/build_aplime.md#macos) and
+[Packaging](../../docs/packaging.md#macos-pkg).

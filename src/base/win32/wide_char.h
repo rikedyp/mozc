@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -61,7 +62,7 @@ std::string WideToUtf8(std::wstring_view input);
 // functions. They don't behave exactly like the counterparts in Abseil, hence
 // the "W" suffix in the function names. Notably, these implementations only
 // take string-like objects (anything that you can construct a std::wstring_view
-// from). It covers most of the use cases in Mozc though.
+// from). That covers most uses here.
 
 namespace wide_char_internal {
 // These helper functions explicitly take std::wstring_view to prevent object

@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -43,7 +44,7 @@ namespace mozc {
 namespace testing {
 
 // Gets an absolute path of test resource from path components relative to
-// mozc's root directory.
+// the source root directory.
 //
 // Example:
 //

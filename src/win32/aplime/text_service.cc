@@ -1,10 +1,8 @@
 // Copyright 2026, Dyalog Ltd.
 // SPDX-License-Identifier: BSD-3-Clause
 
-
 // The APL IME text service: a TSF text input processor that runs the APL
-// core in-process. There is no server, no pipe and no client library: each
-// key press is turned into an apl::KeyInput (key_translator.h), the core
+// core in-process. Each key press is turned into an apl::KeyInput (key_translator.h), the core
 // decides, and the text service either inserts the glyph or leaves the key
 // to the application, so the person's own layout, dead keys and shortcuts
 // work as usual.
@@ -627,7 +625,7 @@ class AplTextService final : public ITfTextInputProcessorEx,
     const std::optional<std::wstring> text = Decide(context, wparam, lparam);
     *eaten = text.has_value();
     if (text.has_value()) {
-      // The chord is ours even if inserting fails: letting e.g. Ctrl+R
+      // The chord is swallowed even if inserting fails: letting e.g. Ctrl+R
       // through to the application would be worse.
       Commit(context, *text);
     }

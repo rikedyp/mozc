@@ -31,9 +31,6 @@ const ShiftKey kShiftKeys[] = {
     {@"Left Control", &Settings::shift_left_ctrl},
     {@"Command (either side)", &Settings::shift_meta},
     {@"Left Option", &Settings::shift_left_alt},
-    // No Caps Lock: as far as is known, macOS reports when the lock changes
-    // and not how long the key is held (not verified on a Mac), so it cannot
-    // be held like a shift key.
 };
 
 NSString *ToNSString(absl::string_view text) {
@@ -179,7 +176,7 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
 
 - (void)updateWarning:(id)sender {
   const Settings settings = [self settingsFromControls];
-  // Not AnyShiftKey(): Caps Lock does nothing on macOS.
+  // The keys in kShiftKeys, which leaves out Windows-only ones.
   const bool any = settings.shift_right_alt || settings.shift_left_alt ||
                    settings.shift_left_ctrl || settings.shift_right_ctrl ||
                    settings.shift_meta;

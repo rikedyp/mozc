@@ -1,9 +1,10 @@
 # unix
 
-Directory for the Linux frontend.
+The Linux frontend.
 
-## Directories
+- [ibus/](ibus/): the engine for [IBus](https://github.com/ibus/ibus).
+- [setup/](setup/): the settings dialog (GTK 3).
 
-*   [ibus](ibus): the APL IME's engine for the
-    [IBus](https://github.com/ibus/ibus) input method framework.
-*   [setup](setup): the APL IME's settings dialog (GTK 3).
+See [How the APL IME works](../../docs/how_it_works.md#linux),
+[Building](../../docs/build_aplime.md#linux) and
+[Packaging](../../docs/packaging.md#linux-deb-and-rpm).

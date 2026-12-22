@@ -1,7 +1,7 @@
 // Copyright 2026, Dyalog Ltd.
 // SPDX-License-Identifier: BSD-3-Clause
 
-// APL IME: one IBus engine per XKB keyboard layout. The layouts come from the
+// One IBus engine per XKB keyboard layout. The layouts come from the
 // XKB rules registry (evdev.xml), as IBus's own xkb:* engines do, and each
 // engine is listed under its layout's language, so that a person can replace
 // each plain layout in the desktop's input sources with its APL version.

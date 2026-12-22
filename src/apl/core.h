@@ -42,8 +42,7 @@ enum Modifier : uint32_t {
   kMeta = 1 << 7,      // The Windows, Command or Super key.
   kLeftMeta = 1 << 8,
   kRightMeta = 1 << 9,
-  // The Caps Lock key is held down. Not the lock: whether the lock is on
-  // means nothing to the core.
+  // The Caps Lock key is held down, whether or not the lock is on.
   kCapsLock = 1 << 10,
 };
 
