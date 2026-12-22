@@ -14,7 +14,7 @@ namespace apl {
 std::filesystem::path DefaultSettingsPath() {
   const std::string dir = SystemUtil::GetUserProfileDirectory();
   return std::filesystem::path(std::u8string(dir.begin(), dir.end())) /
-         "config1.db";
+         "settings.json";
 }
 
 }  // namespace apl

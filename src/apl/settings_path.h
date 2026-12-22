@@ -11,7 +11,7 @@
 namespace mozc {
 namespace apl {
 
-// The per-user settings file: config1.db in the user profile directory
+// The per-user settings file: settings.json in the user profile directory
 // (~/.config/aplime on Linux). Frontends and settings dialogs pass it to
 // LoadSettings(), SaveSettings() and SettingsFile.
 std::filesystem::path DefaultSettingsPath();

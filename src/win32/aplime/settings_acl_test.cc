@@ -45,13 +45,13 @@ class SettingsAclTest : public ::testing::Test {
 TEST_F(SettingsAclTest, PlainSaveIsNotReadableBySandboxedApps) {
   // The temporary directory does not grant ALL APPLICATION PACKAGES
   // anything, so this shows that the test below tests something.
-  const fs::path file = dir_ / "plain" / "config1.db";
+  const fs::path file = dir_ / "plain" / "settings.json";
   ASSERT_TRUE(apl::SaveSettings(file, apl::Settings()).ok());
   EXPECT_FALSE(SandboxedAppsCanRead(file));
 }
 
 TEST_F(SettingsAclTest, ReadableAfterEverySave) {
-  const fs::path file = dir_ / "settings" / "config1.db";
+  const fs::path file = dir_ / "settings" / "settings.json";
   apl::Settings settings;
   ASSERT_TRUE(SaveSettingsForAllApps(file, settings).ok());
   EXPECT_TRUE(SandboxedAppsCanRead(file));
@@ -72,7 +72,7 @@ TEST_F(SettingsAclTest, ReadableAfterEverySave) {
 
 TEST_F(SettingsAclTest, ExistingFileGetsTheEntry) {
   // A file saved before the directory was fixed (e.g. by an older version).
-  const fs::path file = dir_ / "old" / "config1.db";
+  const fs::path file = dir_ / "old" / "settings.json";
   ASSERT_TRUE(apl::SaveSettings(file, apl::Settings()).ok());
   ASSERT_FALSE(SandboxedAppsCanRead(file));
   ASSERT_TRUE(AllowSandboxedAppsToRead(file.parent_path()).ok());
@@ -137,7 +137,7 @@ TEST_F(SettingsAclTest, KeepsAProtectedDirectoryAsItWas) {
         before.substr(start, before.find(L')', start) - start + 1);
     EXPECT_NE(after.find(entry), std::wstring::npos) << entry << " " << after;
   }
-  const fs::path file = dir / "config1.db";
+  const fs::path file = dir / "settings.json";
   ASSERT_TRUE(apl::SaveSettings(file, apl::Settings()).ok());
   EXPECT_TRUE(SandboxedAppsCanRead(file));
 }

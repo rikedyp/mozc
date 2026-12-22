@@ -16,13 +16,39 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
-#include "protocol/config.pb.h"
+#include "absl/strings/string_view.h"
+#include "nlohmann/json.hpp"
 
 namespace mozc {
 namespace apl {
 namespace {
 
 namespace fs = std::filesystem;
+
+// Keeps the keys in the order they have in the file.
+using Json = nlohmann::ordered_json;
+
+struct StringSetting {
+  const char* key;
+  std::string Settings::*field;
+};
+constexpr StringSetting kStringSettings[] = {
+    {"layout", &Settings::layout},
+    {"prefix_key", &Settings::prefix_key},
+};
+
+struct BoolSetting {
+  const char* key;
+  bool Settings::*field;
+};
+constexpr BoolSetting kBoolSettings[] = {
+    {"shift_right_alt", &Settings::shift_right_alt},
+    {"shift_left_alt", &Settings::shift_left_alt},
+    {"shift_left_ctrl", &Settings::shift_left_ctrl},
+    {"shift_right_ctrl", &Settings::shift_right_ctrl},
+    {"shift_meta", &Settings::shift_meta},
+    {"shift_caps_lock", &Settings::shift_caps_lock},
+};
 
 // |path| in UTF-8, for messages. (fs::path::string() can throw on Windows.)
 std::string ForLog(const fs::path& path) {
@@ -49,75 +75,77 @@ absl::StatusOr<std::string> ReadFile(const fs::path& path) {
   return content;
 }
 
-absl::StatusOr<config::Config> ReadConfig(const fs::path& path) {
+// Reads the file's JSON object. This code runs inside other people's
+// applications, so nothing here may throw on a bad file.
+absl::StatusOr<Json> ReadJson(const fs::path& path) {
   absl::StatusOr<std::string> content = ReadFile(path);
   if (!content.ok()) {
     return content.status();
   }
-  config::Config config;
-  if (!config.ParseFromString(*content)) {
+  Json json = Json::parse(*content, /*cb=*/nullptr, /*allow_exceptions=*/false);
+  if (!json.is_object()) {  // Also if it is not JSON at all.
     return absl::DataLossError(
         absl::StrCat(ForLog(path), " is not a valid settings file"));
   }
-  return config;
+  return json;
+}
+
+absl::Status WrongType(const fs::path& path, absl::string_view key,
+                       absl::string_view type) {
+  return absl::DataLossError(
+      absl::StrCat(ForLog(path), ": \"", key, "\" is not a ", type));
 }
 
 }  // namespace
 
-Settings SettingsFromConfig(const config::Config& config) {
+absl::StatusOr<Settings> LoadSettings(const fs::path& path) {
+  absl::StatusOr<Json> json = ReadJson(path);
+  if (absl::IsNotFound(json.status())) {
+    return Settings();
+  }
+  if (!json.ok()) {
+    return json.status();
+  }
   Settings settings;
-  if (!config.has_apl_config()) {
-    return settings;
+  for (const auto& [key, field] : kStringSettings) {
+    if (const auto it = json->find(key); it != json->end()) {
+      if (!it->is_string()) {
+        return WrongType(path, key, "string");
+      }
+      settings.*field = it->get_ref<const std::string&>();
+    }
   }
-  const config::Config::AplConfig& apl = config.apl_config();
-  if (apl.has_layout()) settings.layout = apl.layout();
-  if (apl.has_shift_altgr()) settings.shift_right_alt = apl.shift_altgr();
-  if (apl.has_shift_left_ctrl()) settings.shift_left_ctrl = apl.shift_left_ctrl();
-  if (apl.has_shift_right_ctrl()) {
-    settings.shift_right_ctrl = apl.shift_right_ctrl();
+  for (const auto& [key, field] : kBoolSettings) {
+    if (const auto it = json->find(key); it != json->end()) {
+      if (!it->is_boolean()) {
+        return WrongType(path, key, "true or false value");
+      }
+      settings.*field = it->get<bool>();
+    }
   }
-  if (apl.has_shift_meta()) settings.shift_meta = apl.shift_meta();
-  if (apl.has_shift_left_alt()) settings.shift_left_alt = apl.shift_left_alt();
-  if (apl.has_shift_caps_lock()) {
-    settings.shift_caps_lock = apl.shift_caps_lock();
-  }
-  if (apl.has_prefix_key()) settings.prefix_key = apl.prefix_key();
   return settings;
 }
 
-void SetSettingsInConfig(const Settings& settings, config::Config* config) {
-  config::Config::AplConfig* apl = config->mutable_apl_config();
-  apl->set_layout(settings.layout);
-  apl->set_shift_altgr(settings.shift_right_alt);
-  apl->set_shift_left_ctrl(settings.shift_left_ctrl);
-  apl->set_shift_right_ctrl(settings.shift_right_ctrl);
-  apl->set_shift_meta(settings.shift_meta);
-  apl->set_shift_left_alt(settings.shift_left_alt);
-  apl->set_shift_caps_lock(settings.shift_caps_lock);
-  apl->set_prefix_key(settings.prefix_key);
-}
-
-absl::StatusOr<Settings> LoadSettings(const fs::path& path) {
-  absl::StatusOr<config::Config> config = ReadConfig(path);
-  if (absl::IsNotFound(config.status())) {
-    return Settings();
-  }
-  if (!config.ok()) {
-    return config.status();
-  }
-  return SettingsFromConfig(*config);
-}
-
 absl::Status SaveSettings(const fs::path& path, const Settings& settings) {
-  absl::StatusOr<config::Config> config = ReadConfig(path);
-  if (!config.ok()) {
-    if (!absl::IsNotFound(config.status())) {
+  absl::StatusOr<Json> json = ReadJson(path);
+  if (!json.ok()) {
+    if (!absl::IsNotFound(json.status())) {
       // Replace a broken file rather than refuse to save.
-      LOG(WARNING) << "Replacing the settings file: " << config.status();
+      LOG(WARNING) << "Replacing the settings file: " << json.status();
     }
-    config = config::Config();
+    json = Json::object();
   }
-  SetSettingsInConfig(settings, &*config);
+  for (const auto& [key, field] : kStringSettings) {
+    (*json)[key] = settings.*field;
+  }
+  for (const auto& [key, field] : kBoolSettings) {
+    (*json)[key] = settings.*field;
+  }
+  // Text that is not UTF-8 is replaced: by default dump() throws on it.
+  const std::string content =
+      json->dump(/*indent=*/2, ' ', /*ensure_ascii=*/false,
+                 Json::error_handler_t::replace) +
+      "\n";
 
   std::error_code ec;
   const fs::path dir = path.parent_path();
@@ -140,7 +168,6 @@ absl::Status SaveSettings(const fs::path& path, const Settings& settings) {
       return absl::UnavailableError(
           absl::StrCat("cannot write ", ForLog(tmp)));
     }
-    const std::string content = config->SerializeAsString();
     out.write(content.data(), static_cast<std::streamsize>(content.size()));
     out.close();
     if (!out) {

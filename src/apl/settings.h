@@ -5,8 +5,9 @@
 //
 // Every frontend and every settings dialog reads and writes the settings
 // through these functions; none of them touches the file by its own means.
-// The file is the per-user config1.db (a serialized config::Config) and the
-// settings are its apl_config; other fields in it are kept as they are.
+// The file is the per-user settings.json: one JSON object, whose keys are the
+// members of Settings. A key that is missing keeps its default, and keys this
+// version does not know are kept when it saves.
 //
 // A frontend keeps a SettingsFile and calls ReloadIfChanged() when it gains
 // focus, so a change made in a dialog applies at the next focus change, with
@@ -22,7 +23,6 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/string_view.h"
-#include "protocol/config.pb.h"
 
 namespace mozc {
 namespace apl {
@@ -62,19 +62,13 @@ struct Settings {
   bool operator==(const Settings& other) const = default;
 };
 
-// Reads the settings from config.apl_config. A field that is not set keeps
-// its Settings default, so an empty Config gives Settings().
-Settings SettingsFromConfig(const config::Config& config);
-
-// Sets every apl_config field of |config| from |settings|, so that the file
-// records exactly what was chosen. Other fields are left alone.
-void SetSettingsInConfig(const Settings& settings, config::Config* config);
-
 // Loads the settings from the file at |path| (UTF-8). A missing file gives
-// Settings(). A file that cannot be read or parsed is an error.
+// Settings(). A file that cannot be read, is not a JSON object or has a value
+// of the wrong type is an error.
 absl::StatusOr<Settings> LoadSettings(const std::filesystem::path& path);
 
-// Saves |settings| to the file at |path|, keeping the file's other fields.
+// Saves |settings| to the file at |path|, keeping the file's other keys. Every
+// setting is written, so that the file records exactly what was chosen.
 // The directory is created if needed (readable by the owner only, on Linux
 // and macOS), and the file is replaced atomically, so a frontend never reads
 // half a file.

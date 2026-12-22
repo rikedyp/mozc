@@ -70,6 +70,13 @@ bazel_dep(
     version = "1.9.5",
 )
 
+# nlohmann_json: 3.12.0 2025-04-11
+# https://github.com/nlohmann/json
+bazel_dep(
+    name = "nlohmann_json",
+    version = "3.12.0.bcr.3",
+)
+
 # platforms: 1.0.0 2025-05-22
 # https://github.com/bazelbuild/platforms/
 bazel_dep(

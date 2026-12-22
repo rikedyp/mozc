@@ -65,6 +65,6 @@ MACOS_BUNDLE_ID_PREFIX = "org.mozc.inputmethod.Japanese"
 APLIME_MACOS_BUNDLE_ID = "com.dyalog.inputmethod.AplIme"
 
 # Name of the per-user directory on macOS that holds the settings file
-# (config1.db), in ~/Library/Application Support.
+# (settings.json), in ~/Library/Application Support.
 APLIME_MACOS_PROFILE_DIR_NAME = "AplIme"
 MACOS_MIN_OS_VER = "12.0"

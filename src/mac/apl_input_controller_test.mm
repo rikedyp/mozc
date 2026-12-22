@@ -91,7 +91,7 @@ class AplInputControllerTest : public ::testing::Test {
     dir_ = fs::path(::testing::TempDir()) /
            ::testing::UnitTest::GetInstance()->current_test_info()->name();
     fs::remove_all(dir_);
-    path_ = dir_ / "config1.db";
+    path_ = dir_ / "settings.json";
     [AplInputController useSettingsPathForTesting:path_];
     client_ = [[AplMockClient alloc] init];
     // No client at creation: macOS 15's IMKInputController rejects any but the
