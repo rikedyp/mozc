@@ -40,9 +40,7 @@ load(
 load(
     "//:config.bzl",
     "APLIME_MACOS_PROFILE_DIR_NAME",
-    "LINUX_MOZC_DOCUMENT_DIR",
     "LINUX_MOZC_PROFILE_DIR_NAME",
-    "LINUX_MOZC_SERVER_DIR",
 )
 load("//bazel:run_build_tool.bzl", "mozc_run_build_tool")
 
@@ -359,9 +357,7 @@ mozc_cc_library(
     hdrs = ["system_util.h"],
     local_defines = mozc_select(
         linux = [
-            'MOZC_DOCUMENT_DIR=\\"' + LINUX_MOZC_DOCUMENT_DIR + '\\"',
             'MOZC_PROFILE_DIR_NAME=\\"' + LINUX_MOZC_PROFILE_DIR_NAME + '\\"',
-            'MOZC_SERVER_DIR=\\"' + LINUX_MOZC_SERVER_DIR + '\\"',
         ],
         macos = [
             'MOZC_PROFILE_DIR_NAME=\\"' + APLIME_MACOS_PROFILE_DIR_NAME + '\\"',
@@ -371,22 +367,15 @@ mozc_cc_library(
         ":const",
         ":environ",
         ":file_util",
-        ":port",
-        "//bazel/win32:imm32",
         "@com_google_absl//absl/base:no_destructor",
-        "@com_google_absl//absl/container:fixed_array",
         "@com_google_absl//absl/log",
         "@com_google_absl//absl/log:check",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/strings",
         "@com_google_absl//absl/synchronization",
     ] + mozc_select(
-        android = [":android_util"],
-        apple = ["//base/mac:mac_util"],
-        windows = [
-            "//base/win32:wide_char",
-            "//base/win32:win_util",
-        ],
+        apple = ["//base/mac:user_directories"],
+        windows = ["//base/win32:win_util"],
     ),
 )
 
@@ -398,23 +387,8 @@ mozc_cc_test(
         ":environ_mock",
         ":file_util",
         ":file_util_mock",
-        ":port",
         ":system_util",
         "//testing:gunit_main",
-    ],
-)
-
-mozc_cc_library(
-    name = "android_util",
-    srcs = ["android_util.cc"],
-    hdrs = ["android_util.h"],
-    visibility = ["//visibility:private"],
-    deps = [
-        "@com_google_absl//absl/base:core_headers",
-        "@com_google_absl//absl/base:no_destructor",
-        "@com_google_absl//absl/container:flat_hash_map",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/synchronization",
     ],
 )
 

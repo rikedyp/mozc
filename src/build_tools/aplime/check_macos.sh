@@ -15,9 +15,7 @@ TARGETS=(
   # The APL core and its tests.
   //apl/...
   # The Mozc base and test libraries the app still uses, and their tests.
-  # mac_util_test is an XCTest bundle, run below.
   //base/...
-  -//base/mac:mac_util_test
   //testing/...
   # The APL IME's input method app, and the tests of its key handling (the
   # mac key translation, and that with the core and the settings file).
@@ -33,7 +31,6 @@ TARGETS=(
 XCTESTS=(
   # The APL IME's input controller and settings window.
   //mac:apl_input_controller_test
-  //base/mac:mac_util_test
 )
 
 # shellcheck disable=SC2206

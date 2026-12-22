@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -137,10 +138,6 @@ class WinUtil {
   // Returns the Windows system directory (e.g. "C:\\Windows\\System32"), or
   // std::nullopt on failure. The result is computed once and cached.
   static const std::optional<std::wstring>& GetSystem32Path();
-
-  // Returns the (x86) Program Files directory as UTF-8, or std::nullopt if it
-  // cannot be determined. The result is computed once and cached.
-  static const std::optional<std::string>& GetProgramFilesX86Path();
 
   // Returns the LocalLow application data directory as UTF-8, or std::nullopt
   // if it cannot be determined. The result is computed once and cached.

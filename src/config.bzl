@@ -51,9 +51,7 @@ APLIME_LINUX_PREFIX = "/opt/aplime"
 # distinct name is what keeps the two products apart.
 LINUX_MOZC_PROFILE_DIR_NAME = "aplime"
 
-LINUX_MOZC_ICONS_DIR = APLIME_LINUX_PREFIX + "/share/icons"
 LINUX_MOZC_SERVER_DIR = APLIME_LINUX_PREFIX + "/lib"
-LINUX_MOZC_DOCUMENT_DIR = LINUX_MOZC_SERVER_DIR + "/documents"
 IBUS_COMPONENT_DIR = "/usr/share/ibus/component"
 IBUS_MOZC_INSTALL_DIR = APLIME_LINUX_PREFIX + "/share/ibus-aplime"
 IBUS_MOZC_ICON_PATH = IBUS_MOZC_INSTALL_DIR + "/product_icon.png"

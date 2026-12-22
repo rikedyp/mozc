@@ -35,29 +35,13 @@
 #include "base/environ_mock.h"
 #include "base/file_util.h"
 #include "base/file_util_mock.h"
-#include "base/port.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 
 namespace mozc {
 
-class SystemUtilTest : public testing::Test {};
-
-TEST_F(SystemUtilTest, GetUserProfileDirectory) {
-#if defined(OS_CHROMEOS)
-  EXPECT_EQ(SystemUtil::GetUserProfileDirectory(), "/mutable");
-
-#elif defined(__wasm__)
-  EXPECT_EQ(SystemUtil::GetUserProfileDirectory(), "/tmp");
-
-#elif defined(__ANDROID__)
-  EXPECT_TRUE(SystemUtil::GetUserProfileDirectory().empty());
-
-#elif defined(_WIN32)
-#elif defined(__APPLE__)
-  // TODO(komatsu): write a test.
-
-#elif defined(__linux__)
+#ifdef __linux__
+TEST(SystemUtilTest, GetUserProfileDirectory) {
   EnvironMock environ_mock;
   FileUtilMock file_util_mock;
   SystemUtil::SetUserProfileDirectory("");
@@ -86,7 +70,7 @@ TEST_F(SystemUtilTest, GetUserProfileDirectory) {
   // Resets again.
   SystemUtil::SetUserProfileDirectory("");
 
-  // If "$HOME/.aplime" exists, it is used for backward compatibility.
+  // If "$HOME/.aplime" exists, it is used instead.
   EXPECT_OK(FileUtil::CreateDirectory("/home/mozcuser/.aplime"));
   EXPECT_OK(FileUtil::DirectoryExists("/home/mozcuser/.aplime"));
   EXPECT_EQ("/home/mozcuser/.aplime", SystemUtil::GetUserProfileDirectory());
@@ -94,36 +78,15 @@ TEST_F(SystemUtilTest, GetUserProfileDirectory) {
 
   // Resets again to avoid side effects to other tests.
   SystemUtil::SetUserProfileDirectory("");
-
-#else  // Platforms
-#error Undefined target platform.
-
-#endif  // Platforms
 }
+#endif  // __linux__
 
-TEST_F(SystemUtilTest, GetTotalPhysicalMemoryTest) {
-  EXPECT_GT(SystemUtil::GetTotalPhysicalMemory(), 0);
-}
-
-TEST_F(SystemUtilTest, GetProcessId) {
-  EXPECT_GT(SystemUtil::GetProcessId(), 0);
-}
-
-TEST_F(SystemUtilTest, GetThreadIdForWindows) {
-  if constexpr (port::IsWindows()) {
-    EXPECT_GT(SystemUtil::GetThreadIdForWindows(), 0);
-  } else {
-    EXPECT_EQ(SystemUtil::GetThreadIdForWindows(), 0);
-  }
-}
-
-TEST_F(SystemUtilTest, GetOSVersionStringTestForAndroid) {
-  if constexpr (!port::IsAndroid()) {
-    GTEST_SKIP();
-  }
-  std::string result = SystemUtil::GetOSVersionString();
-  // |result| must start with "Android ".
-  EXPECT_TRUE(result.starts_with("Android "));
+TEST(SystemUtilTest, ExchangeUserProfileDirectoryForTesting) {
+  const std::string original =
+      SystemUtil::ExchangeUserProfileDirectoryForTesting("/first");
+  EXPECT_EQ(SystemUtil::GetUserProfileDirectory(), "/first");
+  EXPECT_EQ(SystemUtil::ExchangeUserProfileDirectoryForTesting(original),
+            "/first");
 }
 
 }  // namespace mozc
