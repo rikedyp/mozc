@@ -50,8 +50,12 @@ class AplKeyTranslator {
   // Control, Option and Command that |flags| hold, the side comes from
   // |flags|, else from the flags-changed events, else it is unknown (kCtrl,
   // kAlt or kMeta, which the core never takes as an APL shift key).
+  // |iso_keyboard| says that the event came from an ISO keyboard (one with a
+  // key left of Z). macOS swaps the codes of two keys there: the key left of
+  // 1 gives kVK_ISO_Section, and the key left of Z gives kVK_ANSI_Grave.
   apl::KeyInput OnKeyDown(uint16_t mac_key_code, uint32_t flags,
-                          absl::string_view text) const;
+                          absl::string_view text,
+                          bool iso_keyboard = false) const;
 
   // Forgets which side is held. Call it when flags-changed events may have
   // been missed, e.g. when the input method is activated.

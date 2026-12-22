@@ -75,6 +75,16 @@ NSEvent *FlagsChanged(unsigned short keyCode, NSEventModifierFlags flags) {
                            keyCode:keyCode];
 }
 
+// A key-down from a keyboard of |keyboardType|: a gestalt keyboard type.
+NSEvent *KeyDownFromKeyboard(int64_t keyboardType, CGKeyCode keyCode) {
+  CGEventRef cgEvent = CGEventCreateKeyboardEvent(nullptr, keyCode, true);
+  CGEventSetIntegerValueField(cgEvent, kCGKeyboardEventKeyboardType, keyboardType);
+  CGEventSetFlags(cgEvent, static_cast<CGEventFlags>(kRightControl));
+  NSEvent *event = [NSEvent eventWithCGEvent:cgEvent];
+  CFRelease(cgEvent);
+  return event;
+}
+
 class AplInputControllerTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -110,6 +120,17 @@ TEST_F(AplInputControllerTest, InsertsGlyphsForChords) {
   EXPECT_TRUE(Handle(KeyDown(kVK_ANSI_R, kRightControl, @"\x12")));
   EXPECT_TRUE(Handle(KeyDown(kVK_ANSI_E, kRightControl | kLeftShift, @"\x05")));
   EXPECT_EQ(Str(client_.text), "⍴⍷");
+}
+
+TEST_F(AplInputControllerTest, KeysLeftOf1AndZOnEachKeyboardType) {
+  constexpr int64_t kAnsi = 40;  // gestaltThirdPartyANSIKbd
+  constexpr int64_t kIso = 41;   // gestaltThirdPartyISOKbd
+  EXPECT_TRUE(Handle(KeyDownFromKeyboard(kAnsi, kVK_ANSI_Grave)));
+  EXPECT_EQ(Str(client_.text), "⋄");
+  EXPECT_TRUE(Handle(KeyDownFromKeyboard(kIso, kVK_ISO_Section)));
+  EXPECT_EQ(Str(client_.text), "⋄⋄");
+  EXPECT_TRUE(Handle(KeyDownFromKeyboard(kIso, kVK_ANSI_Grave)));
+  EXPECT_EQ(Str(client_.text), "⋄⋄⊢");
 }
 
 TEST_F(AplInputControllerTest, LeavesPlainTypingToTheApplication) {

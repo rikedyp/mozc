@@ -205,6 +205,11 @@ value `YES` says that the key has been used.
 does not, `mac/apl_key_translator.cc` uses what it saw when the modifier key
 itself was pressed.
 
+**Keys left of 1 and Z.** On ISO keyboards, the European kind with a key left of
+Z, macOS swaps the codes of the key left of 1 and the key left of Z. The
+controller asks which kind of keyboard an event came from, and
+`mac/apl_key_translator.cc` swaps them back.
+
 **Command.** A chord that is a menu shortcut in the application goes to the menu
 before the input method, so it does not type a glyph.
 

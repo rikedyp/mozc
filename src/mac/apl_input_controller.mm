@@ -3,6 +3,7 @@
 
 #import "mac/apl_input_controller.h"
 
+#import <Carbon/Carbon.h>
 #import <Cocoa/Cocoa.h>
 #import <InputMethodKit/InputMethodKit.h>
 
@@ -25,6 +26,20 @@ mozc::mac::AplKeyHandler &Handler() {
     gHandler = new mozc::mac::AplKeyHandler(mozc::apl::DefaultSettingsPath());
   }
   return *gHandler;
+}
+
+// Whether |event| came from an ISO keyboard. The keyboards on one Mac can
+// differ, so this asks about the event's own; if the event does not say, about
+// the last one used.
+bool IsFromIsoKeyboard(NSEvent *event) {
+  const CGEventRef cgEvent = [event CGEvent];
+  int64_t type = cgEvent != nullptr
+                     ? CGEventGetIntegerValueField(cgEvent, kCGKeyboardEventKeyboardType)
+                     : 0;
+  if (type <= 0) {
+    type = LMGetKbdType();
+  }
+  return KBGetLayoutType(static_cast<SInt16>(type)) == kKeyboardISO;
 }
 
 }  // namespace
@@ -70,7 +85,8 @@ mozc::mac::AplKeyHandler &Handler() {
   }
   const char *characters = [[event characters] UTF8String];
   const mozc::apl::Action action =
-      Handler().OnKeyDown(keyCode, flags, characters != nullptr ? characters : "");
+      Handler().OnKeyDown(keyCode, flags, characters != nullptr ? characters : "",
+                          IsFromIsoKeyboard(event));
   if (action.kind != mozc::apl::Action::Kind::kCommit || sender == nil) {
     return NO;
   }

@@ -42,8 +42,10 @@ void AplKeyHandler::OnFlagsChanged(uint16_t mac_key_code, uint32_t flags) {
 }
 
 apl::Action AplKeyHandler::OnKeyDown(uint16_t mac_key_code, uint32_t flags,
-                                     absl::string_view text) {
-  return core_.HandleKey(translator_.OnKeyDown(mac_key_code, flags, text));
+                                     absl::string_view text,
+                                     bool iso_keyboard) {
+  return core_.HandleKey(
+      translator_.OnKeyDown(mac_key_code, flags, text, iso_keyboard));
 }
 
 }  // namespace mac

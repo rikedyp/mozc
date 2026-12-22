@@ -34,6 +34,21 @@ constexpr SidedModifier kSidedModifiers[] = {
      apl::kMeta, apl::kLeftMeta, apl::kRightMeta},
 };
 
+constexpr uint16_t kVkIsoSection = 0x0A;
+constexpr uint16_t kVkAnsiGrave = 0x32;
+
+// Undoes the swap macOS makes on ISO keyboards (see OnKeyDown).
+uint16_t UnswapIsoKeyCode(uint16_t mac_key_code) {
+  switch (mac_key_code) {
+    case kVkIsoSection:
+      return kVkAnsiGrave;
+    case kVkAnsiGrave:
+      return kVkIsoSection;
+    default:
+      return mac_key_code;
+  }
+}
+
 }  // namespace
 
 void AplKeyTranslator::OnFlagsChanged(uint16_t mac_key_code, uint32_t flags) {
@@ -60,7 +75,8 @@ void AplKeyTranslator::OnFlagsChanged(uint16_t mac_key_code, uint32_t flags) {
 
 apl::KeyInput AplKeyTranslator::OnKeyDown(uint16_t mac_key_code,
                                           uint32_t flags,
-                                          absl::string_view text) const {
+                                          absl::string_view text,
+                                          bool iso_keyboard) const {
   uint32_t modifiers = (flags & kMacFlagShift) ? apl::kShift : 0;
   for (const SidedModifier& modifier : kSidedModifiers) {
     if ((flags & modifier.flag) == 0) {
@@ -82,7 +98,8 @@ apl::KeyInput AplKeyTranslator::OnKeyDown(uint16_t mac_key_code,
     }
   }
   const std::optional<absl::string_view> code =
-      dom_code::FromMacKeyCode(mac_key_code);
+      dom_code::FromMacKeyCode(
+          iso_keyboard ? UnswapIsoKeyCode(mac_key_code) : mac_key_code);
   return apl::KeyInput{
       .code = code.value_or(""), .modifiers = modifiers, .text = text};
 }

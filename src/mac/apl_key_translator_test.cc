@@ -14,9 +14,11 @@ namespace {
 
 // kVK_* codes from <HIToolbox/Events.h>.
 constexpr uint16_t kVkA = 0x00;
+constexpr uint16_t kVkIsoSection = 0x0A;
 constexpr uint16_t kVkE = 0x0E;
 constexpr uint16_t kVkR = 0x0F;
 constexpr uint16_t kVk2 = 0x13;
+constexpr uint16_t kVkGrave = 0x32;
 constexpr uint16_t kVkCommand = 0x37;
 constexpr uint16_t kVkOption = 0x3A;
 constexpr uint16_t kVkControl = 0x3B;
@@ -55,6 +57,16 @@ TEST(AplKeyTranslatorTest, PlainKeys) {
 TEST(AplKeyTranslatorTest, UnknownKeyHasNoCode) {
   AplKeyTranslator translator;
   EXPECT_EQ(translator.OnKeyDown(kVkUnknown, kRightControl, "").code, "");
+}
+
+TEST(AplKeyTranslatorTest, IsoKeyboardSwapsTwoKeys) {
+  AplKeyTranslator translator;
+  EXPECT_EQ(translator.OnKeyDown(kVkGrave, 0, "", false).code, "Backquote");
+  EXPECT_EQ(translator.OnKeyDown(kVkIsoSection, 0, "", true).code,
+            "Backquote");
+  EXPECT_EQ(translator.OnKeyDown(kVkGrave, 0, "", true).code,
+            "IntlBackslash");
+  EXPECT_EQ(translator.OnKeyDown(kVkR, 0, "", true).code, "KeyR");
 }
 
 TEST(AplKeyTranslatorTest, SidesFromTheEvent) {
