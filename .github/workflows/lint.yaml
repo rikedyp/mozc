@@ -1,5 +1,6 @@
+# Copyright 2026, Dyalog Ltd.
+
 name: CI for Lint checks
-# https://github.com/google/mozc/blob/master/docs/build_mozc_in_docker.md
 
 # Run on push.
 on: push

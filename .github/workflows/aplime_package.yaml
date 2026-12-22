@@ -1,0 +1,192 @@
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
+name: APL IME packages
+# docs/packaging.md: builds and tests the installers of all
+# three platforms on every push, and keeps them as workflow artifacts. A tag
+# v<version> also attaches them to a draft GitHub release, for a person to
+# check and publish.
+
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: false
+          persist-credentials: false
+
+      # Builds in docker/aplime_linux_package (Ubuntu 24.04), so the packages
+      # need glibc 2.39 or newer.
+      - name: package_linux_in_container.sh
+        env:
+          APLIME_CONTAINER_ENGINE: docker
+        run: src/build_tools/aplime/package_linux_in_container.sh
+
+      # Installs them on Ubuntu 24.04 and 26.04, Debian 13 and Fedora 44 and
+      # 45, and runs the IBus end-to-end test on the installed .rpm.
+      - name: test_linux_packages.sh
+        env:
+          APLIME_CONTAINER_ENGINE: docker
+        run: src/build_tools/aplime/test_linux_packages.sh
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: linux-${{ matrix.arch }}
+          path: out/packages/*
+          if-no-files-found: error
+
+  macos:
+    # Intel, as in aplime.yaml; the app is universal either way.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: false
+          persist-credentials: false
+
+      # Unsigned until signing secrets are set up (package_macos.sh lists the
+      # variables that turn signing and notarisation on).
+      - name: package_macos.sh
+        working-directory: ./src
+        env:
+          ANDROID_NDK_HOME: ""
+        run: build_tools/aplime/package_macos.sh
+
+      # Installs it as an administrator would, and checks what landed.
+      - name: Install
+        run: |
+          pkg=$(ls out/packages/aplime-*-macos.pkg)
+          sudo installer -pkg "$pkg" -target /
+          app="/Library/Input Methods/AplIme.app"
+          lipo -archs "$app/Contents/MacOS/AplIme"
+          codesign --verify --strict "$app"
+          defaults read "$app/Contents/Info" CFBundleShortVersionString
+          "$app/Contents/MacOS/AplIme" --status || true
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: macos
+          path: out/packages/*.pkg
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 150
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Try to restore update_deps cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: src/third_party_cache
+          key: update_deps-aplime-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/build_tools/update_deps.py') }}
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install Dependencies
+        shell: pwsh
+        working-directory: .\src
+        run: |
+          python build_tools/update_deps.py
+
+      # The image has Inno Setup 6; the installer script needs 7.
+      - name: Install Inno Setup 7
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe'
+          $sha256 = '8A5A6711C3766A6E5FB74F280BA0E3551E719CE94538D901FDBD1F8F9920B3F0'
+          $exe = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $exe
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $sha256) {
+            throw 'Inno Setup installer checksum mismatch'
+          }
+          Start-Process -Wait -FilePath $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/ALLUSERS'
+          "APLIME_ISCC=$env:ProgramFiles\Inno Setup 7\ISCC.exe" >> $env:GITHUB_ENV
+
+      - name: package_windows.ps1
+        shell: pwsh
+        working-directory: .\src
+        env:
+          ANDROID_NDK_HOME: ""
+        run: |
+          .\build_tools\aplime\package_windows.ps1
+
+      - name: test_windows_package.ps1
+        shell: pwsh
+        working-directory: .\src
+        run: |
+          $setup = Get-ChildItem ..\out\packages\aplime-*-windows-x64-setup.exe
+          .\build_tools\aplime\test_windows_package.ps1 $setup.FullName
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: windows
+          path: out/packages/*.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, macos, windows]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: packages
+          merge-multiple: true
+
+      # A draft: nothing is public until someone checks it and publishes it.
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l packages
+          gh release create "$TAG" packages/* --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --title "APL IME ${TAG#v}" --generate-notes

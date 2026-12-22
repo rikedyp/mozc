@@ -1,4 +1,7 @@
-# Dyalog APL en-US (US PC keyboard) shifting layout.
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
+# APL en-US (US PC keyboard) shifting layout.
 #
 # Source: the "Dyalog APL/en-US keyboard" diagram at
 # https://dfns.dyalog.com/n_keyboards.htm (read 2026-12-15). Every glyph is on

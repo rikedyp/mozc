@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -184,49 +185,6 @@ HRESULT TryGetLocalAppData(std::string* dir) {
 HRESULT __declspec(nothrow) SafeTryGetLocalAppData(std::string* dir) {
   __try {
     return TryGetLocalAppData(dir);
-  } __except (EXCEPTION_EXECUTE_HANDLER) {
-    return E_UNEXPECTED;
-  }
-}
-
-HRESULT TryProgramFilesPath(std::string* path) {
-  if (path == nullptr) {
-    return E_FAIL;
-  }
-  path->clear();
-
-  wchar_t program_files_path_buffer[MAX_PATH] = {};
-  // For historical reasons Mozc executables have been installed under
-  // %ProgramFiles(x86)%.
-  // TODO(https://github.com/google/mozc/issues/1086): Stop using "(x86)".
-  const HRESULT result =
-      ::SHGetFolderPathW(nullptr, CSIDL_PROGRAM_FILESX86, nullptr,
-                         SHGFP_TYPE_CURRENT, program_files_path_buffer);
-  if (FAILED(result)) {
-    return result;
-  }
-
-  const std::string program_files =
-      win32::WideToUtf8(program_files_path_buffer);
-  if (program_files.empty()) {
-    return E_FAIL;
-  }
-  *path = program_files;
-  return S_OK;
-}
-
-// b/5707813 implies that the Shell API causes an exception in some cases.
-// In order to avoid potential infinite loops in call_once, the cached value
-// must be computed by an exception-free function.
-// Note that __try and __except does not guarantees that any destruction
-// of internal C++ objects when a non-C++ exception occurs except that
-// /EHa compiler option is specified.
-// Do not use /EHs option, otherwise we must admit potential
-// memory leaks when any non-C++ exception occurs in TryProgramFilesPath.
-// See http://msdn.microsoft.com/en-us/library/1deeycx5.aspx
-HRESULT __declspec(nothrow) SafeTryProgramFilesPath(std::string* path) {
-  __try {
-    return TryProgramFilesPath(path);
   } __except (EXCEPTION_EXECUTE_HANDLER) {
     return E_UNEXPECTED;
   }
@@ -569,18 +527,6 @@ const std::optional<std::wstring>& WinUtil::GetSystem32Path() {
         return std::wstring(path_buffer);
       }());
   return *dir;
-}
-
-const std::optional<std::string>& WinUtil::GetProgramFilesX86Path() {
-  static const absl::NoDestructor<std::optional<std::string>> path(
-      []() -> std::optional<std::string> {
-        std::string program_files;
-        if (SUCCEEDED(SafeTryProgramFilesPath(&program_files))) {
-          return program_files;
-        }
-        return std::nullopt;
-      }());
-  return *path;
 }
 
 const std::optional<std::string>& WinUtil::GetLocalAppDataPath() {

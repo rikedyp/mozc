@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -30,18 +31,12 @@
 load(
     "//:build_defs.bzl",
     "mozc_cc_library",
-    "mozc_cc_test",
     "mozc_objc_library",
     "mozc_select",
 )
 load("//bazel:run_build_tool.bzl", "mozc_run_build_tool")
 
 package(default_visibility = ["//:__subpackages__"])
-
-alias(
-    name = "testing",
-    actual = "gunit_main",
-)
 
 mozc_run_build_tool(
     name = "gen_mozc_data_dir_header",
@@ -101,28 +96,6 @@ mozc_cc_library(
 )
 
 mozc_cc_library(
-    name = "test_peer",
-    hdrs = ["test_peer.h"],
-)
-
-mozc_cc_library(
-    name = "testing_util",
-    testonly = True,
-    srcs = ["testing_util.cc"],
-    hdrs = ["testing_util.h"],
-    deps = [
-        ":gunit",
-        "//base/protobuf:descriptor",
-        "//base/protobuf:message",
-        "//base/protobuf:text_format",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/strings:string_view",
-    ],
-)
-
-mozc_cc_library(
     name = "gunit",
     testonly = True,
     srcs = [],
@@ -147,7 +120,7 @@ mozc_objc_library(
     ],
     tags = [
         "avoid_dep",
-    ],  # The overwhelming majority of the build targets in mozc are C++.
+    ],  # The overwhelming majority of the build targets are C++.
     deps = [
         "@com_google_googletest//:gtest",
         "@google_toolbox_for_mac//:GTM_GoogleTestRunner_GTM_USING_XCTEST",  # fixdeps: keep
@@ -176,18 +149,5 @@ mozc_cc_library(
         "@com_google_absl//absl/status:statusor",
         "@com_google_absl//absl/strings",
         "@com_google_absl//absl/types:span",
-    ],
-)
-
-mozc_cc_test(
-    name = "mozctest_test",
-    srcs = ["mozctest_test.cc"],
-    data = ["mozctest_test.cc"],
-    deps = [
-        ":gunit_main",
-        ":mozctest",
-        "//base:file_util",
-        "//base:system_util",
-        "//base/file:temp_dir",
     ],
 )

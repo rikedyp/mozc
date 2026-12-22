@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -33,9 +34,9 @@ package mozc.ibus;
 
 message Config {
   repeated Engine engines = 1;
-  // Whether IME is on (i.e. Hiragana mode) in the initial state.
+  // Not used. Accepted so that files that set it still parse.
   optional bool active_on_launch = 2;
-  // Configurations for 'mozc_renderer'.
+  // Not used. Accepted so that files that set it still parse.
   optional MozcRendererConfig mozc_renderer = 3;
 }
 
@@ -60,6 +61,9 @@ message Engine {
   // Composition mode switched every time this engine is enabled.
   // The value NONE does not change the composition mode.
   optional CompositionMode composition_mode = 8 [default = NONE];
+  // The language the desktop lists the engine under, e.g. "fr_CA"
+  // for an engine on the Canadian French layout. Unset means "en".
+  optional string language = 9;
 }
 
 message MozcRendererConfig {

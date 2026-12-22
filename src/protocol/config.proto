@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -27,7 +28,8 @@
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-// Protocol messages to be used for mozc configuration.
+// The settings file. The APL IME reads and writes only apl_config, and
+// keeps the other fields as they are.
 syntax = "proto2";
 
 package mozc.config;
@@ -117,11 +119,8 @@ message Config {
   enum SessionKeymap {
     // If NONE is selected, it will be replaced with MSIME or KOTOERI.
     // NONE is used only for a placeholder, so a configuration program
-    // should not show NONE as one of selections.  NONE should be the
-    // last of the items due to the limitation of the Qt GUI's
-    // implementation. Note that keymap number should be correspoinding
-    // to the index of QComboBox in config dialog. Since NONE is not
-    // used, we set -1 here.
+    // should not show NONE as one of selections.  Since
+    // NONE is not used, we set -1 here.
     NONE = -1;
     CUSTOM = 0;
     ATOK = 1;
@@ -166,12 +165,11 @@ message Config {
   optional FundamentalCharacterForm space_character_form = 47
       [default = FUNDAMENTAL_INPUT_MODE];
 
-  // If this flag is true, Mozc toggles preedit method with some predefined
-  // key events when IME is turned on.  Otherwise, Mozc ignores such kind of
+  // If this flag is true, the IME toggles preedit method with some predefined
+  // key events when IME is turned on.  Otherwise, it ignores such kind of
   // key events so that their preferred can be preserved even when the toggle
   // key is pressed by accident.
-  // As for Mozc, only Windows client supports such kind of toggle so this flag
-  // is currently valid only on Windows.
+  // This flag is valid only on Windows.
   //
   // Background:
   //   Traditional Japanese IMEs have used "Roma-Ji" key in Japanese 106/109
@@ -262,7 +260,7 @@ message Config {
   // Mac-original JIS key layout has "yen-sign" key which generates
   // U+00A5 instead of U+005C and sometimes users get troubles with
   // them because they expect backslashes which are rendered as
-  // yen-sign.  If this configuration is BACKSLASH, Mozc will
+  // yen-sign.  If this configuration is BACKSLASH, the IME will
   // interpret U+005C even when the original key event is U+00A5.
   optional YenSignCharacter yen_sign_character = 63 [default = YEN_SIGN];
 
@@ -380,25 +378,33 @@ message Config {
   //
   // APL IME (2000-2099)
   //
-  // Fields added by the APL IME fork. The range is kept well away from
-  // upstream's field numbers so that upstream merges do not collide.
+  // The settings of the APL IME, the only fields it reads.
   message AplConfig {
     // Locale of the APL shifting layout, e.g. "en-GB". Empty turns APL
-    // shifting input off, and the IME behaves as upstream Mozc.
+    // input off.
     optional string layout = 1;
 
     // Which keys act as the APL shift key. Any combination may be enabled.
     // AltGr is the right Alt key. On layouts with AltGr, Windows also reports
     // a (fake) left Ctrl with it, which is not treated as Left Ctrl here.
-    // Right Ctrl is on by default because a Windows text service runs on the
-    // US layout, where the right Alt is a plain Alt that does not reach it.
-    optional bool shift_altgr = 2 [default = true];
+    // Only Right Ctrl is on by default.
+    optional bool shift_altgr = 2 [default = false];
     optional bool shift_left_ctrl = 3 [default = false];
     optional bool shift_right_ctrl = 4 [default = true];
-    // The Windows key, the Command key on macOS, Super on Linux: either side.
-    // Desktop shortcuts that use this key and a key with an APL glyph stop
-    // working while the IME is active.
+    // The Command key on macOS, Super on Linux: either side. Desktop
+    // shortcuts that use this key and a key with an APL glyph stop working
+    // while the IME is active. Not used on Windows, which keeps too many
+    // Windows-key chords for itself.
     optional bool shift_meta = 5 [default = false];
+
+    // The prefix key, as the character it types (e.g. "`"). Empty for none.
+    optional string prefix_key = 6;
+
+    // Left Alt. Alt+letter menu shortcuts stop working for the keys that
+    // have an APL glyph.
+    optional bool shift_left_alt = 7 [default = false];
+    // Caps Lock, held like the other shift keys. See apl/settings.h.
+    optional bool shift_caps_lock = 8 [default = false];
   }
   optional AplConfig apl_config = 2000;
 }

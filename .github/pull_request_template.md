@@ -1,16 +1,28 @@
-## Description
-A clear and concise description of this pull request.
+## Summary
 
-## Issue IDs
-Issue and/or discussion IDs related to this pull request.
+A short description of the change and the motivation for it.
 
-## Steps to test new behaviors (if any)
-A clear and concise description about how to verify new behaviors (if any).
- - OS: [e.g. Windows 11, macOS 13.1, etc]
- - Steps:
-   1. ...
-   2. ...
-   3. Confirm ...
+## Related issues
 
-## Additional context
-Add any other context about the pull request here.
+Closes #
+Refs #
+
+## Changes
+
+-
+-
+-
+
+## Testing
+
+How you verified that the change works. Include the platforms you tested on, the
+commands you ran, and sample output or screenshots as appropriate.
+
+## Checklist
+
+- [ ] The change is focused on a single logical concern.
+- [ ] Documentation has been updated where relevant.
+- [ ] Tests have been added or updated where relevant.
+- [ ] Changed source files have a `Copyright <year>, Dyalog Ltd.` line.
+- [ ] I agree that this contribution may be released under the repository's
+      licence (BSD-3-Clause).

@@ -1,0 +1,253 @@
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
+# The APL IME's Windows frontend: a TSF text service that runs the APL core
+# in-process, its settings program, and a register
+# tool for testing. See docs/build_aplime.md.
+#
+# key_translator and layout_check hold the rules and have no Windows
+# headers; the rest is Windows only.
+
+load(
+    "//:build_defs.bzl",
+    "MOZC_TAGS",
+    "mozc_cc_library",
+    "mozc_cc_test",
+    "mozc_win32_cc_prod_binary",
+    "mozc_win32_resource",
+)
+
+package(default_visibility = ["//visibility:private"])
+
+mozc_cc_library(
+    name = "key_translator",
+    srcs = ["key_translator.cc"],
+    hdrs = ["key_translator.h"],
+    deps = [
+        "//apl:core",
+        "//base:dom_code",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "key_translator_test",
+    size = "small",
+    srcs = ["key_translator_test.cc"],
+    deps = [
+        ":key_translator",
+        "//apl:core",
+        "//apl:settings",
+        "//testing:gunit_main",
+    ],
+)
+
+mozc_cc_library(
+    name = "layout_check",
+    srcs = ["layout_check.cc"],
+    hdrs = ["layout_check.h"],
+    deps = [
+        "//apl:layout",
+        "//apl:settings",
+        "//base:dom_code",
+        "@com_google_absl//absl/container:flat_hash_map",
+        "@com_google_absl//absl/functional:function_ref",
+        "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/strings:str_format",
+    ],
+)
+
+mozc_cc_test(
+    name = "layout_check_test",
+    size = "small",
+    srcs = ["layout_check_test.cc"],
+    deps = [
+        ":layout_check",
+        "//apl:settings",
+        "//testing:gunit_main",
+        "@com_google_absl//absl/strings:str_format",
+    ],
+)
+
+mozc_cc_library(
+    name = "windows_keyboard",
+    srcs = ["windows_keyboard.cc"],
+    hdrs = ["windows_keyboard.h"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        ":layout_check",
+        "//base/win32:wide_char",
+        "//win32/base:tsf_profile",
+    ],
+)
+
+mozc_cc_test(
+    name = "windows_keyboard_test",
+    size = "small",
+    srcs = ["windows_keyboard_test.cc"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        ":layout_check",
+        ":windows_keyboard",
+        "//testing:gunit_main",
+    ],
+)
+
+mozc_cc_library(
+    name = "settings_acl",
+    srcs = ["settings_acl.cc"],
+    hdrs = ["settings_acl.h"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        "//apl:settings",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/strings",
+    ],
+)
+
+mozc_cc_test(
+    name = "settings_acl_test",
+    size = "small",
+    srcs = ["settings_acl_test.cc"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        ":settings_acl",
+        "//apl:settings",
+        "//testing:gunit_main",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+    ],
+)
+
+# The text service DLL. It links the APL core and nothing of the server,
+# session, client, IPC or renderer.
+mozc_win32_resource(
+    name = "aplime_tip_resource",
+    codepage = 65001,
+    rc_files = ["aplime_tip.rc"],
+    resources = [
+        "//data/images/win:product_icon.ico",
+        "//win32/base:display_name_resource_h_for_rc",
+    ],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+)
+
+mozc_cc_library(
+    name = "text_service",
+    srcs = ["text_service.cc"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        ":key_translator",
+        "//apl:core",
+        "//apl:layout",
+        "//apl:settings",
+        "//apl:settings_path",
+        "//base:dom_code",
+        "//base/win32:wide_char",
+        "//win32/base:text_icon",
+        "//win32/base:tsf_profile",
+        "@com_google_absl//absl/strings",
+    ],
+    alwayslink = True,
+)
+
+mozc_win32_cc_prod_binary(
+    name = "aplime_tip64",
+    executable_name_map = {
+        "Mozc": "aplime_tip64.dll",
+        "GoogleJapaneseInput": "aplime_tip64.dll",
+    },
+    linkshared = True,
+    platform = "//:windows-x86_64",
+    static_crt = True,
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    win_def_file = "aplime_tip.def",
+    deps = [
+        ":aplime_tip_resource",
+        ":text_service",
+    ],
+)
+
+# For 32-bit apps. Not built by check_windows.ps1 (it needs a second,
+# 32-bit build of the dependencies); see docs/build_aplime.md.
+mozc_win32_cc_prod_binary(
+    name = "aplime_tip32",
+    executable_name_map = {
+        "Mozc": "aplime_tip32.dll",
+        "GoogleJapaneseInput": "aplime_tip32.dll",
+    },
+    linkshared = True,
+    platform = "//:windows-x86_32",
+    static_crt = True,
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    win_def_file = "aplime_tip.def",
+    deps = [
+        ":aplime_tip_resource",
+        ":text_service",
+    ],
+)
+
+mozc_win32_cc_prod_binary(
+    name = "aplime_register",
+    srcs = ["register_main.cc"],
+    executable_name_map = {
+        "Mozc": "aplime_register.exe",
+        "GoogleJapaneseInput": "aplime_register.exe",
+    },
+    platform = "//:windows-x86_64",
+    static_crt = True,
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        "//win32/base:tsf_profile",
+        "//win32/base:tsf_registrar",
+    ],
+)
+
+mozc_win32_resource(
+    name = "aplime_settings_resource",
+    codepage = 65001,
+    manifests = ["aplime_settings.exe.manifest"],
+    rc_files = ["settings.rc"],
+    resources = ["settings_resource.h"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+)
+
+mozc_win32_cc_prod_binary(
+    name = "aplime_settings",
+    srcs = [
+        "settings_main.cc",
+        "settings_resource.h",
+    ],
+    executable_name_map = {
+        "Mozc": "aplime_settings.exe",
+        "GoogleJapaneseInput": "aplime_settings.exe",
+    },
+    linkopts = ["/SUBSYSTEM:WINDOWS"],
+    platform = "//:windows-x86_64",
+    static_crt = True,
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        ":aplime_settings_resource",
+        ":layout_check",
+        ":settings_acl",
+        ":windows_keyboard",
+        "//apl:layout",
+        "//apl:settings",
+        "//apl:settings_path",
+        "//base/win32:wide_char",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+    ],
+)

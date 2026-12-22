@@ -1,5 +1,6 @@
-# Mozc project expects all the checked out text files to have LF line ending
-# not only on mac/Linux but also on Windows.
+# Copyright 2026, Dyalog Ltd.
+
+# Checked-out text files have LF line endings on every platform.
 # See https://stackoverflow.com/a/42135910
 * text=auto eol=lf
 

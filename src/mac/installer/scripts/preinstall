@@ -1,0 +1,9 @@
+#!/bin/bash
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
+# Runs as root before the APL IME is installed or upgraded. Stops the
+# running input method, so that apps get the new one when they next use it
+# (macOS starts it again on demand).
+pkill -x AplIme 2>/dev/null || true
+exit 0

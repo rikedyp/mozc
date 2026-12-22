@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -76,7 +77,6 @@ VERSION_PROPERTIES = [
     'REVISION',
     'TARGET_PLATFORM',
     'BUILD_OSS',
-    'QT_VERSION',
     'ENGINE_VERSION',
     'DATA_VERSION',
     ]
@@ -261,7 +261,6 @@ def GenerateVersionFile(version_template_path, version_path, target_platform,
       'REVISION=@REVISION@',
       'TARGET_PLATFORM=@TARGET_PLATFORM@',
       'BUILD_OSS=@BUILD_OSS@',
-      'QT_VERSION=@QT_VERSION@',
       'ENGINE_VERSION=@ENGINE_VERSION@',
       'DATA_VERSION=@DATA_VERSION@',
   ]) + '\n'

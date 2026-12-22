@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -35,13 +36,16 @@
 #include <string>
 
 #include "absl/flags/flag.h"
-#include "absl/log/check.h"
+#include "apl/settings_path.h"
 #include "base/init_mozc.h"
 #include "base/version.h"
+#include "unix/ibus/apl_engine.h"
+#include "unix/ibus/engine_interface.h"
 #include "unix/ibus/engine_registrar.h"
 #include "unix/ibus/ibus_config.h"
-#include "unix/ibus/mozc_engine.h"
+#include "unix/ibus/ibus_wrapper.h"
 #include "unix/ibus/path_util.h"
+#include "unix/ibus/xkb_layouts.h"
 
 ABSL_FLAG(bool, ibus, false, "The engine is started by ibus-daemon");
 ABSL_FLAG(bool, xml, false, "Output xml data for the engine.");
@@ -50,21 +54,11 @@ namespace mozc {
 namespace ibus {
 namespace {
 
-void IgnoreSigChild() {
-  // Don't wait() child process termination.
-  struct sigaction sa;
-  sa.sa_handler = SIG_IGN;
-  ::sigemptyset(&sa.sa_mask);
-  sa.sa_flags = 0;
-  CHECK_EQ(::sigaction(SIGCHLD, &sa, nullptr), 0);
-  // TODO(taku): move this function inside client::Session::LaunchTool
-}
-
 // Callback function to the "disconnected" signal to the bus object.
 void OnDisconnected(IBusBus* bus, void* null_data) { IbusWrapper::Quit(); }
 
 // Creates a IBusComponent object and add engine(s) to the object.
-IbusComponentWrapper GetIbusComponent() {
+IbusComponentWrapper GetIbusComponent(bool executed_by_ibus_daemon) {
   IbusComponentWrapper component(kComponentName, kComponentDescription,
                                  mozc::Version::GetMozcVersion(),
                                  kComponentLicense, kComponentAuthor,
@@ -73,23 +67,29 @@ IbusComponentWrapper GetIbusComponent() {
 
   mozc::IbusConfig ibus_config;
   ibus_config.Initialize();
+  // Every engine that --xml lists must be registered with the factory. When
+  // ibus-daemon starts the engine, it has the engines' details from --xml
+  // already and only the names matter, so skip the slow language names.
+  ibus_config.AddEngines(
+      SystemLayoutEngines(/*with_language_names=*/!executed_by_ibus_daemon));
   for (const Engine& engine : ibus_config.GetConfig().engines()) {
-    component.AddEngine(engine.name(), engine.longname(), kEngineDescription,
-                        kEngineLanguage, kComponentLicense, kComponentAuthor,
-                        icon_path, engine.layout());
+    component.AddEngine(
+        engine.name(), engine.longname(), kEngineDescription,
+        engine.has_language() ? engine.language() : kEngineLanguage,
+        kComponentLicense, kComponentAuthor, icon_path, engine.layout());
   }
   return component;
 }
 
-// Initializes ibus components and adds Mozc engine.
-void InitIbusComponent(IbusBusWrapper* bus, MozcEngine* engine,
+// Initializes ibus components and adds the engine.
+void InitIbusComponent(IbusBusWrapper* bus, EngineInterface* engine,
                        bool executed_by_ibus_daemon) {
   // Set callback on disconnected from Ibus.
   constexpr void* null_data = nullptr;
   bus->SignalConnect("disconnected", OnDisconnected, null_data);
 
   // Bind engine specifications in the user configuration to Ibus engine object.
-  IbusComponentWrapper component = GetIbusComponent();
+  IbusComponentWrapper component = GetIbusComponent(executed_by_ibus_daemon);
   const GType type_id = RegisterEngine(engine);
   bus->AddEngines(component.GetEngineNames(), type_id);
 
@@ -104,15 +104,18 @@ void InitIbusComponent(IbusBusWrapper* bus, MozcEngine* engine,
 void OutputXml() {
   IbusConfig ibus_config;
   ibus_config.Initialize();
+  // After the engines of ibus_config.textproto (by default the one
+  // "apl-ime" engine that follows the current layout), one engine per XKB
+  // layout. IBus runs this only when it rebuilds its registry cache.
+  ibus_config.AddEngines(SystemLayoutEngines());
   std::cout << ibus_config.GetEnginesXml() << std::endl;
 }
 
 void RunIbus() {
   IbusWrapper::Init();
   IbusBusWrapper bus;
-  MozcEngine engine;
+  AplEngine engine(apl::DefaultSettingsPath(), kEngineSetup);
   InitIbusComponent(&bus, &engine, absl::GetFlag(FLAGS_ibus));
-  IgnoreSigChild();
   IbusWrapper::Main();
 }
 

@@ -1,132 +1,167 @@
-APL IME (work in progress)
-==========================
+# APL IME
 
-> [!WARNING]
-> This repository is a work-in-progress **input method editor (IME) for Dyalog
-> APL**, based on a fork of [Mozc](https://github.com/google/mozc). It is not
-> ready for general use yet.
+The APL IME is an input method for typing APL glyphs on Windows, macOS and
+Linux. Hold an **APL shift key**, press another key, and the glyph on that key
+is typed into the application you are using. Everything else you type works as
+before, with your own keyboard layout.
 
-The plan for the project is in
-[discussion #11](https://github.com/rikedyp/mozc/discussions/11).
+It is published by Dyalog Ltd. and works in any application, with any APL.
 
-Current status
---------------
+## Type your first glyph
 
-APL glyphs can be typed with a **shifting key**: you hold an APL shift key and
-press a character key, and the IME commits the APL glyph for that physical key.
-Glyphs come from the Dyalog keyboard layouts. Layouts are looked up by physical
-key position, so they work whatever the OS keyboard layout is.
+1. [Install](#install) the APL IME and choose it as your input method:
+   - **Windows**: press Win+Space and choose **APL IME**.
+   - **macOS**: choose **APL IME** in the input menu in the menu bar.
+   - **Linux**: add an APL input source in your desktop's keyboard settings,
+     then switch to it. On GNOME, Super+Space switches.
+2. Hold **Right Ctrl** and press **R**. You get `⍴`.
+3. Hold **Right Ctrl** and **Shift** and press **E**. You get `⍷`.
 
-* **Layouts:** en-GB (the default) and en-US.
-* **Shift keys:** set in `Config.apl_config`. Any combination of AltGr
-  (Right Alt), Right Ctrl, Left Ctrl and Meta (Windows/Super) can be enabled.
-  AltGr and Right Ctrl are on by default.
+If your keyboard has no Right Ctrl key, as on Mac laptops, choose another
+[shift key](#shift-keys) in the [settings](#settings).
 
-### Windows
+## Where the glyphs are
 
-* Registers as a text service under English (United Kingdom) as
-  **APL IME (UK)**, and opens on activation.
-* **Right Ctrl** is the shift key that works. A Windows text service runs on
-  the US layout whatever language it is registered for. On that layout Right
-  Alt is a plain Alt, and Alt chords never reach the text service, so AltGr
-  cannot be the shift key yet.
+This is the UK arrangement. The keys are named as on a UK keyboard, and `\` is
+the key to the left of Z.
 
-### Linux (IBus)
+```
+Key            `  1  2  3  4  5  6  7  8  9  0  -  =
+Shift key      ⋄  ¨  ¯  <  ≤  =  ≥  >  ≠  ∨  ∧  ×  ÷
+  and Shift    ⌺  ⌶  ⍫  ⍒  ⍋  ⌽  ⍉  ⊖  ⍟  ⍱  ⍲  !  ⌹
 
-* Registers with IBus as component `org.freedesktop.IBus.AplIme` with a single
-  `apl-ime` engine (**APL IME**). It has its own server binary
-  (`aplime_server`), profile directory and install prefix (`/opt/aplime` by
-  default), so it can be installed next to Mozc.
-* AltGr, Left/Right Ctrl and Meta all work as shift keys. Chords with a key
-  that isn't enabled, or with more than one modifier held, are left alone, so
-  desktop shortcuts keep working.
+Key            Q  W  E  R  T  Y  U  I  O  P  [  ]
+Shift key      ?  ⍵  ∊  ⍴  ~  ↑  ↓  ⍳  ○  *  ←  →
+  and Shift          ⍷     ⍨        ⍸  ⍥  ⍣  ⍞  ⍬
 
-Not done yet: macOS, other locales, picking the layout from the
-OS, a settings UI, and the prefix (e.g. backtick) input method. See the plan
-for the full roadmap.
+Key            A  S  D  F  G  H  J  K  L  ;  '
+Shift key      ⍺  ⌈  ⌊  _  ∇  ∆  ∘  '  ⎕  ⍎  ⍕
+  and Shift             ⍛        ⍤  ⌸  ⌷  ≡  ≢
 
-The rest of this README is the upstream Mozc README.
+Key            \  Z  X  C  V  B  N  M  ,  .  /
+Shift key      ⊢  ⊂  ⊃  ∩  ∪  ⊥  ⊤  |  ⍝  ⍀  ⌿
+  and Shift    ⊣  ⊆                    ⍪  ⍙  ⍠
+```
 
----
+The US arrangement differs in one place: `⊢` and `⊣` are on the `\` key at the
+end of the top letter row, because US keyboards have no key to the left of Z.
 
-[Mozc - a Japanese Input Method Editor designed for multi-platform](https://github.com/google/mozc)
-===================================
+The glyphs belong to the physical keys, not to the letters printed on them. On
+a French AZERTY keyboard, `⍵` is on the key labelled Z, which is where W is on
+a UK keyboard. Choosing UK or US moves only `⊢` and `⊣`; it does not change the
+keyboard layout you type ordinary text with.
 
-Copyright 2010-2026 Google LLC
+## Shift keys
 
-Mozc is a Japanese Input Method Editor (IME) designed for multi-platform such as
-Android OS, Apple macOS, Chromium OS, GNU/Linux and Microsoft Windows.  This
-OpenSource project originates from
-[Google Japanese Input](http://www.google.com/intl/ja/ime/).
+Only Right Ctrl is on at first. You can turn on any combination of these:
 
-Mozc is not an officially supported Google product.
+| Key | Windows | macOS | Linux |
+|---|:---:|:---:|:---:|
+| Right Ctrl (Right Control on a Mac) | yes | yes | yes |
+| Right Alt or AltGr (Right Option on a Mac) | yes | yes | yes |
+| Left Ctrl (Left Control on a Mac) | yes | yes | yes |
+| Left Alt (Left Option on a Mac) | yes | yes | yes |
+| Super (Command on a Mac), either side | no | yes | yes |
+| Caps Lock, held down | yes | no | no |
 
-Build Status
-------------
+A shift key takes over its combinations with the keys that have a glyph:
 
-| Linux | Windows | macOS | Android lib |
-|:-----:|:-------:|:-----:|:-----------:|
-| [![Linux](https://github.com/google/mozc/actions/workflows/linux.yaml/badge.svg)](https://github.com/google/mozc/actions/workflows/linux.yaml) | [![Windows](https://github.com/google/mozc/actions/workflows/windows.yaml/badge.svg)](https://github.com/google/mozc/actions/workflows/windows.yaml) | [![macOS](https://github.com/google/mozc/actions/workflows/macos.yaml/badge.svg)](https://github.com/google/mozc/actions/workflows/macos.yaml) | [![Android lib](https://github.com/google/mozc/actions/workflows/android.yaml/badge.svg)](https://github.com/google/mozc/actions/workflows/android.yaml) |
+- With **Left Ctrl**, shortcuts such as Ctrl+C type a glyph instead.
+- With **Left Alt**, so do Alt+letter menu shortcuts.
+- With **AltGr**, you lose the characters your layout types with AltGr on
+  those keys, such as `€` on a UK keyboard.
+- With **Command**, a combination that is also a menu shortcut goes to the
+  application's menu first.
+- With **Caps Lock**, the key no longer locks capitals.
 
+Combinations with keys that have no glyph, such as Ctrl+Tab, still work.
 
-What's Mozc?
-------------
-For historical reasons, the project name *Mozc* has two different meanings:
+## Install
 
-1. Internal code name of Google Japanese Input that is still commonly used
-   inside Google.
-2. Project name to release a subset of Google Japanese Input in the form of
-   source code under OSS license without any warranty nor user support.
+There is no release yet. When there is one, its installers will be on the
+[releases page](https://github.com/rikedyp/mozc/releases). Until then you can
+[build the APL IME](docs/build_aplime.md) and
+[its installers](docs/packaging.md) yourself, or, if you are signed in to
+GitHub, download the installers of a recent "APL IME packages" run from the
+[Actions page](https://github.com/rikedyp/mozc/actions).
 
-In this repository, *Mozc* means the second definition unless otherwise noted.
+These builds are not signed. macOS blocks an unsigned input method that was
+downloaded from the internet, so on a Mac you need to build it yourself.
 
-Detailed differences between Google Japanese Input and Mozc are described in [About Branding](docs/about_branding.md).
+| | Needs | Installer |
+|---|---|---|
+| Windows | Windows 11 on a 64-bit Intel or AMD processor | `aplime-<version>-windows-x64-setup.exe` |
+| macOS | macOS 12 or later, Apple silicon or Intel | `aplime-<version>-macos.pkg` |
+| Linux | IBus, on Ubuntu 24.04 or later, Debian 13 or current Fedora | `.deb` or `.rpm`, for x86-64 or ARM64 |
 
-For policies on vocabulary and conversion results, see
-[Vocabulary Policy](VOCABULARY_POLICY.md).
+**Windows.** Run the setup program as an administrator. It switches the APL IME
+on for the languages in your keyboard settings, so it appears in Win+Space
+under each of them. Other people who use the computer get it when they next
+sign in. Applications that are already open may need restarting.
 
-Build Instructions
-------------------
+**macOS.** Run the package as an administrator. If macOS asks whether to allow
+the input method, allow it. Other accounts add it in System Settings ›
+Keyboard › Input Sources.
 
-* [How to build Mozc for Android](docs/build_mozc_for_android.md): for Android library (`libmozc.so`)
-* [How to build Mozc for Linux](docs/build_mozc_for_linux.md): for Linux desktop
-* [How to build Mozc for macOS](docs/build_mozc_in_osx.md): for macOS build
-* [How to build Mozc for Windows](docs/build_mozc_in_windows.md): for Windows
+**Linux.** Install the package, then log out and in again, or run
+`ibus restart`. Add an APL input source in your keyboard settings:
 
-Release Plan
-------------
+- There is one for each keyboard layout, listed under the layout's language,
+  such as "French (Canada, APL)". It can replace your ordinary input source,
+  because it types plain text with the same layout.
+- "English (APL IME)" keeps whichever layout is active.
 
-tl;dr. **There is no stable version.**
+## Settings
 
-As described in [About Branding](docs/about_branding.md) page, Google does
-not promise any official QA for OSS Mozc project.  Because of this,
-Mozc does not have a concept of *Stable Release*.  Instead we change version
-number every time when we introduce non-trivial change.  If you are
-interested in packaging Mozc source code, or developing your own products
-based on Mozc, feel free to pick up any version.  They should be equally
-stable (or equally unstable) in terms of no official QA process.
+Open the settings from:
 
-[Release History](docs/release_history.md) page may have additional
-information and useful links about recent changes.
+- **Windows**: the APL IME's icon (⍺) in the taskbar, or "APL IME Settings" in
+  the Start menu.
+- **macOS**: Preferences in the input menu, while the APL IME is selected.
+- **Linux**: Preferences in the input source menu, or in GNOME's keyboard
+  settings.
 
-License
--------
+You can choose the UK or US key positions and the shift keys. There is also a
+box for a prefix key, which is saved but does nothing yet. A change applies
+when you next move to another window or text field.
 
-All Mozc code written by Google is released under
-[The BSD 3-Clause License](http://opensource.org/licenses/BSD-3-Clause).
-For third party code under [src/third_party](src/third_party) directory,
-see each sub directory to find the copyright notice.  Note also that
-outside [src/third_party](src/third_party) following directories contain
-third party code.
+On Windows, the settings also check your keyboard setup. If the APL IME is
+missing from Win+Space, or types plain text with the US layout, press
+**Repair**.
 
-### [src/data/dictionary_oss/](src/data/dictionary_oss)
-Mixed.
-See [src/data/dictionary_oss/README.txt](src/data/dictionary_oss/README.txt)
+## Known limits
 
-### [src/data/test/dictionary/](src/data/test/dictionary)
-The same as [src/data/dictionary_oss/](src/data/dictionary_oss).
-See [src/data/dictionary_oss/README.txt](src/data/dictionary_oss/README.txt)
+- Glyphs can be typed only with a shift key. Typing them with a prefix key,
+  such as a backtick, is [not available yet](https://github.com/rikedyp/mozc/issues/4).
+- Some keyboard layouts use Right Ctrl for characters of their own, for example
+  Canadian Multilingual Standard. Choose another shift key there.
+- **Windows**: if one language has several keyboards, the APL IME always types
+  plain text with the same one of them. To use APL with each keyboard, put each
+  under its own language.
+- **Windows**: there is no version for Windows on ARM.
+- **macOS**: plain text follows the keyboard layout you selected last. To
+  change it, choose the layout in the input menu, then choose APL IME again.
+- **Linux**: password fields get plain text only, and only IBus is supported.
 
-### [src/data/test/stress_test/](src/data/test/stress_test)
-Public Domain.  See the comment in
-[src/data/test/stress_test/sentences.txt](src/data/test/stress_test/sentences.txt)
+Please report problems in the
+[issue tracker](https://github.com/rikedyp/mozc/issues).
+
+## For developers
+
+- [How the APL IME works](docs/how_it_works.md)
+- [Building, testing and installing by hand](docs/build_aplime.md)
+- [Making the installers](docs/packaging.md)
+- [Contributing](CONTRIBUTING.md)
+
+## Licence
+
+The APL IME is released under the [BSD 3-Clause License](LICENSE). It is built
+on [Mozc](https://github.com/google/mozc), Google's open-source input method.
+
+Code from Mozc is copyright Google Inc.; code written for the APL IME is
+copyright Dyalog Ltd. Each source file's header says which.
+[src/base/dom_code_data.inc](src/base/dom_code_data.inc) comes from Chromium
+and keeps its own notice. Libraries that Bazel fetches at build time are under
+their own licences;
+[credits_en.html](src/data/installer/credits_en.html) lists those that ship in
+the APL IME.

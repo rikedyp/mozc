@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -54,25 +55,90 @@ static const GUID kGoogleJapaneseInputProfile = {
 
 #else  // GOOGLE_JAPANESE_INPUT_BUILD
 
-// {DBD48670-8B9A-42BF-9726-CB6C1433F8B7}
+// {B8181C8C-894C-41D7-9280-B251C161940E}
 static const GUID kAplImeTextService = {
-    0xdbd48670,
-    0x8b9a,
-    0x42bf,
-    {0x97, 0x26, 0xcb, 0x6c, 0x14, 0x33, 0xf8, 0xb7}};
+    0xb8181c8c,
+    0x894c,
+    0x41d7,
+    {0x92, 0x80, 0xb2, 0x51, 0xc1, 0x61, 0x94, 0x0e}};
 
-// {BC87A71D-1DD9-4F7B-BC72-1741B7E9041B}
+// {C5331520-2F3E-4C31-8801-D8B8D8BCEA8C}
 static const GUID kAplImeProfile = {
-    0xbc87a71d,
-    0x1dd9,
-    0x4f7b,
-    {0xbc, 0x72, 0x17, 0x41, 0xb7, 0xe9, 0x04, 0x1b}};
+    0xc5331520,
+    0x2f3e,
+    0x4c31,
+    {0x88, 0x01, 0xd8, 0xb8, 0xd8, 0xbc, 0xea, 0x8c}};
 
 #endif  // GOOGLE_JAPANESE_INPUT_BUILD
 
 // Represents the language ID of this text service.
 const LANGID kTextServiceLanguage =
     MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_UK);
+
+// The languages the IME is registered under: the one place this list lives.
+// The APL glyphs are found by physical key, so the IME works with any
+// language whose keyboards are Latin-script typewriter layouts; under each,
+// plain typing follows that language's own keyboard. Registration is
+// switched off by default (see TsfRegistrar::RegisterProfiles), so an entry
+// costs nothing for people who do not have that language. The list covers
+// the European and other Latin-script languages in Windows' keyboard settings. Add a language here to offer the IME under it.
+constexpr LANGID kSupportedLanguages[] = {
+    // English
+    0x0809,  // en-GB
+    0x0409,  // en-US
+    0x1009,  // en-CA
+    0x0C09,  // en-AU
+    0x1409,  // en-NZ
+    0x1809,  // en-IE
+    0x1C09,  // en-ZA
+    0x4009,  // en-IN
+    0x4809,  // en-SG
+    // French
+    0x040C,  // fr-FR
+    0x0C0C,  // fr-CA
+    0x080C,  // fr-BE
+    0x100C,  // fr-CH
+    0x140C,  // fr-LU
+    // German
+    0x0407,  // de-DE
+    0x0C07,  // de-AT
+    0x0807,  // de-CH
+    0x1007,  // de-LU
+    // Nordic
+    0x0406,  // da-DK
+    0x041D,  // sv-SE
+    0x081D,  // sv-FI
+    0x040B,  // fi-FI
+    0x0414,  // nb-NO
+    0x0814,  // nn-NO
+    0x040F,  // is-IS
+    // Other Western European
+    0x0413,  // nl-NL
+    0x0813,  // nl-BE
+    0x0410,  // it-IT
+    0x0810,  // it-CH
+    0x0C0A,  // es-ES
+    0x080A,  // es-MX
+    0x540A,  // es-US
+    0x0403,  // ca-ES
+    0x0816,  // pt-PT
+    0x0416,  // pt-BR
+    0x083C,  // ga-IE
+    0x0452,  // cy-GB
+    0x043A,  // mt-MT
+    // Central and Eastern European (Latin script)
+    0x0415,  // pl-PL
+    0x0405,  // cs-CZ
+    0x041B,  // sk-SK
+    0x040E,  // hu-HU
+    0x0424,  // sl-SI
+    0x041A,  // hr-HR
+    0x0418,  // ro-RO
+    0x0425,  // et-EE
+    0x0426,  // lv-LV
+    0x0427,  // lt-LT
+    0x041F,  // tr-TR
+};
 
 }  // namespace
 
@@ -93,6 +159,10 @@ const GUID& TsfProfile::GetProfileGuid() {
 }
 
 LANGID TsfProfile::GetLangId() { return kTextServiceLanguage; }
+
+std::span<const LANGID> TsfProfile::GetSupportedLangIds() {
+  return kSupportedLanguages;
+}
 
 int TsfProfile::GetIconIndex() { return 0; }
 

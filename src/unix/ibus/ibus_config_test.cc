@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -52,8 +53,9 @@ active_on_launch: False
 )";
   EXPECT_TRUE(config.LoadConfig(config_data));
 
-  // APL IME: the icon path depends on the install prefix in config.bzl, so it
-  // is taken from the generated main.h instead of being spelled out.
+  // The icon and settings dialog paths depend on the install prefix
+  // in config.bzl, so they are taken from the generated main.h instead of
+  // being spelled out.
   const std::string expected_xml = std::string(R"(<engines>
 <engine>
   <description>APL IME (APL Input Method)</description>
@@ -62,7 +64,7 @@ active_on_launch: False
   <rank>80</rank>
   <icon_prop_key>InputMode</icon_prop_key>
   <symbol>あ</symbol>
-  <setup></setup>
+  <setup>)" + kEngineSetup + R"(</setup>
   <name>mozc-jp</name>
   <longname>Mozc</longname>
   <layout>default</layout>
@@ -72,6 +74,7 @@ active_on_launch: False
 </engines>
 )";
   EXPECT_EQ(config.GetEnginesXml(), expected_xml);
+  EXPECT_EQ(std::string(kEngineSetup), "/opt/aplime/lib/aplime-setup");
 }
 
 TEST(IbusConfigTest, NormalizeLayout) {
@@ -93,6 +96,37 @@ active_on_launch: False
   EXPECT_EQ(config_proto.engines(0).layout(), "nec_vndr/jp");
   EXPECT_EQ(config_proto.engines(0).layout_variant(), "Hello_World_");
   EXPECT_EQ(config_proto.engines(0).layout_option(), "09AZaz______________-");
+}
+
+// An engine on another layout is listed under that layout's language.
+TEST(IbusConfigTest, EngineLanguage) {
+  IbusConfig config;
+  EXPECT_TRUE(config.LoadConfig(R"(engines {
+  name : "apl-ime"
+  longname : "APL"
+  layout : "default"
+}
+engines {
+  name : "apl-ime-ca"
+  longname : "APL"
+  layout : "ca"
+  language : "fr_CA"
+}
+engines {
+  name : "apl-ime-odd"
+  longname : "APL"
+  layout : "us"
+  language : "<x>"
+}
+)"));
+  const std::string& xml = config.GetEnginesXml();
+  const size_t ca = xml.find("<name>apl-ime-ca</name>");
+  ASSERT_NE(ca, std::string::npos);
+  EXPECT_EQ(xml.find("<language>en</language>"),
+            xml.rfind("<language>en</language>"));
+  EXPECT_LT(xml.find("<language>en</language>"), ca);
+  EXPECT_NE(xml.find("<language>fr_CA</language>"), std::string::npos);
+  EXPECT_NE(xml.find("<language>&lt;x&gt;</language>"), std::string::npos);
 }
 
 }  // namespace ibus

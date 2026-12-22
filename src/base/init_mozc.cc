@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -107,7 +108,6 @@ void ParseCommandLineFlags(int argc, char** argv) {
 namespace mozc {
 void InitMozc(const char* arg0, int* argc, char*** argv) {
   absl::string_view program_name = (arg0 != nullptr ? arg0 : "");
-  mozc::SystemUtil::SetProgramInvocationName(program_name);
 
   SetUnhandledExceptionFilterForWindows();
   ParseCommandLineFlags(*argc, *argv);

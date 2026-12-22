@@ -1,17 +1,9 @@
 # mac
 
-`mac/` is the directory for the macOS specific implementation.
+The macOS frontend: `AplIme.app`, an InputMethodKit application
+(`//mac:aplime_macos`) with its settings window. `installer/` holds the files
+for the `.pkg`.
 
-It contains
-
-*   Installer
-*   Uninstaller
-*   Interface classes for macOS IMF (i.e. the subclass of `IMKInputController`).
-
-## English.lproj / Japanese.lproj
-
-Localized strings used for the menu bar.
-
-## Uninstaller / installer
-
-Installer and Uninstaller.
+See [How the APL IME works](../../docs/how_it_works.md#macos),
+[Building](../../docs/build_aplime.md#macos) and
+[Packaging](../../docs/packaging.md#macos-pkg).

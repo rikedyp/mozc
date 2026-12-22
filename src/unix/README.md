@@ -1,10 +1,10 @@
 # unix
 
-Directory for the Linux clients and packages.
+The Linux frontend.
 
-## Directories
+- [ibus/](ibus/): the engine for [IBus](https://github.com/ibus/ibus).
+- [setup/](setup/): the settings dialog (GTK 3).
 
-*   [emacs](https://github.com/google/mozc/blob/master/src/unix/emacs): Emacs client and a helper binary to
-    communicate with the Mozc converter server process.
-*   [ibus](https://github.com/google/mozc/blob/master/src/unix/ibus): Linux client and configuration files
-    for [Ibus](https://github.com/ibus/ibus) input method framework.
+See [How the APL IME works](../../docs/how_it_works.md#linux),
+[Building](../../docs/build_aplime.md#linux) and
+[Packaging](../../docs/packaging.md#linux-deb-and-rpm).

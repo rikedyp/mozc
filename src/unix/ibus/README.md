@@ -1,9 +1,7 @@
 # unix/ibus
 
-Directory for the Ibus client.
+The [IBus](https://github.com/ibus/ibus) engine, `ibus-engine-aplime`, built as
+`//unix/ibus:ibus_mozc`. `e2e/` holds its
+[end-to-end test](../../../docs/build_aplime.md#end-to-end-test).
 
-The Ibus client is a binary communicating with:
-
-*   [Ibus](https://github.com/ibus/ibus) input method framework (via D-bus),
-*   Mozc [converter server](https://github.com/google/mozc/blob/master/src/server) process (via IPC), and
-*   Mozc [candidate renderer](https://github.com/google/mozc/blob/master/src/renderer) process (via IPC).
+See [How the APL IME works](../../../docs/how_it_works.md#linux).

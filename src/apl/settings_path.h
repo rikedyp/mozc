@@ -1,0 +1,22 @@
+// Copyright 2026, Dyalog Ltd.
+// SPDX-License-Identifier: BSD-3-Clause
+
+// Where the APL IME settings file lives for the current user.
+
+#ifndef MOZC_APL_SETTINGS_PATH_H_
+#define MOZC_APL_SETTINGS_PATH_H_
+
+#include <filesystem>
+
+namespace mozc {
+namespace apl {
+
+// The per-user settings file: config1.db in the user profile directory
+// (~/.config/aplime on Linux). Frontends and settings dialogs pass it to
+// LoadSettings(), SaveSettings() and SettingsFile.
+std::filesystem::path DefaultSettingsPath();
+
+}  // namespace apl
+}  // namespace mozc
+
+#endif  // MOZC_APL_SETTINGS_PATH_H_

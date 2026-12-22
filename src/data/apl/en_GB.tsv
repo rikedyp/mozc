@@ -1,4 +1,7 @@
-# Dyalog APL en-GB (UK PC keyboard) shifting layout.
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
+# APL en-GB (UK PC keyboard) shifting layout.
 #
 # Source: the "Dyalog APL/en-GB keyboard" diagram at
 # https://dfns.dyalog.com/n_keyboards.htm (read 2026-12-15), cross-checked
@@ -9,8 +12,8 @@
 # Format: one row per physical key, columns separated by a TAB:
 #   code<TAB>apl<TAB>apl_shift
 #   code       W3C UI Events KeyboardEvent.code name of the physical key
-#              (https://www.w3.org/TR/uievents-code/), as carried in
-#              commands::KeyEvent::physical_key.
+#              (https://www.w3.org/TR/uievents-code/), as in
+#              apl::KeyInput::code.
 #   apl        glyph typed with the APL shift key held.
 #   apl_shift  glyph typed with the APL shift key and Shift held.
 # An empty or missing cell means the level has no glyph, and the key falls

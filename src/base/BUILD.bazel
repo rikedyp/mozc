@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -33,19 +34,15 @@ load(
     "//:build_defs.bzl",
     "mozc_cc_library",
     "mozc_cc_test",
-    "mozc_py_binary",
     "mozc_select",
     "mozc_select_release_channel",
 )
 load(
     "//:config.bzl",
-    "LINUX_MOZC_BROWSER_COMMAND",
-    "LINUX_MOZC_DOCUMENT_DIR",
+    "APLIME_MACOS_PROFILE_DIR_NAME",
     "LINUX_MOZC_PROFILE_DIR_NAME",
-    "LINUX_MOZC_SERVER_DIR",
 )
 load("//bazel:run_build_tool.bzl", "mozc_run_build_tool")
-load("//build_tools:embed_file.bzl", "mozc_embed_file")
 
 package(default_visibility = ["//:__subpackages__"])
 
@@ -122,84 +119,6 @@ mozc_cc_library(
         "@com_google_absl//absl/flags:flag",
         "@com_google_absl//absl/log",
         "@com_google_absl//absl/log:flags",
-    ],
-)
-
-mozc_cc_library(
-    name = "hash",
-    srcs = ["hash.cc"],
-    hdrs = ["hash.h"],
-    deps = [
-        "@com_google_absl//absl/hash:city",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/strings",
-    ],
-)
-
-mozc_cc_test(
-    name = "hash_test",
-    srcs = ["hash_test.cc"],
-    deps = [
-        ":hash",
-        "//testing:gunit_main",
-    ],
-)
-
-mozc_cc_library(
-    name = "clock",
-    srcs = ["clock.cc"],
-    hdrs = ["clock.h"],
-    deps = [
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_test(
-    name = "clock_test",
-    srcs = ["clock_test.cc"],
-    deps = [
-        ":clock",
-        ":clock_mock",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/strings:string_view",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_library(
-    name = "date_util",
-    srcs = ["date_util.cc"],
-    hdrs = ["date_util.h"],
-    deps = [
-        ":clock",
-        ":japanese_util",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_test(
-    name = "date_util_test",
-    size = "small",
-    srcs = ["date_util_test.cc"],
-    deps = [
-        ":clock_mock",
-        ":date_util",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_library(
-    name = "japanese_util",
-    hdrs = ["japanese_util.h"],
-    visibility = [
-        "//:__subpackages__",
-    ],
-    deps = [
-        "//base/strings:japanese",
-        "//base/strings/internal:double_array",
     ],
 )
 
@@ -309,33 +228,6 @@ mozc_cc_test(
 )
 
 mozc_cc_library(
-    name = "clock_mock",
-    testonly = True,
-    srcs = ["clock_mock.cc"],
-    hdrs = ["clock_mock.h"],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":clock",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/strings:string_view",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_test(
-    name = "clock_mock_test",
-    size = "small",
-    srcs = ["clock_mock_test.cc"],
-    deps = [
-        ":clock",
-        ":clock_mock",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/strings:string_view",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_library(
     name = "mmap",
     srcs = ["mmap.cc"],
     hdrs = ["mmap.h"],
@@ -436,18 +328,6 @@ mozc_cc_library(
 )
 
 mozc_cc_test(
-    name = "file_util_mock_test",
-    size = "small",
-    srcs = ["file_util_mock_test.cc"],
-    deps = [
-        ":file_util",
-        ":file_util_mock",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/status:statusor",
-    ],
-)
-
-mozc_cc_test(
     name = "file_util_test",
     size = "small",
     srcs = ["file_util_test.cc"],
@@ -477,31 +357,25 @@ mozc_cc_library(
     hdrs = ["system_util.h"],
     local_defines = mozc_select(
         linux = [
-            'MOZC_DOCUMENT_DIR=\\"' + LINUX_MOZC_DOCUMENT_DIR + '\\"',
             'MOZC_PROFILE_DIR_NAME=\\"' + LINUX_MOZC_PROFILE_DIR_NAME + '\\"',
-            'MOZC_SERVER_DIR=\\"' + LINUX_MOZC_SERVER_DIR + '\\"',
+        ],
+        macos = [
+            'MOZC_PROFILE_DIR_NAME=\\"' + APLIME_MACOS_PROFILE_DIR_NAME + '\\"',
         ],
     ),
     deps = [
         ":const",
         ":environ",
         ":file_util",
-        ":port",
-        "//bazel/win32:imm32",
         "@com_google_absl//absl/base:no_destructor",
-        "@com_google_absl//absl/container:fixed_array",
         "@com_google_absl//absl/log",
         "@com_google_absl//absl/log:check",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/strings",
         "@com_google_absl//absl/synchronization",
     ] + mozc_select(
-        android = [":android_util"],
-        apple = ["//base/mac:mac_util"],
-        windows = [
-            "//base/win32:wide_char",
-            "//base/win32:win_util",
-        ],
+        apple = ["//base/mac:user_directories"],
+        windows = ["//base/win32:win_util"],
     ),
 )
 
@@ -513,189 +387,8 @@ mozc_cc_test(
         ":environ_mock",
         ":file_util",
         ":file_util_mock",
-        ":port",
         ":system_util",
         "//testing:gunit_main",
-    ],
-)
-
-mozc_cc_library(
-    name = "android_util",
-    srcs = ["android_util.cc"],
-    hdrs = ["android_util.h"],
-    visibility = ["//visibility:private"],
-    deps = [
-        "@com_google_absl//absl/base:core_headers",
-        "@com_google_absl//absl/base:no_destructor",
-        "@com_google_absl//absl/container:flat_hash_map",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/synchronization",
-    ],
-)
-
-mozc_cc_test(
-    name = "android_util_test",
-    size = "small",
-    srcs = ["android_util_test.cc"],
-    visibility = ["//visibility:private"],
-    deps = [
-        ":android_util",
-        ":port",
-        "//testing:gunit_main",
-        "//testing:test_peer",
-    ],
-)
-
-mozc_cc_library(
-    name = "process",
-    srcs = ["process.cc"],
-    hdrs = ["process.h"],
-    local_defines = [
-        'MOZC_BROWSER_COMMAND=\\"' + LINUX_MOZC_BROWSER_COMMAND + '\\"',
-    ],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":const",
-        ":file_util",
-        ":port",
-        ":system_util",
-        ":vlog",
-        "//base/strings:pfchar",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/time",
-    ] + mozc_select(
-        macos = ["//base/mac:mac_process"],
-        windows = [
-            "//base/win32:wide_char",
-            "@com_microsoft_wil//:wil",
-        ],
-    ),
-)
-
-mozc_cc_library(
-    name = "process_mutex",
-    srcs = ["process_mutex.cc"],
-    hdrs = ["process_mutex.h"],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":file_util",
-        ":port",
-        ":system_util",
-        ":util",
-        ":vlog",
-        "//base/strings:pfchar",
-        "@com_google_absl//absl/base:core_headers",
-        "@com_google_absl//absl/base:no_destructor",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/synchronization",
-    ] + mozc_select(
-        default = [
-            "@com_google_absl//absl/container:flat_hash_map",
-            "@com_google_absl//absl/status",
-            "@com_google_absl//absl/status:statusor",
-        ],
-        windows = [
-            "//base/win32:wide_char",
-            "//base/win32:win_sandbox",
-            "@com_microsoft_wil//:wil",
-        ],
-    ),
-)
-
-mozc_cc_test(
-    name = "process_mutex_test",
-    size = "small",
-    srcs = ["process_mutex_test.cc"],
-    deps = [
-        ":file_util",
-        ":process_mutex",
-        "//testing:gunit_main",
-        "//testing:mozctest",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_library(
-    name = "run_level",
-    srcs = [
-        "run_level.cc",
-    ],
-    hdrs = ["run_level.h"],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":const",
-        ":system_util",
-        ":util",
-        "@com_google_absl//absl/strings",
-    ] + mozc_select(
-        windows = [
-            "//base/win32:wide_char",
-            "//base/win32:win_sandbox",
-            "@com_google_absl//absl/log:check",
-            "@com_microsoft_wil//:wil",
-        ],
-    ),
-)
-
-mozc_py_binary(
-    name = "gen_config_file_stream_data",
-    srcs = ["gen_config_file_stream_data.py"],
-)
-
-mozc_run_build_tool(
-    name = "config_file_stream_data",
-    outs = {
-        "--output": "config_file_stream_data.inc",
-    },
-    positional_srcs = [
-        "//data/preedit:composition_table",
-        "//data/keymap:keymap_files",
-    ],
-    tool = ":gen_config_file_stream_data",
-    visibility = ["//visibility:private"],
-)
-
-mozc_cc_library(
-    name = "config_file_stream",
-    srcs = ["config_file_stream.cc"],
-    hdrs = ["config_file_stream.h"],
-    textual_hdrs = [":config_file_stream_data"],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":file_stream",
-        ":file_util",
-        ":port",
-        ":system_util",
-        "@com_google_absl//absl/base:no_destructor",
-        "@com_google_absl//absl/container:flat_hash_map",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/strings",
-    ] + mozc_select(
-        windows = [
-            "//base/win32:win_sandbox",
-            "//base/win32:wide_char",
-        ],
-    ),
-)
-
-mozc_cc_test(
-    name = "config_file_stream_test",
-    size = "small",
-    srcs = ["config_file_stream_test.cc"],
-    deps = [
-        ":config_file_stream",
-        ":file_util",
-        ":port",
-        ":system_util",
-        "//testing:gunit_main",
-        "//testing:mozctest",
-        "@com_google_absl//absl/strings:string_view",
     ],
 )
 
@@ -774,231 +467,6 @@ mozc_cc_test(
 )
 
 mozc_cc_library(
-    name = "obfuscator_support",
-    srcs = [
-        "unverified_aes256.cc",
-        "unverified_sha1.cc",
-    ],
-    hdrs = [
-        "unverified_aes256.h",
-        "unverified_sha1.h",
-    ],
-    visibility = [
-        "//data_manager:__pkg__",
-        "//ipc:__pkg__",
-    ],
-    deps = [
-        ":bits",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/strings",
-    ],
-)
-
-mozc_cc_test(
-    name = "obfuscator_support_test",
-    size = "small",
-    srcs = [
-        "unverified_aes256_test.cc",
-        "unverified_sha1_test.cc",
-    ],
-    visibility = ["//visibility:private"],
-    deps = [
-        ":obfuscator_support",
-        "//testing:gunit_main",
-    ],
-)
-
-# TODO(team): encryptor.cc and password_manager.cc are mutually dependent and
-# cannot be decoupled.  Fix this issue.
-mozc_cc_library(
-    name = "encryptor",
-    srcs = [
-        "encryptor.cc",
-        "password_manager.cc",
-    ],
-    hdrs = [
-        "encryptor.h",
-        "password_manager.h",
-    ],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":const",
-        ":file_stream",
-        ":file_util",
-        ":mmap",
-        ":obfuscator_support",
-        ":random",
-        ":system_util",
-        ":util",
-        "//bazel/win32:crypt32",
-        "@com_google_absl//absl/algorithm:container",
-        "@com_google_absl//absl/base:core_headers",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/strings:str_format",
-        "@com_google_absl//absl/synchronization",
-    ] + mozc_select(
-        apple = ["//base/mac:mac_util"],
-        windows = ["//base/win32:wide_char"],
-    ),
-)
-
-mozc_cc_test(
-    name = "encryptor_test",
-    size = "small",
-    srcs = [
-        "encryptor_test.cc",
-        "password_manager_test.cc",
-    ],
-    # Skipped for Windows Presubmit as CryptProtectData doesn't work on a headless Windows VM.
-    # Background: https://github.com/Azure/azure-cli/issues/20695#issuecomment-992086316
-    tags = ["nowin"],
-    visibility = ["//visibility:private"],
-    deps = [
-        ":encryptor",
-        ":random",
-        "//testing:gunit_main",
-        "//testing:mozctest",
-    ],
-)
-
-mozc_cc_library(
-    name = "cpu_stats",
-    srcs = ["cpu_stats.cc"],
-    hdrs = ["cpu_stats.h"],
-    visibility = ["//:__subpackages__"],
-    deps = ["@com_google_absl//absl/log"],
-)
-
-mozc_cc_test(
-    name = "cpu_stats_test",
-    size = "small",
-    srcs = ["cpu_stats_test.cc"],
-    deps = [
-        ":cpu_stats",
-        ":thread",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/synchronization",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_library(
-    name = "stopwatch",
-    srcs = ["stopwatch.cc"],
-    hdrs = ["stopwatch.h"],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":clock",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_test(
-    name = "stopwatch_test",
-    size = "small",
-    srcs = ["stopwatch_test.cc"],
-    deps = [
-        ":clock_mock",
-        ":stopwatch",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_library(
-    name = "url",
-    srcs = ["url.cc"],
-    hdrs = ["url.h"],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/strings:str_format",
-    ],
-)
-
-mozc_cc_test(
-    name = "url_test",
-    size = "small",
-    srcs = ["url_test.cc"],
-    deps = [
-        ":url",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/algorithm:container",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/types:span",
-    ],
-)
-
-mozc_cc_library(
-    name = "multifile",
-    srcs = ["multifile.cc"],
-    hdrs = ["multifile.h"],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":file_stream",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/strings",
-    ],
-)
-
-mozc_cc_test(
-    name = "multifile_test",
-    size = "small",
-    srcs = ["multifile_test.cc"],
-    tags = ["noandroid"],  # TODO(b/73698251): disabled due to errors
-    deps = [
-        ":file_stream",
-        ":file_util",
-        ":multifile",
-        "//base/file:temp_dir",
-        "//testing:gunit_main",
-        "//testing:mozctest",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/strings:str_format",
-    ],
-)
-
-mozc_cc_library(
-    name = "coordinates",
-    hdrs = ["coordinates.h"],
-)
-
-mozc_cc_library(
-    name = "embedded_file",
-    hdrs = ["embedded_file.h"],
-    visibility = ["//:__subpackages__"],
-    deps = ["@com_google_absl//absl/strings"],
-)
-
-mozc_embed_file(
-    name = "gen_embedded_file_test_data",
-    srcs = ["embedded_file.h"],
-    out = "embedded_file_test_data.inc",
-    var_name = "kEmbeddedFileTestData",
-)
-
-mozc_cc_test(
-    name = "embedded_file_test",
-    srcs = [
-        "embedded_file_test.cc",
-        ":gen_embedded_file_test_data",
-    ],
-    data = ["embedded_file.h"],
-    tags = ["noandroid"],  # TODO(b/73698251): disabled due to errors
-    deps = [
-        ":embedded_file",
-        ":file_util",
-        "//testing:gunit_main",
-        "//testing:mozctest",
-        "@com_google_absl//absl/status:statusor",
-    ],
-)
-
-mozc_cc_library(
     name = "thread",
     hdrs = ["thread.h"],
     deps = [
@@ -1007,58 +475,6 @@ mozc_cc_library(
         "@com_google_absl//absl/log:check",
         "@com_google_absl//absl/synchronization",
     ],
-)
-
-mozc_cc_test(
-    name = "thread_test",
-    srcs = ["thread_test.cc"],
-    deps = [
-        ":thread",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/synchronization",
-        "@com_google_absl//absl/time",
-    ],
-)
-
-mozc_cc_library(
-    name = "random",
-    srcs = ["random.cc"],
-    hdrs = ["random.h"],
-    deps = [
-        ":util",
-        "@com_google_absl//absl/algorithm:container",
-        "@com_google_absl//absl/random",
-    ],
-)
-
-mozc_cc_test(
-    name = "random_test",
-    size = "small",
-    srcs = ["random_test.cc"],
-    deps = [
-        ":random",
-        ":util",
-        "//testing:gunit_main",
-        "@com_google_absl//absl/algorithm:container",
-        "@com_google_absl//absl/random",
-    ],
-)
-
-mozc_cc_library(
-    name = "update_util",
-    srcs = ["update_util.cc"],
-    hdrs = ["update_util.h"],
-)
-
-mozc_cc_test(
-    name = "update_util_test",
-    srcs = ["update_util_test.cc"],
-    deps = [
-        ":update_util",
-        "//testing:gunit_main",
-    ] + mozc_select(
-        windows = ["//base/win32:win_api_test_helper"],
-    ),
 )
 
 mozc_cc_library(

@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -27,15 +28,10 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+# The APL IME's icon (the glyph ⍴), drawn by mac/aplime_icon.swift; the
+# Linux packages install it as the IBus engine's icon.
 exports_files([
-    "product_icon_32bpp-128.png",
-    "direct.svg",
-    "full_ascii.svg",
-    "full_katakana.svg",
-    "half_ascii.svg",
-    "half_katakana.svg",
-    "hiragana.svg",
-    "icon.svg",
+    "aplime_icon_128.png",
 ])
 
 exports_files([

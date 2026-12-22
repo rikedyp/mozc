@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -816,9 +817,7 @@ TEST(UtilTest, ScriptType) {
   // U+1F466, BOY/smile emoji
   EXPECT_EQ(Util::GetScriptType("\xF0\x9F\x91\xA6"), Util::EMOJI);
   // U+FE003, Snow-man Android PUA emoji
-  // Historically, Android PUA Emoji was treated as EMOJI. However, because Mozc
-  // does not support Android PUA Emoji, GetScriptType for Android PUA Emoji
-  // just returns UNKNOWN_SCRIPT now.
+  // Android PUA emoji are not supported.
   EXPECT_EQ(Util::GetScriptType("\xf3\xbe\x80\x83"), Util::UNKNOWN_SCRIPT);
 }
 

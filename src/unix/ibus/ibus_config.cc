@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -33,6 +34,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/container/flat_hash_set.h"
 #include "absl/log/log.h"
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
@@ -116,6 +118,14 @@ bool ParseConfig(absl::string_view data, ibus::Config& config) {
   return success;
 }
 
+void SanitizeConfig(protobuf::Message& message) {
+  protobuf_util::SanitizeMessageStrings(message, [](absl::string_view src) {
+    // Limit the length of each string field to 100 bytes and remove ill-formed
+    // UTF-8 sequences and ASCII control characters.
+    return TextNormalizer::SanitizeText(src, 100);
+  });
+}
+
 std::string EscapeXmlValue(absl::string_view value) {
   return absl::StrReplaceAll(value, {{"&", "&amp;"},
                                      {"<", "&lt;"},
@@ -132,7 +142,10 @@ std::string CreateEnginesXml(const ibus::Config& config) {
         &output,
         "<engine>\n",
         "  <description>", kEngineDescription, "</description>\n",
-        "  <language>", kEngineLanguage, "</language>\n",
+        "  <language>",
+        engine.has_language() ? EscapeXmlValue(engine.language())
+                              : kEngineLanguage,
+        "</language>\n",
         "  <icon>", kEngineIcon, "</icon>\n",
         "  <rank>", engine.rank(), "</rank>\n",
         "  <icon_prop_key>", kEngineIcon_prop_key, "</icon_prop_key>\n",
@@ -157,22 +170,37 @@ bool IbusConfig::Initialize() {
 }
 
 bool IbusConfig::LoadConfig(absl::string_view config_data) {
-  const bool valid_user_config = ParseConfig(config_data, config_);
+  valid_user_config_ = ParseConfig(config_data, config_);
+  SanitizeConfig(config_);
+  UpdateEnginesXml();
+  return valid_user_config_;
+}
 
-  protobuf_util::SanitizeMessageStrings(config_, [](absl::string_view src) {
-    // Limit the length of each string field to 100 bytes and remove ill-formed
-    // UTF-8 sequences and ASCII control characters.
-    return TextNormalizer::SanitizeText(src, 100);
-  });
+void IbusConfig::AddEngines(const std::vector<ibus::Engine>& engines) {
+  absl::flat_hash_set<std::string> names;
+  for (const ibus::Engine& engine : config_.engines()) {
+    names.insert(engine.name());
+  }
+  for (const ibus::Engine& engine : engines) {
+    ibus::Engine added = engine;
+    added.set_layout(NormalizeLayout(added.layout()));
+    added.set_layout_variant(NormalizeLayout(added.layout_variant()));
+    added.set_layout_option(NormalizeLayout(added.layout_option()));
+    SanitizeConfig(added);
+    if (names.insert(added.name()).second) {
+      *config_.add_engines() = std::move(added);
+    }
+  }
+  UpdateEnginesXml();
+}
 
+void IbusConfig::UpdateEnginesXml() {
   engine_xml_ = CreateEnginesXml(config_);
-  if (!valid_user_config) {
+  if (!valid_user_config_) {
     absl::StrAppend(&engine_xml_,
         ("<!-- Failed to parse the user config. -->\n"
          "<!-- Used the default setting instead. -->\n"));
   }
-
-  return valid_user_config;
 }
 
 const std::string& IbusConfig::GetEnginesXml() const { return engine_xml_; }
@@ -196,33 +224,6 @@ ibus::Engine::CompositionMode IbusConfig::GetCompositionMode(
     }
   }
   return ibus::Engine::NONE;
-}
-
-bool IbusConfig::IsActiveOnLaunch() const {
-  if (config_.has_active_on_launch()) {
-    return config_.active_on_launch();
-  }
-
-  // The default value is off as IBus team's recommendation.
-  // https://github.com/google/mozc/issues/201
-  return false;
-}
-
-bool IbusConfig::IsMozcRendererEnabled() const {
-  if (!config_.has_mozc_renderer()) {
-    return true;
-  }
-  return config_.mozc_renderer().enabled();
-}
-
-std::vector<std::string>
-IbusConfig::GetMozcRendererCompatibleWaylandDesktopNames() const {
-  if (!config_.has_mozc_renderer()) {
-    return {};
-  }
-  const auto& desktop_names =
-      config_.mozc_renderer().compatible_wayland_desktop_names();
-  return {desktop_names.begin(), desktop_names.end()};
 }
 
 }  // namespace mozc

@@ -1,0 +1,27 @@
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
+# The APL IME settings dialog for Linux (GTK 3).
+
+load(
+    "//:build_defs.bzl",
+    "mozc_cc_binary",
+)
+
+package(default_visibility = ["//visibility:private"])
+
+mozc_cc_binary(
+    name = "aplime_setup",
+    srcs = ["aplime_setup_main.cc"],
+    target_compatible_with = ["@platforms//os:linux"],
+    visibility = ["//unix:__subpackages__"],
+    deps = [
+        "//apl:layout",
+        "//apl:settings",
+        "//apl:settings_path",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+        "@gtk3",
+    ],
+)

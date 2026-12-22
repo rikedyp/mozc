@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -32,7 +33,7 @@
 
 // LINT.IfChange
 #if (defined(_MSVC_LANG) ? _MSVC_LANG : __cplusplus) < 202002L
-#error "Mozc requires C++20 or later."
+#error "C++20 or later is required."
 #endif  // (defined(_MSVC_LANG) ? _MSVC_LANG : __cplusplus) < 202002L
 // LINT.ThenChange(
 //     //client/client_interface.h)

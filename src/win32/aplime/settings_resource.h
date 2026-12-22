@@ -1,0 +1,23 @@
+// Copyright 2026, Dyalog Ltd.
+// SPDX-License-Identifier: BSD-3-Clause
+
+// Resource IDs of the APL IME settings program (settings.rc).
+#ifndef MOZC_WIN32_APLIME_SETTINGS_RESOURCE_H_
+#define MOZC_WIN32_APLIME_SETTINGS_RESOURCE_H_
+
+#define IDD_SETTINGS 100
+#define IDC_LAYOUT 1001
+#define IDC_SHIFT_RIGHT_CTRL 1002
+#define IDC_SHIFT_RIGHT_ALT 1003
+#define IDC_SHIFT_LEFT_CTRL 1004
+#define IDC_PREFIX 1006
+#define IDC_FINDINGS 1007
+#define IDC_CHECK 1008
+#define IDC_REPAIR 1009
+#define IDC_APPLY 1010
+#define IDC_STATUS 1011
+#define IDC_LAYOUT_LABEL 1012
+#define IDC_SHIFT_LEFT_ALT 1013
+#define IDC_SHIFT_CAPS_LOCK 1014
+
+#endif  // MOZC_WIN32_APLIME_SETTINGS_RESOURCE_H_
