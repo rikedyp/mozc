@@ -1,0 +1,11 @@
+# Copyright 2026, Dyalog Ltd.
+# SPDX-License-Identifier: BSD-3-Clause
+
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/rikedyp/mozc/discussions
+    about: Ask questions about the APL IME and discuss ideas in Discussions.
+  - name: Commercial support
+    url: https://dyalog.com/contact-us.htm
+    about: Customers with a Dyalog support contract can contact Dyalog support directly.
