@@ -128,7 +128,7 @@ jobs:
         shell: pwsh
         working-directory: .\src
         run: |
-          python build_tools/update_deps.py --noqt --noninja --nowix
+          python build_tools/update_deps.py
 
       # The image has Inno Setup 6; the installer script needs 7.
       - name: Install Inno Setup 7

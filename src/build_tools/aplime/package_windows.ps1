@@ -40,7 +40,7 @@ Set-Location $src
 
 if (-not (Test-Path 'third_party\llvm\bin\clang-cl.exe')) {
   Write-Error ('third_party\llvm\bin\clang-cl.exe is missing. Run: ' +
-    'python build_tools\update_deps.py --noqt --noninja --nowix')
+    'python build_tools\update_deps.py')
 }
 
 $iscc = $env:APLIME_ISCC

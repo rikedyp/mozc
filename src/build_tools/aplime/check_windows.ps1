@@ -1,7 +1,7 @@
 # Copyright 2026, Dyalog Ltd.
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Builds and tests the APL IME for Windows with Bazel, without Qt.
+# Builds and tests the APL IME for Windows with Bazel.
 # See docs/build_aplime.md. Extra arguments go to "bazelisk test" before the
 # target list, e.g. check_windows.ps1 --jobs=4. $env:APLIME_BAZEL_STARTUP
 # holds Bazel startup options, e.g. --output_user_root=C:\ab.
@@ -13,7 +13,7 @@ Set-Location $src
 # looks for a system LLVM and usually fails late with a confusing error.
 if (-not (Test-Path 'third_party\llvm\bin\clang-cl.exe')) {
   Write-Error ('third_party\llvm\bin\clang-cl.exe is missing. Run: ' +
-    'python build_tools\update_deps.py --noqt --noninja --nowix')
+    'python build_tools\update_deps.py')
   exit 1
 }
 

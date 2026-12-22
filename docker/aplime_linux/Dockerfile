@@ -3,9 +3,6 @@
 
 # Build environment for the APL IME on Linux. Used by
 # src/build_tools/aplime/check_linux_in_container.sh; see docs/build_aplime.md.
-#
-# Qt is deliberately absent: the APL IME builds without it, and a target that
-# still needs Qt fails here instead of passing by accident.
 FROM docker.io/library/ubuntu:26.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \

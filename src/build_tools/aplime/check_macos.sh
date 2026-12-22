@@ -2,7 +2,7 @@
 # Copyright 2026, Dyalog Ltd.
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Builds and tests the APL IME for macOS with Bazel, without Qt.
+# Builds and tests the APL IME for macOS with Bazel.
 # Needs Xcode and bazelisk. See docs/build_aplime.md. Extra arguments go to
 # "bazelisk test" and "bazelisk build" before the target list, e.g.
 # check_macos.sh --jobs=4. $APLIME_BAZEL_STARTUP holds Bazel startup options,

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -28,10 +29,7 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-"""A helper script to update OSS Mozc build dependencies.
-
-This helper script takes care of updating build dependencies.
-"""
+"""Fetches LLVM and MSYS2, which the Windows build of the APL IME needs."""
 
 import argparse
 from collections.abc import Iterator
@@ -42,12 +40,10 @@ import pathlib
 import platform
 import shutil
 import stat
-import subprocess
 import tarfile
 from typing import Union
 import urllib.error
 import urllib.request
-import zipfile
 
 from progress_printer import ProgressPrinter
 
@@ -62,7 +58,7 @@ TIMEOUT = 600
 
 @dataclasses.dataclass
 class ArchiveInfo:
-  """Third party archive file to be used to build Mozc binaries.
+  """A third-party archive that the build needs.
 
   Attributes:
     url: URL of the archive.
@@ -81,42 +77,6 @@ class ArchiveInfo:
   def __hash__(self):
     return hash(self.sha256)
 
-
-QT6 = ArchiveInfo(
-    url='https://download.qt.io/archive/qt/6.9/6.9.1/submodules/qtbase-everywhere-src-6.9.1.tar.xz',
-    size=49755912,
-    sha256='40caedbf83cc9a1959610830563565889878bc95f115868bbf545d1914acf28e',
-)
-
-NDK_LINUX = ArchiveInfo(
-    url='https://dl.google.com/android/repository/android-ndk-r30-linux.zip',
-    size=738633529,
-    sha256='753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2',
-)
-
-NDK_MAC = ArchiveInfo(
-    url='https://dl.google.com/android/repository/android-ndk-r30-darwin.zip',
-    size=974984488,
-    sha256='d125634de97b26deb1e1bb1a562f9d839aa5803d1784a1e414485f5ccbe6739f',
-)
-
-NINJA_MAC = ArchiveInfo(
-    url='https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-mac.zip',
-    size=314051,
-    sha256='c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b',
-)
-
-NINJA_WIN = ArchiveInfo(
-    url='https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip',
-    size=291570,
-    sha256='07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65',
-)
-
-NINJA_WIN_ARM64 = ArchiveInfo(
-    url='https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-winarm64.zip',
-    size=270354,
-    sha256='e52f0bdef9dfb1003229dbd6508a508c4073fd017247002adc66e5e806cb0391',
-)
 
 LLVM_WIN = ArchiveInfo(
     url='https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/clang+llvm-23.1.6-x86_64-pc-windows-msvc.tar.xz',
@@ -497,174 +457,34 @@ def extract_msys2(archive: ArchiveInfo, dryrun: bool = False) -> None:
         f.extractall(path=dest, members=msys2_extract_filter(f))
 
 
-def extract_ninja(archive: ArchiveInfo, dryrun: bool = False) -> None:
-  """Extract ninja-win archive.
-
-  Args:
-    archive: Ninja archive
-    dryrun: True if this is a dry-run.
-  """
-  dest = ABS_THIRD_PARTY_DIR.joinpath('ninja').absolute()
-  if is_mac():
-    exe = 'ninja'
-  elif is_windows():
-    exe = 'ninja.exe'
-  else:
-    return
-  src = CACHE_DIR.joinpath(archive.filename)
-
-  if dryrun:
-    print(f'dryrun: Extracting {exe} from {src} into {dest}')
-    return
-
-  with zipfile.ZipFile(src) as z:
-    z.extract(exe, path=dest)
-
-  if is_mac():
-    ninja = dest.joinpath(exe)
-    ninja.chmod(ninja.stat().st_mode | stat.S_IXUSR)
-
-
-def extract_ndk(archive: ArchiveInfo, dryrun: bool = False) -> None:
-  """Extract Android NDK archive.
-
-  Args:
-    archive: Android NDK archive
-    dryrun: True if this is a dry-run.
-  """
-  dest = ABS_THIRD_PARTY_DIR.joinpath('ndk').absolute()
-  src = CACHE_DIR.joinpath(archive.filename)
-
-  if dest.exists():
-    if dryrun:
-      print(f"dryrun: remove_directory(r'{dest}')")
-    else:
-      remove_directory(dest)
-
-  if dryrun:
-    print(f"dryrun: mkdir -p '{dest}')")
-  else:
-    dest.mkdir(parents=True, exist_ok=True)
-
-  # Python's zipfile doesn't support symlink.
-  # We have to fallback to unzip command here.
-  args = ['unzip', str(src)]
-
-  if dryrun:
-    print(f'dryrun: exec_command({args}, cwd={dest})')
-  else:
-    exec_command(args, cwd=dest, progress=True)
-  return
-
-
 def is_windows() -> bool:
   """Returns true if the platform is Windows."""
   return os.name == 'nt'
 
 
-def is_mac() -> bool:
-  """Returns true if the platform is Mac."""
-  return os.name == 'posix' and os.uname()[0] == 'Darwin'
-
-
-def is_linux() -> bool:
-  """Returns true if the platform is Linux."""
-  return os.name == 'posix' and os.uname()[0] == 'Linux'
-
-
-def exec_command(
-    args: list[str], cwd: os.PathLike[str], progress: bool = False
-) -> None:
-  """Runs the given command then returns the output.
-
-  Args:
-    args: The command to be executed.
-    cwd: The working directory to execute the command.
-    progress: True to show progress.
-
-  Raises:
-    ChildProcessError: When the given command cannot be executed.
-  """
-  process = subprocess.Popen(
-      args,
-      cwd=cwd,
-      encoding='utf-8',
-      shell=False,
-      stdout=subprocess.PIPE,
-      text=True,
-  )
-  if progress:
-    with ProgressPrinter() as printer:
-      for line in process.stdout:
-        line = line.strip()
-        printer.print_line(line)
-        exitcode = process.poll()
-        if exitcode is None:
-          continue
-        if exitcode == 0:
-          return
-        raise ChildProcessError(
-            f'Failed to execute {args}. exitcode={exitcode}'
-        )
-    return
-  _, _ = process.communicate()
-  exitcode = process.wait()
-  if exitcode != 0:
-    raise ChildProcessError(f'Failed to execute {args}')
-
-
-def restore_dotnet_tools(dryrun: bool = False) -> None:
-  """Run 'dotnet tool restore'.
-
-  Args:
-    dryrun: true to perform dryrun.
-  """
-  args = ['dotnet', 'tool', 'restore']
-  if dryrun:
-    print(f'dryrun: exec_command({args}, cwd={ABS_MOZC_SRC_DIR})')
-  else:
-    exec_command(args, cwd=ABS_MOZC_SRC_DIR)
-
-
 def main():
-  parser = argparse.ArgumentParser()
+  parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument('--dryrun', action='store_true', default=False)
-  parser.add_argument('--noninja', action='store_true', default=False)
-  parser.add_argument('--noqt', action='store_true', default=False)
   parser.add_argument('--nollvm', action='store_true', default=False)
   parser.add_argument('--nomsys2', action='store_true', default=False)
-  parser.add_argument('--nowix', action='store_true', default=False)
-  parser.add_argument('--nondk', action='store_true', default=False)
   parser.add_argument('--cache_only', action='store_true', default=False)
 
   args = parser.parse_args()
 
+  if not is_windows():
+    print('Nothing to fetch: only Windows builds need these dependencies.')
+    return
+
   archives = []
-  if (not args.noqt) and (is_windows() or is_mac()):
-    archives.append(QT6)
-  if (not args.noninja):
-    if is_mac():
-      archives.append(NINJA_MAC)
-    elif is_windows():
-      if platform.machine().lower() == 'arm64':
-        archives.append(NINJA_WIN_ARM64)
-      else:
-        archives.append(NINJA_WIN)
-  if not args.nondk:
-    if is_linux():
-      archives.append(NDK_LINUX)
-    elif is_mac():
-      archives.append(NDK_MAC)
-  if is_windows():
-    if not args.nollvm:
-      if platform.machine().lower() == 'arm64':
-        archives.append(
-            LLVM_WIN_ARM64_ZSTD if supports_zstd() else LLVM_WIN_ARM64
-        )
-      else:
-        archives.append(LLVM_WIN_ZSTD if supports_zstd() else LLVM_WIN)
-    if not args.nomsys2:
-      archives.append(MSYS2)
+  if not args.nollvm:
+    if platform.machine().lower() == 'arm64':
+      archives.append(
+          LLVM_WIN_ARM64_ZSTD if supports_zstd() else LLVM_WIN_ARM64
+      )
+    else:
+      archives.append(LLVM_WIN_ZSTD if supports_zstd() else LLVM_WIN)
+  if not args.nomsys2:
+    archives.append(MSYS2)
 
   for archive in archives:
     download(archive, args.dryrun)
@@ -684,18 +504,6 @@ def main():
 
   if MSYS2 in archives:
     extract_msys2(MSYS2, args.dryrun)
-
-  if (not args.nowix) and is_windows():
-    restore_dotnet_tools(args.dryrun)
-
-  for ninja in [NINJA_MAC, NINJA_WIN, NINJA_WIN_ARM64]:
-    if ninja in archives:
-      extract_ninja(ninja, args.dryrun)
-      break
-
-  for ndk in [NDK_LINUX, NDK_MAC]:
-    if ndk in archives:
-      extract_ndk(ndk, args.dryrun)
 
 
 if __name__ == '__main__':
