@@ -30,200 +30,116 @@
 
 #include "unix/ibus/ibus_config.h"
 
+#include <algorithm>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/string_view.h"
-#include "base/file_util.h"
-#include "base/protobuf/text_format.h"
-#include "base/system_util.h"
-#include "base/protobuf_util.h"
-#include "base/text_normalizer.h"
-#include "unix/ibus/ibus_config.pb.h"
 #include "unix/ibus/main.h"
 
 namespace mozc {
-
-constexpr absl::string_view kIbusConfigFile = "ibus_config.textproto";
-
+namespace ibus {
 namespace {
-// Defines absl::string_view kIbusConfigTextProto.
-#include "unix/ibus/ibus_config_textproto.inc"
 
-std::string UpdateConfigFile() {
-  const std::string engines_file = FileUtil::JoinPath(
-      SystemUtil::GetUserProfileDirectory(), kIbusConfigFile);
-  absl::Status s = FileUtil::FileExists(engines_file);
-  if (s.ok()) {
-    absl::StatusOr<std::string> config = FileUtil::GetContents(engines_file);
-    if (config.ok()) {
-      return *std::move(config);
+// Replaces what cannot be part of an XKB layout name with '_'.
+std::string NormalizeLayout(std::string_view layout) {
+  std::string output(layout);
+  for (char& c : output) {
+    const bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                         (c >= '0' && c <= '9') || c == '_' || c == '-' ||
+                         c == '/';
+    if (!allowed) {
+      c = '_';
     }
-
-    LOG(ERROR) << config.status();
-    return std::string(kIbusConfigTextProto);
   }
-
-  if (absl::IsNotFound(s)) {
-    // If the file does not exist, create a new one with the default setting.
-    s = FileUtil::SetContents(engines_file, kIbusConfigTextProto);
-    if (!s.ok()) {
-      LOG(ERROR) << "Failed to write " << engines_file << ": " << s;
-    }
-    return std::string(kIbusConfigTextProto);
-  }
-
-  LOG(ERROR) << "Cannot check if " << engines_file << "exists: " << s;
-  return std::string(kIbusConfigTextProto);
+  return output;
 }
 
-std::string NormalizeLayout(absl::string_view layout) {
+std::string EscapeXmlValue(std::string_view value) {
   std::string output;
-  output.reserve(layout.size());
-  for (const char c : layout) {
-    if (absl::ascii_isalnum(c) || c == '_' || c == '-' || c == '/') {
-      output += c;
-    } else {
-      output += '_';
+  output.reserve(value.size());
+  for (const char c : value) {
+    switch (c) {
+      case '&':
+        output += "&amp;";
+        break;
+      case '<':
+        output += "&lt;";
+        break;
+      case '>':
+        output += "&gt;";
+        break;
+      case '"':
+        output += "&quot;";
+        break;
+      case '\'':
+        output += "&apos;";
+        break;
+      default:
+        output += c;
+        break;
     }
   }
   return output;
 }
 
-bool ParseConfig(absl::string_view data, ibus::Config& config) {
-  const bool success =
-      mozc::protobuf::TextFormat::ParseFromString(data, &config);
-  if (!success) {
-    // Failed to parse the data, fallback to the default setting.
-    if (!mozc::protobuf::TextFormat::ParseFromString(kIbusConfigTextProto,
-                                                     &config)) {
-      LOG(ERROR) << "Failed to parse the default config.";
-      return false;
-    };
-  }
-
-  for (ibus::Engine& engine : *config.mutable_engines()) {
-    engine.set_layout(NormalizeLayout(engine.layout()));
-    engine.set_layout_variant(NormalizeLayout(engine.layout_variant()));
-    engine.set_layout_option(NormalizeLayout(engine.layout_option()));
-  }
-  return success;
+void AppendElement(std::string_view name, std::string_view value,
+                   std::string* output) {
+  output->append("  <").append(name).append(">");
+  output->append(EscapeXmlValue(value));
+  output->append("</").append(name).append(">\n");
 }
 
-void SanitizeConfig(protobuf::Message& message) {
-  protobuf_util::SanitizeMessageStrings(message, [](absl::string_view src) {
-    // Limit the length of each string field to 100 bytes and remove ill-formed
-    // UTF-8 sequences and ASCII control characters.
-    return TextNormalizer::SanitizeText(src, 100);
-  });
-}
-
-std::string EscapeXmlValue(absl::string_view value) {
-  return absl::StrReplaceAll(value, {{"&", "&amp;"},
-                                     {"<", "&lt;"},
-                                     {">", "&gt;"},
-                                     {"\"", "&quot;"},
-                                     {"'", "&apos;"}});
-}
-
-std::string CreateEnginesXml(const ibus::Config& config) {
-  std::string output = "<engines>\n";
-  for (const ibus::Engine& engine : config.engines()) {
-    // clang-format off
-    absl::StrAppend(
-        &output,
-        "<engine>\n",
-        "  <description>", kEngineDescription, "</description>\n",
-        "  <language>",
-        engine.has_language() ? EscapeXmlValue(engine.language())
-                              : kEngineLanguage,
-        "</language>\n",
-        "  <icon>", kEngineIcon, "</icon>\n",
-        "  <rank>", engine.rank(), "</rank>\n",
-        "  <icon_prop_key>", kEngineIcon_prop_key, "</icon_prop_key>\n",
-        "  <symbol>", EscapeXmlValue(engine.symbol()), "</symbol>\n",
-        "  <setup>", kEngineSetup, "</setup>\n",
-        "  <name>", EscapeXmlValue(engine.name()), "</name>\n",
-        "  <longname>", EscapeXmlValue(engine.longname()), "</longname>\n",
-        "  <layout>", engine.layout(), "</layout>\n",
-        "  <layout_variant>", engine.layout_variant(), "</layout_variant>\n",
-        "  <layout_option>", engine.layout_option(), "</layout_option>\n",
-        "</engine>\n");
-    // clang-format on
-  }
-  absl::StrAppend(&output, "</engines>\n");
-  return output;
-}
 }  // namespace
 
-bool IbusConfig::Initialize() {
-  const std::string config_data = UpdateConfigFile();
-  return LoadConfig(config_data);
+IbusConfig::IbusConfig() {
+  // "default" keeps the XKB layout that is already active, so this engine
+  // works on top of any keyboard layout.
+  engines_.push_back({.name = "apl-ime",
+                      .longname = "APL IME",
+                      .layout = "default",
+                      .symbol = "⍺",
+                      .language = kEngineLanguage});
 }
 
-bool IbusConfig::LoadConfig(absl::string_view config_data) {
-  valid_user_config_ = ParseConfig(config_data, config_);
-  SanitizeConfig(config_);
-  UpdateEnginesXml();
-  return valid_user_config_;
-}
-
-void IbusConfig::AddEngines(const std::vector<ibus::Engine>& engines) {
-  absl::flat_hash_set<std::string> names;
-  for (const ibus::Engine& engine : config_.engines()) {
-    names.insert(engine.name());
-  }
-  for (const ibus::Engine& engine : engines) {
-    ibus::Engine added = engine;
-    added.set_layout(NormalizeLayout(added.layout()));
-    added.set_layout_variant(NormalizeLayout(added.layout_variant()));
-    added.set_layout_option(NormalizeLayout(added.layout_option()));
-    SanitizeConfig(added);
-    if (names.insert(added.name()).second) {
-      *config_.add_engines() = std::move(added);
+void IbusConfig::AddEngines(const std::vector<Engine>& engines) {
+  for (const Engine& engine : engines) {
+    const bool taken =
+        std::any_of(engines_.begin(), engines_.end(),
+                    [&](const Engine& e) { return e.name == engine.name; });
+    if (taken) {
+      continue;
     }
-  }
-  UpdateEnginesXml();
-}
-
-void IbusConfig::UpdateEnginesXml() {
-  engine_xml_ = CreateEnginesXml(config_);
-  if (!valid_user_config_) {
-    absl::StrAppend(&engine_xml_,
-        ("<!-- Failed to parse the user config. -->\n"
-         "<!-- Used the default setting instead. -->\n"));
+    Engine added = engine;
+    added.layout = NormalizeLayout(added.layout);
+    added.layout_variant = NormalizeLayout(added.layout_variant);
+    added.layout_option = NormalizeLayout(added.layout_option);
+    engines_.push_back(std::move(added));
   }
 }
 
-const std::string& IbusConfig::GetEnginesXml() const { return engine_xml_; }
-
-const ibus::Config& IbusConfig::GetConfig() const { return config_; }
-
-const std::string& IbusConfig::GetLayout(absl::string_view name) const {
-  for (const ibus::Engine& engine : config_.engines()) {
-    if (engine.name() == name) {
-      return engine.layout();
-    }
+std::string IbusConfig::GetEnginesXml() const {
+  std::string output = "<engines>\n";
+  for (const Engine& engine : engines_) {
+    output += "<engine>\n";
+    AppendElement("description", kEngineDescription, &output);
+    AppendElement("language", engine.language, &output);
+    AppendElement("icon", kEngineIcon, &output);
+    AppendElement("rank", std::to_string(engine.rank), &output);
+    AppendElement("icon_prop_key", kEngineIcon_prop_key, &output);
+    AppendElement("symbol", engine.symbol, &output);
+    AppendElement("setup", kEngineSetup, &output);
+    AppendElement("name", engine.name, &output);
+    AppendElement("longname", engine.longname, &output);
+    AppendElement("layout", engine.layout, &output);
+    AppendElement("layout_variant", engine.layout_variant, &output);
+    AppendElement("layout_option", engine.layout_option, &output);
+    output += "</engine>\n";
   }
-  return default_layout_;
+  output += "</engines>\n";
+  return output;
 }
 
-ibus::Engine::CompositionMode IbusConfig::GetCompositionMode(
-    absl::string_view engine_name) const {
-  for (const ibus::Engine& engine : config_.engines()) {
-    if (engine.name() == engine_name) {
-      return engine.composition_mode();
-    }
-  }
-  return ibus::Engine::NONE;
-}
-
+}  // namespace ibus
 }  // namespace mozc

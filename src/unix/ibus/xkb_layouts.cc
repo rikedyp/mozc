@@ -16,7 +16,7 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_join.h"
 #include "absl/strings/string_view.h"
-#include "unix/ibus/ibus_config.pb.h"
+#include "unix/ibus/ibus_config.h"
 #include "unix/ibus/ibus_header.h"
 
 // ibusutil.h has no G_BEGIN_DECLS (IBus 1.5.34), so in C++ its functions get
@@ -247,17 +247,15 @@ std::vector<Engine> AplLayoutEngines(const std::vector<XkbLayout>& layouts,
       }
     }
 
-    Engine& engine = engines.emplace_back();
-    engine.set_name(name);
-    engine.set_longname(AplLongname(layout.description, name_of_language));
-    engine.set_layout(layout.layout);
-    engine.set_layout_variant(layout.variant);
-    engine.set_layout_option("");
-    engine.set_rank(0);
-    engine.set_symbol(AplSymbol(layout.short_description.empty()
-                                    ? layout.layout
-                                    : layout.short_description));
-    engine.set_language(language);
+    engines.push_back(
+        {.name = name,
+         .longname = AplLongname(layout.description, name_of_language),
+         .layout = layout.layout,
+         .layout_variant = layout.variant,
+         .symbol = AplSymbol(layout.short_description.empty()
+                                 ? layout.layout
+                                 : layout.short_description),
+         .language = language});
   }
   return engines;
 }

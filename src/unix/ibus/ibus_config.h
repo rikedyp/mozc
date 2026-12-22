@@ -28,53 +28,54 @@
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+// The IBus engines the APL IME offers, and the XML that lists them.
+
 #ifndef MOZC_UNIX_IBUS_IBUS_CONFIG_H_
 #define MOZC_UNIX_IBUS_IBUS_CONFIG_H_
 
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "unix/ibus/ibus_config.pb.h"
-
 namespace mozc {
+namespace ibus {
 
+// One IBus engine: an input source in the desktop's settings.
+struct Engine {
+  std::string name;
+  std::string longname;
+  // The XKB layout the desktop switches to with the engine, or "default" for
+  // whichever is active.
+  std::string layout;
+  std::string layout_variant;
+  std::string layout_option;
+  // Greater numbers come first in IBus's lists.
+  int rank = 0;
+  std::string symbol;
+  // The language the desktop lists the engine under, e.g. "fr".
+  std::string language;
+};
+
+// The engine that follows the current layout ("apl-ime"), and any added.
 class IbusConfig {
  public:
-  IbusConfig() : default_layout_("default") {}
-  virtual ~IbusConfig() = default;
-
-  // Disallow implicit constructors.
+  IbusConfig();
   IbusConfig(const IbusConfig&) = delete;
   IbusConfig& operator=(const IbusConfig&) = delete;
 
-  bool Initialize();
+  // Adds generated engines (one per keyboard layout, see xkb_layouts.h) after
+  // those already there. An engine whose name is already taken is skipped.
+  void AddEngines(const std::vector<Engine>& engines);
 
-  // Loads textproto and updates instance variables.
-  // Returns false if failed to parse config_data.
-  bool LoadConfig(absl::string_view config_data);
+  const std::vector<Engine>& engines() const { return engines_; }
 
-  // Adds generated engines (e.g. one per keyboard layout, see
-  // xkb_layouts.h) after the configured ones. An engine whose name is already
-  // taken is skipped, so an entry in the user's file wins.
-  void AddEngines(const std::vector<ibus::Engine>& engines);
-
-  const std::string& GetEnginesXml() const;
-  const std::string& GetLayout(absl::string_view name) const;
-  const ibus::Config& GetConfig() const;
-
-  ibus::Engine::CompositionMode GetCompositionMode(
-      absl::string_view engine_name) const;
+  // The <engines> element that ibus-daemon reads from the engine's --xml.
+  std::string GetEnginesXml() const;
 
  private:
-  std::string default_layout_;
-  void UpdateEnginesXml();
-
-  std::string engine_xml_;
-  ibus::Config config_;
-  bool valid_user_config_ = true;
+  std::vector<Engine> engines_;
 };
 
+}  // namespace ibus
 }  // namespace mozc
 
 #endif  // MOZC_UNIX_IBUS_IBUS_CONFIG_H_

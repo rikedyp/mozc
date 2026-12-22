@@ -43,8 +43,8 @@ BAZEL_TOOLS_PREFIX = "@bazel_tools"
 # For a per-user install, set this to e.g. "/home/<user>/.local/opt/aplime".
 APLIME_LINUX_PREFIX = "/opt/aplime"
 
-# Name of the per-user directory on Linux that holds the settings file and
-# ibus_config.textproto ($XDG_CONFIG_HOME/<name>, or $HOME/.<name>).
+# Name of the per-user directory on Linux that holds the settings file
+# ($XDG_CONFIG_HOME/<name>, or $HOME/.<name>).
 LINUX_MOZC_PROFILE_DIR_NAME = "aplime"
 
 LINUX_MOZC_SERVER_DIR = APLIME_LINUX_PREFIX + "/lib"

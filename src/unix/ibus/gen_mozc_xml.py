@@ -97,15 +97,6 @@ def OutputXml(component, ibus_mozc_path):
   print('  </observed-paths>')
   print('</component>')
 
-  print("""
-<!-- Settings of <engines> and <layout> are stored in ibus_config.textproto -->
-<!-- under the user configuration directory, which is either of: -->
-<!-- * $XDG_CONFIG_HOME/aplime/ibus_config.textproto -->
-<!-- * $HOME/.config/aplime/ibus_config.textproto -->
-<!-- * $HOME/.aplime/ibus_config.textproto -->
-<!-- `ibus write-cache; ibus restart` might be necessary to apply changes. -->
-""")
-
 
 def OutputSetupDesktop(product_name, setup_path):
   """Outputs ibus-setup-apl-ime.desktop.

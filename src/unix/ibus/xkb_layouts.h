@@ -14,7 +14,7 @@
 
 #include "absl/functional/function_ref.h"
 #include "absl/strings/string_view.h"
-#include "unix/ibus/ibus_config.pb.h"
+#include "unix/ibus/ibus_config.h"
 
 namespace mozc {
 namespace ibus {

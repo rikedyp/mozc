@@ -65,18 +65,16 @@ IbusComponentWrapper GetIbusComponent(bool executed_by_ibus_daemon) {
                                  kComponentHomepage, "", kComponentTextdomain);
   const std::string icon_path = GetIconPath(kEngineIcon);
 
-  mozc::IbusConfig ibus_config;
-  ibus_config.Initialize();
+  IbusConfig ibus_config;
   // Every engine that --xml lists must be registered with the factory. When
   // ibus-daemon starts the engine, it has the engines' details from --xml
   // already and only the names matter, so skip the slow language names.
   ibus_config.AddEngines(
       SystemLayoutEngines(/*with_language_names=*/!executed_by_ibus_daemon));
-  for (const Engine& engine : ibus_config.GetConfig().engines()) {
+  for (const Engine& engine : ibus_config.engines()) {
     component.AddEngine(
-        engine.name(), engine.longname(), kEngineDescription,
-        engine.has_language() ? engine.language() : kEngineLanguage,
-        kComponentLicense, kComponentAuthor, icon_path, engine.layout());
+        engine.name, engine.longname, kEngineDescription, engine.language,
+        kComponentLicense, kComponentAuthor, icon_path, engine.layout);
   }
   return component;
 }
@@ -103,10 +101,8 @@ void InitIbusComponent(IbusBusWrapper* bus, EngineInterface* engine,
 
 void OutputXml() {
   IbusConfig ibus_config;
-  ibus_config.Initialize();
-  // After the engines of ibus_config.textproto (by default the one
-  // "apl-ime" engine that follows the current layout), one engine per XKB
-  // layout. IBus runs this only when it rebuilds its registry cache.
+  // After the "apl-ime" engine, which follows the current layout, one engine
+  // per XKB layout. IBus runs this only when it rebuilds its registry cache.
   ibus_config.AddEngines(SystemLayoutEngines());
   std::cout << ibus_config.GetEnginesXml() << std::endl;
 }
