@@ -6,16 +6,14 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/functional/function_ref.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
 #include "apl/layout.h"
 #include "apl/settings.h"
 #include "base/dom_code.h"
@@ -33,20 +31,20 @@ std::string LanguageName(const LanguageEntry& language) {
   if (language.display_name.empty()) {
     return language.tag;
   }
-  return absl::StrCat(language.display_name, " (", language.tag, ")");
+  return language.display_name + " (" + language.tag + ")";
 }
 
 std::string KeyboardName(const LayoutTraits& traits, uint32_t klid) {
   if (traits.known && !traits.name.empty()) {
     return traits.name;
   }
-  return absl::StrFormat("keyboard %08X", klid);
+  return std::format("keyboard {:08X}", klid);
 }
 
 // Caches the traits of each layout.
 class Layouts {
  public:
-  explicit Layouts(absl::FunctionRef<LayoutTraits(uint32_t)> read)
+  explicit Layouts(const std::function<LayoutTraits(uint32_t)>& read)
       : read_(read) {}
   const LayoutTraits& Get(uint32_t klid) {
     auto it = cache_.find(klid);
@@ -57,8 +55,8 @@ class Layouts {
   }
 
  private:
-  absl::FunctionRef<LayoutTraits(uint32_t)> read_;
-  absl::flat_hash_map<uint32_t, LayoutTraits> cache_;
+  const std::function<LayoutTraits(uint32_t)>& read_;
+  std::map<uint32_t, LayoutTraits> cache_;
 };
 
 // The layout's AltGr characters that the APL layout takes when Right Alt is
@@ -67,7 +65,7 @@ std::vector<std::string> AltGrCharactersTaken(const LayoutTraits& traits,
                                               const apl::Layout& layout) {
   std::vector<std::string> taken;
   for (const AltGrCharacter& c : traits.altgr_characters) {
-    const std::optional<absl::string_view> code =
+    const std::optional<std::string_view> code =
         dom_code::FromWinScanCode(c.scan_code);
     if (!code.has_value() || c.text.empty()) {
       continue;
@@ -92,34 +90,29 @@ void CheckShiftKeys(const LanguageEntry& language, uint32_t klid,
   if (settings.shift_right_alt && traits.has_altgr) {
     const std::vector<std::string> taken = AltGrCharactersTaken(traits, layout);
     if (!taken.empty()) {
-      std::string message = absl::StrCat(
-          LanguageName(language), ", ", keyboard,
-          " keyboard: Right Alt is AltGr on this keyboard and types ",
-          absl::StrJoin(taken, " "),
-          ". With Right Alt as an APL shift key, those keys type APL "
-          "instead.");
+      std::string message = std::format(
+          "{}, {} keyboard: Right Alt is AltGr on this keyboard and types {}. "
+          "With Right Alt as an APL shift key, those keys type APL instead.",
+          LanguageName(language), keyboard, Join(taken, " "));
       if (!settings.shift_right_ctrl && !traits.right_ctrl_taken) {
-        absl::StrAppend(&message,
-                        " Right Ctrl is free on this keyboard; choose it "
-                        "instead.");
+        message += " Right Ctrl is free on this keyboard; choose it instead.";
       }
       findings->push_back({Finding::Kind::kShiftKeyUsedByLayout, language.tag,
                            std::move(message)});
     }
   }
   if (settings.shift_right_ctrl && traits.right_ctrl_taken) {
-    std::string message = absl::StrCat(
-        LanguageName(language), ", ", keyboard,
-        " keyboard: this keyboard uses Right Ctrl for its own characters, so "
-        "Right Ctrl chords type those and not APL.");
+    std::string message = std::format(
+        "{}, {} keyboard: this keyboard uses Right Ctrl for its own "
+        "characters, so Right Ctrl chords type those and not APL.",
+        LanguageName(language), keyboard);
     if (!traits.has_altgr) {
-      absl::StrAppend(&message, " Right Alt is free on this keyboard.");
+      message += " Right Alt is free on this keyboard.";
     } else {
-      absl::StrAppend(&message,
-                      " Its Right Alt is AltGr too. Choose Left Ctrl "
-                      "instead (it then types APL in place of its own "
-                      "shortcuts), or use another keyboard for this "
-                      "language.");
+      message +=
+          " Its Right Alt is AltGr too. Choose Left Ctrl instead (it then "
+          "types APL in place of its own shortcuts), or use another keyboard "
+          "for this language.";
     }
     findings->push_back({Finding::Kind::kShiftKeyUsedByLayout, language.tag,
                          std::move(message)});
@@ -138,7 +131,7 @@ uint32_t FollowedKeyboard(const LanguageEntry& language) {
 
 std::vector<Finding> CheckKeyboardSetup(
     const KeyboardSetup& setup, const apl::Settings& settings,
-    absl::FunctionRef<LayoutTraits(uint32_t klid)> read_layout) {
+    const std::function<LayoutTraits(uint32_t klid)>& read_layout) {
   std::vector<Finding> findings;
   Layouts layouts(read_layout);
   const apl::Layout* apl_layout =
@@ -150,9 +143,9 @@ std::vector<Finding> CheckKeyboardSetup(
     if (!Contains(setup.registered, language.langid)) {
       findings.push_back(
           {Finding::Kind::kNoImeForLanguage, language.tag,
-           absl::StrCat(name,
-                        ": the APL IME is not registered for this language, "
-                        "so it is not offered under it in Win+Space.")});
+           name +
+               ": the APL IME is not registered for this language, so it is "
+               "not offered under it in Win+Space."});
       continue;
     }
 
@@ -164,20 +157,17 @@ std::vector<Finding> CheckKeyboardSetup(
       const bool on_us = followed == 0 || followed > kUsKeyboard;
       findings.push_back(
           {Finding::Kind::kImeInKeyboardList, language.tag,
-           absl::StrCat(name, ": the APL IME is in the keyboard list, so "
-                              "Windows ",
-                        on_us ? "has put" : "may put",
-                        " it on the US layout, and plain typing with it "
-                        "follows US instead of ",
-                        own,
-                        ". Repair takes it out of the list; it stays in "
-                        "Win+Space.")});
+           std::format(
+               "{}: the APL IME is in the keyboard list, so Windows {} it on "
+               "the US layout, and plain typing with it follows US instead of "
+               "{}. Repair takes it out of the list; it stays in Win+Space.",
+               name, on_us ? "has put" : "may put", own)});
     } else if (Contains(setup.switched_off, language.langid)) {
       findings.push_back(
           {Finding::Kind::kImeSwitchedOff, language.tag,
-           absl::StrCat(name,
-                        ": the APL IME is switched off for you, so it is not "
-                        "in Win+Space. Repair switches it on.")});
+           name +
+               ": the APL IME is switched off for you, so it is not in "
+               "Win+Space. Repair switches it on."});
     }
 
     if (language.keyboards.size() > 1) {
@@ -187,13 +177,12 @@ std::vector<Finding> CheckKeyboardSetup(
       }
       findings.push_back(
           {Finding::Kind::kTwoKeyboards, language.tag,
-           absl::StrCat(name, " has ", language.keyboards.size(),
-                        " keyboards (", absl::StrJoin(names, ", "),
-                        "). Under it the APL IME always types plain "
-                        "characters with ",
-                        KeyboardName(layouts.Get(followed), followed),
-                        ", whichever keyboard you used last. To use APL with "
-                        "each, put each keyboard under its own language.")});
+           std::format(
+               "{} has {} keyboards ({}). Under it the APL IME always types "
+               "plain characters with {}, whichever keyboard you used last. To "
+               "use APL with each, put each keyboard under its own language.",
+               name, language.keyboards.size(), Join(names, ", "),
+               KeyboardName(layouts.Get(followed), followed))});
     }
 
     if (apl_layout != nullptr && followed != 0) {
@@ -213,6 +202,18 @@ std::vector<Finding> CheckKeyboard(KeyboardSystem& system,
   });
 }
 
+std::string Join(const std::vector<std::string>& parts,
+                 std::string_view separator) {
+  std::string joined;
+  for (const std::string& part : parts) {
+    if (&part != &parts.front()) {
+      joined.append(separator);
+    }
+    joined.append(part);
+  }
+  return joined;
+}
+
 bool AnyRepairable(const std::vector<Finding>& findings) {
   return std::any_of(findings.begin(), findings.end(),
                      [](const Finding& f) { return f.repairable(); });
@@ -221,11 +222,11 @@ bool AnyRepairable(const std::vector<Finding>& findings) {
 bool RepairKeyboard(KeyboardSystem& system, std::vector<std::string>* log) {
   const KeyboardSetup setup = system.ReadSetup();
   bool ok = true;
-  auto run = [&](absl::string_view what, const LanguageEntry& language,
+  auto run = [&](std::string_view what, const LanguageEntry& language,
                  bool result) {
     if (log != nullptr) {
-      log->push_back(absl::StrFormat("%s %s: %s", what, LanguageName(language),
-                                     result ? "done" : "failed"));
+      log->push_back(std::format("{} {}: {}", what, LanguageName(language),
+                                 result ? "done" : "failed"));
     }
     ok = ok && result;
   };

@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -36,11 +37,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <iostream>
 #include <memory>
 #include <string>
+#include <string_view>
 
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
 #include "base/win32/wide_char.h"
 
 namespace mozc {
@@ -57,8 +58,8 @@ RGBQUAD ToRGBQuad(DWORD color_ref) {
 }
 
 HICON CreateMonochromeIconInternal(int bitmap_width, int bitmap_height,
-                                   absl::string_view text,
-                                   absl::string_view fontname,
+                                   std::string_view text,
+                                   std::string_view fontname,
                                    COLORREF text_color) {
   struct MonochromeBitmapInfo {
     BITMAPINFOHEADER header;
@@ -230,16 +231,16 @@ HICON CreateMonochromeIconInternal(int bitmap_width, int bitmap_height,
 
 // static
 HICON TextIcon::CreateMonochromeIcon(size_t width, size_t height,
-                                     absl::string_view text,
-                                     absl::string_view fontname,
+                                     std::string_view text,
+                                     std::string_view fontname,
                                      COLORREF text_color) {
   int safe_width = 0;
   int safe_height = 0;
   int safe_num_pixels = 0;
   if (!SafeCast(width, safe_width) || !SafeCast(height, safe_height) ||
       !SafeMultiply(safe_width, safe_height, safe_num_pixels)) {
-    LOG(ERROR) << "Requested size is too large." << " width: " << width
-               << " height: " << height;
+    std::cerr << "Requested size is too large. width: " << width
+              << " height: " << height << std::endl;
     return nullptr;
   }
 

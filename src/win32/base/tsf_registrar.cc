@@ -36,10 +36,10 @@
 #include <wil/com.h>
 #include <windows.h>
 
+#include <iostream>
 #include <string>
 #include <string_view>
 
-#include "absl/log/log.h"
 #include "win32/base/display_name_resource.h"
 #include "win32/base/tsf_profile.h"
 
@@ -210,8 +210,8 @@ HRESULT TsfRegistrar::RegisterProfiles(std::wstring_view resource_dll_path) {
         TsfProfile::GetIconIndex(), /*hklSubstitute=*/nullptr,
         /*dwPreferredLayout=*/0, /*bEnabledByDefault=*/FALSE, /*dwFlags=*/0);
     if (FAILED(result)) {
-      LOG(ERROR) << "RegisterProfile failed for " << langid
-                 << ". hr = " << result;
+      std::cerr << "RegisterProfile failed for " << langid
+                << ". hr = " << result << std::endl;
       return result;
     }
     if (profiles_ex) {
@@ -227,8 +227,8 @@ HRESULT TsfRegistrar::RegisterProfiles(std::wstring_view resource_dll_path) {
               static_cast<ULONG>(resource_dll_path.length()),
               TsfProfile::GetDescriptionTextIndex());
       if (FAILED(set_display_name_result)) {
-        LOG(ERROR) << "SetLanguageProfileDisplayName failed."
-                   << " hr = " << set_display_name_result;
+        std::cerr << "SetLanguageProfileDisplayName failed. hr = "
+                  << set_display_name_result << std::endl;
       }
     }
   }

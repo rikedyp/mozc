@@ -13,8 +13,8 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string_view>
 
-#include "absl/strings/string_view.h"
 #include "apl/core.h"
 #include "apl/settings.h"
 #include "mac/apl_key_translator.h"
@@ -42,7 +42,7 @@ class AplKeyHandler {
   // What to do with a key-down: commit text, or leave the key to the
   // application. See AplKeyTranslator::OnKeyDown for |iso_keyboard|.
   apl::Action OnKeyDown(uint16_t mac_key_code, uint32_t flags,
-                        absl::string_view text, bool iso_keyboard = false);
+                        std::string_view text, bool iso_keyboard = false);
 
   // Applies the settings file if it changed.
   void ReloadSettings();

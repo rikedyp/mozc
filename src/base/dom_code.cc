@@ -5,8 +5,7 @@
 
 #include <cstdint>
 #include <optional>
-
-#include "absl/strings/string_view.h"
+#include <string_view>
 
 namespace mozc {
 namespace dom_code {
@@ -42,7 +41,7 @@ constexpr uint16_t kNoXkb = 0x0000;
 constexpr uint16_t kNoWin = 0x0000;
 constexpr uint16_t kNoMac = 0xffff;  // 0x0000 is kVK_ANSI_A.
 
-std::optional<absl::string_view> Find(uint16_t Entry::*column,
+std::optional<std::string_view> Find(uint16_t Entry::*column,
                                       uint16_t none_value, uint16_t value) {
   if (value == none_value) {
     return std::nullopt;
@@ -50,7 +49,7 @@ std::optional<absl::string_view> Find(uint16_t Entry::*column,
   for (const Entry& entry : kTable) {
     // Rows without a code string never match.
     if (entry.code != nullptr && entry.*column == value) {
-      return absl::string_view(entry.code);
+      return std::string_view(entry.code);
     }
   }
   return std::nullopt;
@@ -58,23 +57,23 @@ std::optional<absl::string_view> Find(uint16_t Entry::*column,
 
 }  // namespace
 
-std::optional<absl::string_view> FromWinScanCode(uint16_t scan_code) {
+std::optional<std::string_view> FromWinScanCode(uint16_t scan_code) {
   return Find(&Entry::win, kNoWin, scan_code);
 }
 
-std::optional<absl::string_view> FromEvdev(uint16_t evdev_code) {
+std::optional<std::string_view> FromEvdev(uint16_t evdev_code) {
   return Find(&Entry::evdev, kNoEvdev, evdev_code);
 }
 
-std::optional<absl::string_view> FromXkb(uint16_t xkb_code) {
+std::optional<std::string_view> FromXkb(uint16_t xkb_code) {
   return Find(&Entry::xkb, kNoXkb, xkb_code);
 }
 
-std::optional<absl::string_view> FromMacKeyCode(uint16_t mac_key_code) {
+std::optional<std::string_view> FromMacKeyCode(uint16_t mac_key_code) {
   return Find(&Entry::mac, kNoMac, mac_key_code);
 }
 
-bool IsValidCode(absl::string_view code) {
+bool IsValidCode(std::string_view code) {
   for (const Entry& entry : kTable) {
     if (entry.code != nullptr && code == entry.code) {
       return true;

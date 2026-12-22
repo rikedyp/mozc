@@ -52,6 +52,5 @@ mozc_cc_test(
     deps = [
         ":utf8_internal",
         "//testing:gunit_main",
-        "@com_google_absl//absl/strings",
     ],
 )

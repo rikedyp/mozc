@@ -4,8 +4,8 @@
 #include "apl/core.h"
 
 #include <cstdint>
+#include <string_view>
 
-#include "absl/strings/string_view.h"
 #include "apl/settings.h"
 #include "testing/gunit.h"
 
@@ -17,11 +17,11 @@ namespace {
 // left Ctrl that Windows adds).
 constexpr uint32_t kAltGr = kRightAlt;
 
-Action Press(Core& core, absl::string_view code, uint32_t modifiers) {
+Action Press(Core& core, std::string_view code, uint32_t modifiers) {
   return core.HandleKey(KeyInput{.code = code, .modifiers = modifiers});
 }
 
-Action Commit(absl::string_view text) { return Action::Commit(text); }
+Action Commit(std::string_view text) { return Action::Commit(text); }
 const Action kPass = Action::PassThrough();
 
 Settings ShiftKeys(bool right_alt, bool left_ctrl, bool right_ctrl,
@@ -204,7 +204,7 @@ TEST(CoreTest, UnknownPhysicalKeyPassesThrough) {
 // On master, with no layout set, Right Alt and Right Ctrl chords were
 // consumed and nothing was typed. Without a layout every key passes through.
 TEST(CoreTest, NoLayoutPassesEverythingThrough) {
-  for (const absl::string_view layout : {"", "xx-XX", "en-gb"}) {
+  for (const std::string_view layout : {"", "xx-XX", "en-gb"}) {
     SCOPED_TRACE(layout);
     Settings settings = ShiftKeys(true, true, true, true);
     settings.layout = layout;

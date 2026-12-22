@@ -9,10 +9,10 @@
 #import <Carbon/Carbon.h>
 #import <Cocoa/Cocoa.h>
 
+#include <expected>
 #include <filesystem>
 #include <string>
 
-#include "absl/status/statusor.h"
 #include "apl/settings.h"
 #import "mac/apl_settings_window.h"
 #include "testing/gunit.h"
@@ -153,7 +153,7 @@ TEST_F(AplInputControllerTest, ReloadsTheSettingsOnActivation) {
   mozc::apl::Settings settings;
   settings.shift_right_alt = true;
   settings.shift_right_ctrl = false;
-  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).ok());
+  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).has_value());
   EXPECT_TRUE(Handle(KeyDown(kVK_ANSI_R, kRightControl, @"\x12")));
   [controller_ deactivateServer:client_];
   [controller_ activateServer:client_];
@@ -172,7 +172,7 @@ TEST_F(AplInputControllerTest, SettingsWindowShowsAndSaves) {
   mozc::apl::Settings settings;
   settings.layout = "en-US";
   settings.prefix_key = "`";
-  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).ok());
+  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).has_value());
 
   AplSettingsWindowController *window =
       [[AplSettingsWindowController alloc] initWithSettingsPath:path_];
@@ -187,8 +187,8 @@ TEST_F(AplInputControllerTest, SettingsWindowShowsAndSaves) {
   [window.layoutPopUp selectItemWithTitle:@"UK"];
   window.prefixField.stringValue = @"§x";
   ASSERT_TRUE([window save]);
-  absl::StatusOr<mozc::apl::Settings> saved = mozc::apl::LoadSettings(path_);
-  ASSERT_TRUE(saved.ok());
+  const std::expected<mozc::apl::Settings, std::string> saved = mozc::apl::LoadSettings(path_);
+  ASSERT_TRUE(saved.has_value()) << saved.error();
   settings.layout = "en-GB";
   settings.shift_right_alt = true;
   settings.prefix_key = "§";
@@ -210,7 +210,7 @@ TEST_F(AplInputControllerTest, SettingsWindowWarnsWithoutShiftKeys) {
 TEST_F(AplInputControllerTest, SettingsWindowShowsAnUnknownLayout) {
   mozc::apl::Settings settings;
   settings.layout = "";
-  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).ok());
+  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).has_value());
   AplSettingsWindowController *window =
       [[AplSettingsWindowController alloc] initWithSettingsPath:path_];
   EXPECT_EQ(Str(window.layoutPopUp.titleOfSelectedItem), "Off");

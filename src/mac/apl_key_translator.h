@@ -13,8 +13,8 @@
 #define MOZC_MAC_APL_KEY_TRANSLATOR_H_
 
 #include <cstdint>
+#include <string_view>
 
-#include "absl/strings/string_view.h"
 #include "apl/core.h"
 
 namespace mozc {
@@ -54,7 +54,7 @@ class AplKeyTranslator {
   // key left of Z). macOS swaps the codes of two keys there: the key left of
   // 1 gives kVK_ISO_Section, and the key left of Z gives kVK_ANSI_Grave.
   apl::KeyInput OnKeyDown(uint16_t mac_key_code, uint32_t flags,
-                          absl::string_view text,
+                          std::string_view text,
                           bool iso_keyboard = false) const;
 
   // Forgets which side is held. Call it when flags-changed events may have

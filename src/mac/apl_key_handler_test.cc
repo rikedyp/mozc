@@ -51,7 +51,7 @@ class AplKeyHandlerTest : public ::testing::Test {
   void TearDown() override { fs::remove_all(dir_); }
 
   void Save(const apl::Settings& settings) {
-    ASSERT_TRUE(apl::SaveSettings(path_, settings).ok());
+    ASSERT_TRUE(apl::SaveSettings(path_, settings).has_value());
   }
 
   fs::path dir_;

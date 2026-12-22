@@ -16,9 +16,10 @@
 #ifndef MOZC_WIN32_APLIME_SETTINGS_ACL_H_
 #define MOZC_WIN32_APLIME_SETTINGS_ACL_H_
 
+#include <expected>
 #include <filesystem>
+#include <string>
 
-#include "absl/status/status.h"
 #include "apl/settings.h"
 
 namespace mozc {
@@ -27,16 +28,17 @@ namespace aplime {
 
 // Creates |directory| if needed and makes sure it grants ALL APPLICATION
 // PACKAGES read access, inherited by the files and directories in it (the
-// files already there get it too).
-absl::Status AllowSandboxedAppsToRead(const std::filesystem::path& directory);
+// files already there get it too). The error is a message for a dialog.
+std::expected<void, std::string> AllowSandboxedAppsToRead(
+    const std::filesystem::path& directory);
 
 // Returns true if |path| grants ALL APPLICATION PACKAGES read access.
 bool SandboxedAppsCanRead(const std::filesystem::path& path);
 
 // AllowSandboxedAppsToRead on the file's directory, then apl::SaveSettings.
 // The settings program saves through this.
-absl::Status SaveSettingsForAllApps(const std::filesystem::path& path,
-                                    const apl::Settings& settings);
+std::expected<void, std::string> SaveSettingsForAllApps(
+    const std::filesystem::path& path, const apl::Settings& settings);
 
 }  // namespace aplime
 }  // namespace win32

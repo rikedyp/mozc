@@ -17,18 +17,16 @@
 #define MOZC_APL_SETTINGS_H_
 
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <string>
-
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include <string_view>
 
 namespace mozc {
 namespace apl {
 
 // The layout used when the settings do not name one.
-inline constexpr absl::string_view kDefaultLayout = "en-GB";
+inline constexpr std::string_view kDefaultLayout = "en-GB";
 
 struct Settings {
   // Locale of the APL layout, e.g. "en-GB". Empty turns APL input off. A
@@ -64,16 +62,17 @@ struct Settings {
 
 // Loads the settings from the file at |path| (UTF-8). A missing file gives
 // Settings(). A file that cannot be read, is not a JSON object or has a value
-// of the wrong type is an error.
-absl::StatusOr<Settings> LoadSettings(const std::filesystem::path& path);
+// of the wrong type is an error; the error is a message for the log or a dialog.
+std::expected<Settings, std::string> LoadSettings(
+    const std::filesystem::path& path);
 
 // Saves |settings| to the file at |path|, keeping the file's other keys. Every
 // setting is written, so that the file records exactly what was chosen.
 // The directory is created if needed (readable by the owner only, on Linux
 // and macOS), and the file is replaced atomically, so a frontend never reads
 // half a file.
-absl::Status SaveSettings(const std::filesystem::path& path,
-                          const Settings& settings);
+std::expected<void, std::string> SaveSettings(
+    const std::filesystem::path& path, const Settings& settings);
 
 // The settings file of one frontend: loads it, and loads it again when it
 // changes on disk.

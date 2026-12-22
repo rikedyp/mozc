@@ -73,9 +73,6 @@ mozc_cc_library(
     srcs = ["dom_code.cc"],
     hdrs = ["dom_code.h"],
     textual_hdrs = ["dom_code_data.inc"],
-    deps = [
-        "@com_google_absl//absl/strings:string_view",
-    ],
 )
 
 mozc_cc_test(
@@ -85,6 +82,5 @@ mozc_cc_test(
     deps = [
         ":dom_code",
         "//testing:gunit_main",
-        "@com_google_absl//absl/strings:string_view",
     ],
 )

@@ -10,12 +10,11 @@
 #include <sddl.h>
 // clang-format on
 
+#include <expected>
 #include <filesystem>
 #include <string>
 #include <system_error>
 
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
 #include "apl/settings.h"
 
 #pragma comment(lib, "advapi32.lib")
@@ -79,16 +78,17 @@ bool HasEntry(PACL dacl, PSID sid, DWORD access, bool inheritable) {
 
 }  // namespace
 
-absl::Status AllowSandboxedAppsToRead(const std::filesystem::path& directory) {
+std::expected<void, std::string> AllowSandboxedAppsToRead(
+    const std::filesystem::path& directory) {
   std::error_code ec;
   std::filesystem::create_directories(directory, ec);
   if (ec) {
-    return absl::UnavailableError(absl::StrCat(
-        "cannot create ", ForMessage(directory), ": ", ec.message()));
+    return std::unexpected("cannot create " + ForMessage(directory) + ": " +
+                           ec.message());
   }
   AllPackagesSid sid;
   if (!sid.ok) {
-    return absl::InternalError("cannot make the ALL APPLICATION PACKAGES SID");
+    return std::unexpected("cannot make the ALL APPLICATION PACKAGES SID");
   }
   PACL dacl = nullptr;
   PSECURITY_DESCRIPTOR descriptor = nullptr;
@@ -96,13 +96,13 @@ absl::Status AllowSandboxedAppsToRead(const std::filesystem::path& directory) {
       directory.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr,
       nullptr, &dacl, nullptr, &descriptor);
   if (error != ERROR_SUCCESS) {
-    return absl::UnavailableError(absl::StrCat(
-        "cannot read the access list of ", ForMessage(directory), ": error ",
-        error));
+    return std::unexpected("cannot read the access list of " +
+                           ForMessage(directory) + ": error " +
+                           std::to_string(error));
   }
   if (HasEntry(dacl, sid.get(), kReadAccess, /*inheritable=*/true)) {
     ::LocalFree(descriptor);
-    return absl::OkStatus();
+    return {};
   }
   EXPLICIT_ACCESSW access = {};
   access.grfAccessPermissions = kReadAccess;
@@ -121,8 +121,8 @@ absl::Status AllowSandboxedAppsToRead(const std::filesystem::path& directory) {
   error = ::SetEntriesInAclW(1, &access, dacl, &new_dacl);
   ::LocalFree(descriptor);
   if (error != ERROR_SUCCESS) {
-    return absl::InternalError(
-        absl::StrCat("cannot build an access list: error ", error));
+    return std::unexpected("cannot build an access list: error " +
+                           std::to_string(error));
   }
   // Setting the DACL this way also passes the inheritable entry on to the
   // files already in the directory.
@@ -135,11 +135,11 @@ absl::Status AllowSandboxedAppsToRead(const std::filesystem::path& directory) {
       nullptr, nullptr, new_dacl, nullptr);
   ::LocalFree(new_dacl);
   if (error != ERROR_SUCCESS) {
-    return absl::UnavailableError(absl::StrCat(
-        "cannot change the access list of ", ForMessage(directory),
-        ": error ", error));
+    return std::unexpected("cannot change the access list of " +
+                           ForMessage(directory) + ": error " +
+                           std::to_string(error));
   }
-  return absl::OkStatus();
+  return {};
 }
 
 bool SandboxedAppsCanRead(const std::filesystem::path& path) {
@@ -160,11 +160,11 @@ bool SandboxedAppsCanRead(const std::filesystem::path& path) {
   return result;
 }
 
-absl::Status SaveSettingsForAllApps(const std::filesystem::path& path,
-                                    const apl::Settings& settings) {
-  if (absl::Status status = AllowSandboxedAppsToRead(path.parent_path());
-      !status.ok()) {
-    return status;
+std::expected<void, std::string> SaveSettingsForAllApps(
+    const std::filesystem::path& path, const apl::Settings& settings) {
+  if (const auto allowed = AllowSandboxedAppsToRead(path.parent_path());
+      !allowed.has_value()) {
+    return allowed;
   }
   return apl::SaveSettings(path, settings);
 }

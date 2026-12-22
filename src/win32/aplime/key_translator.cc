@@ -6,8 +6,8 @@
 
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
-#include "absl/strings/string_view.h"
 #include "apl/core.h"
 #include "base/dom_code.h"
 
@@ -72,7 +72,7 @@ bool TranslateKey(uint32_t virtual_key, uint16_t scan_code,
   if (keys.right_win) modifiers |= apl::kRightMeta;
   if (keys.caps_lock) modifiers |= apl::kCapsLock;
 
-  const std::optional<absl::string_view> code =
+  const std::optional<std::string_view> code =
       dom_code::FromWinScanCode(scan_code);
   *input = apl::KeyInput{.code = code.value_or(""), .modifiers = modifiers};
   return true;

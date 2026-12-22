@@ -4,19 +4,16 @@
 #include "apl/settings.h"
 
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <iostream>
 #include <iterator>
 #include <string>
 #include <system_error>
 #include <utility>
 
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
 #include "nlohmann/json.hpp"
 
 namespace mozc {
@@ -56,59 +53,49 @@ std::string ForLog(const fs::path& path) {
   return std::string(utf8.begin(), utf8.end());
 }
 
-// Reads the whole file. NotFound if it does not exist.
-absl::StatusOr<std::string> ReadFile(const fs::path& path) {
+// Reads the file's JSON object into |json|, which becomes null if there is no
+// file. This code runs inside other people's applications, so nothing here may
+// throw on a bad file.
+std::expected<void, std::string> ReadJson(const fs::path& path, Json& json) {
+  json = nullptr;
   std::ifstream in(path, std::ios::binary);
   if (!in) {
     std::error_code ec;
     if (!fs::exists(path, ec) && !ec) {
-      return absl::NotFoundError(absl::StrCat(ForLog(path), " not found"));
+      return {};
     }
-    return absl::UnavailableError(
-        absl::StrCat("cannot open ", ForLog(path)));
+    return std::unexpected("cannot open " + ForLog(path));
   }
-  std::string content((std::istreambuf_iterator<char>(in)),
-                      std::istreambuf_iterator<char>());
+  const std::string content((std::istreambuf_iterator<char>(in)),
+                            std::istreambuf_iterator<char>());
   if (in.bad()) {
-    return absl::DataLossError(absl::StrCat("cannot read ", ForLog(path)));
+    return std::unexpected("cannot read " + ForLog(path));
   }
-  return content;
-}
-
-// Reads the file's JSON object. This code runs inside other people's
-// applications, so nothing here may throw on a bad file.
-absl::StatusOr<Json> ReadJson(const fs::path& path) {
-  absl::StatusOr<std::string> content = ReadFile(path);
-  if (!content.ok()) {
-    return content.status();
-  }
-  Json json = Json::parse(*content, /*cb=*/nullptr, /*allow_exceptions=*/false);
+  json = Json::parse(content, /*cb=*/nullptr, /*allow_exceptions=*/false);
   if (!json.is_object()) {  // Also if it is not JSON at all.
-    return absl::DataLossError(
-        absl::StrCat(ForLog(path), " is not a valid settings file"));
+    return std::unexpected(ForLog(path) + " is not a valid settings file");
   }
-  return json;
+  return {};
 }
 
-absl::Status WrongType(const fs::path& path, absl::string_view key,
-                       absl::string_view type) {
-  return absl::DataLossError(
-      absl::StrCat(ForLog(path), ": \"", key, "\" is not a ", type));
+std::unexpected<std::string> WrongType(const fs::path& path, const char* key,
+                                       const char* type) {
+  return std::unexpected(ForLog(path) + ": \"" + key + "\" is not a " + type);
 }
 
 }  // namespace
 
-absl::StatusOr<Settings> LoadSettings(const fs::path& path) {
-  absl::StatusOr<Json> json = ReadJson(path);
-  if (absl::IsNotFound(json.status())) {
-    return Settings();
+std::expected<Settings, std::string> LoadSettings(const fs::path& path) {
+  Json json;
+  if (const auto read = ReadJson(path, json); !read.has_value()) {
+    return std::unexpected(read.error());
   }
-  if (!json.ok()) {
-    return json.status();
+  if (json.is_null()) {  // No file.
+    return Settings();
   }
   Settings settings;
   for (const auto& [key, field] : kStringSettings) {
-    if (const auto it = json->find(key); it != json->end()) {
+    if (const auto it = json.find(key); it != json.end()) {
       if (!it->is_string()) {
         return WrongType(path, key, "string");
       }
@@ -116,7 +103,7 @@ absl::StatusOr<Settings> LoadSettings(const fs::path& path) {
     }
   }
   for (const auto& [key, field] : kBoolSettings) {
-    if (const auto it = json->find(key); it != json->end()) {
+    if (const auto it = json.find(key); it != json.end()) {
       if (!it->is_boolean()) {
         return WrongType(path, key, "true or false value");
       }
@@ -126,25 +113,26 @@ absl::StatusOr<Settings> LoadSettings(const fs::path& path) {
   return settings;
 }
 
-absl::Status SaveSettings(const fs::path& path, const Settings& settings) {
-  absl::StatusOr<Json> json = ReadJson(path);
-  if (!json.ok()) {
-    if (!absl::IsNotFound(json.status())) {
-      // Replace a broken file rather than refuse to save.
-      LOG(WARNING) << "Replacing the settings file: " << json.status();
-    }
+std::expected<void, std::string> SaveSettings(const fs::path& path,
+                                              const Settings& settings) {
+  Json json;
+  if (const auto read = ReadJson(path, json); !read.has_value()) {
+    // Replace a broken file rather than refuse to save.
+    std::cerr << "Replacing the settings file: " << read.error() << std::endl;
+  }
+  if (!json.is_object()) {
     json = Json::object();
   }
   for (const auto& [key, field] : kStringSettings) {
-    (*json)[key] = settings.*field;
+    json[key] = settings.*field;
   }
   for (const auto& [key, field] : kBoolSettings) {
-    (*json)[key] = settings.*field;
+    json[key] = settings.*field;
   }
   // Text that is not UTF-8 is replaced: by default dump() throws on it.
   const std::string content =
-      json->dump(/*indent=*/2, ' ', /*ensure_ascii=*/false,
-                 Json::error_handler_t::replace) +
+      json.dump(/*indent=*/2, ' ', /*ensure_ascii=*/false,
+                Json::error_handler_t::replace) +
       "\n";
 
   std::error_code ec;
@@ -152,8 +140,8 @@ absl::Status SaveSettings(const fs::path& path, const Settings& settings) {
   if (!dir.empty() && !fs::exists(dir, ec)) {
     fs::create_directories(dir, ec);
     if (ec) {
-      return absl::UnavailableError(absl::StrCat(
-          "cannot create ", ForLog(dir), ": ", ec.message()));
+      return std::unexpected("cannot create " + ForLog(dir) + ": " +
+                             ec.message());
     }
 #ifndef _WIN32
     fs::permissions(dir, fs::perms::owner_all, ec);
@@ -165,23 +153,22 @@ absl::Status SaveSettings(const fs::path& path, const Settings& settings) {
   {
     std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
     if (!out) {
-      return absl::UnavailableError(
-          absl::StrCat("cannot write ", ForLog(tmp)));
+      return std::unexpected("cannot write " + ForLog(tmp));
     }
     out.write(content.data(), static_cast<std::streamsize>(content.size()));
     out.close();
     if (!out) {
       fs::remove(tmp, ec);
-      return absl::DataLossError(absl::StrCat("cannot write ", ForLog(tmp)));
+      return std::unexpected("cannot write " + ForLog(tmp));
     }
   }
   fs::rename(tmp, path, ec);
   if (ec) {
+    const std::string reason = ec.message();
     fs::remove(tmp, ec);
-    return absl::UnavailableError(
-        absl::StrCat("cannot replace ", ForLog(path), ": ", ec.message()));
+    return std::unexpected("cannot replace " + ForLog(path) + ": " + reason);
   }
-  return absl::OkStatus();
+  return {};
 }
 
 SettingsFile::SettingsFile(fs::path path) : path_(std::move(path)) {}
@@ -204,9 +191,10 @@ bool SettingsFile::ReloadIfChanged() {
   mtime_ = mtime;
   size_ = size;
 
-  absl::StatusOr<Settings> settings = LoadSettings(path_);
-  if (!settings.ok()) {
-    LOG(ERROR) << "Using the default APL settings: " << settings.status();
+  std::expected<Settings, std::string> settings = LoadSettings(path_);
+  if (!settings.has_value()) {
+    std::cerr << "Using the default APL settings: " << settings.error()
+              << std::endl;
     settings = Settings();
   }
   if (*settings == settings_) {

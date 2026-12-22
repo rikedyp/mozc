@@ -123,7 +123,6 @@ mozc_cc_library(
     srcs = mozc_select(linux = ["ibus_wrapper.cc"]),
     hdrs = mozc_select(linux = ["ibus_wrapper.h"]),
     deps = [
-        "@com_google_absl//absl/strings",
     ] + mozc_select(
         linux = [
             ":ibus_header",
@@ -168,7 +167,6 @@ mozc_cc_library(
     deps = [
         ":ibus_header",
         ":ibus_wrapper",
-        "@com_google_absl//absl/log:check",
     ],
 )
 
@@ -185,7 +183,6 @@ mozc_cc_library(
         ":ibus_wrapper",
         "//apl:core",
         "//apl:settings",
-        "@com_google_absl//absl/log",
     ],
 )
 
@@ -212,7 +209,6 @@ mozc_cc_library(
         ":ibus_header",
         "//apl:core",
         "//base:dom_code",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -258,10 +254,6 @@ mozc_cc_library(
     deps = [
         ":ibus_config",
         ":ibus_header",
-        "@com_google_absl//absl/container:flat_hash_set",
-        "@com_google_absl//absl/functional:function_ref",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -274,7 +266,6 @@ mozc_cc_test(
         ":ibus_config",
         ":xkb_layouts",
         "//testing:gunit_main",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -300,7 +291,5 @@ mozc_cc_binary(
         ":ibus_wrapper",
         ":xkb_layouts",
         "//apl:settings_path",
-        "@com_google_absl//absl/flags:flag",
-        "@com_google_absl//absl/strings",
     ],
 )

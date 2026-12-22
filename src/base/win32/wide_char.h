@@ -37,20 +37,17 @@
 #include <string>
 #include <string_view>
 
-#include "absl/base/attributes.h"
-#include "absl/strings/string_view.h"
-
 namespace mozc::win32 {
 
 // Returns how many wide characters are necessary in UTF-16 to represent the
 // UTF-8 input string. Note that the result of this method becomes greater
-// than that of Util::CharsLen if |src| contains surrogate pairs in UTF-16.
-size_t WideCharsLen(absl::string_view input);
+// than the number of characters if |input| has surrogate pairs in UTF-16.
+size_t WideCharsLen(std::string_view input);
 
 // Converts the UTF-8 input string to a UTF-16 wide string. This function uses
 // the Win32 MultiByteToWideChar API internally. Invalid characters are replaced
 // with U+FFFD.
-std::wstring Utf8ToWide(absl::string_view input);
+std::wstring Utf8ToWide(std::string_view input);
 
 // Converts the UTF-16 wide string input to UTF-8. This function uses the Win32
 // WideCharToMultiByte API internally. Invalid characters are replaced with
@@ -70,8 +67,8 @@ namespace wide_char_internal {
 // inlined into StrAppendW.
 template <typename... Ts>
   requires(... && std::same_as<Ts, std::wstring_view>)
-ABSL_ATTRIBUTE_NOINLINE void StrAppendWInternal(std::wstring* dest,
-                                                const Ts... args) {
+__declspec(noinline) void StrAppendWInternal(std::wstring* dest,
+                                             const Ts... args) {
   dest->reserve(dest->size() + (0 + ... + args.size()));
   (dest->append(args), ...);
 }
@@ -80,10 +77,10 @@ void StrAppendWInternal(std::wstring* dest,
                         std::initializer_list<std::wstring_view> slist);
 }  // namespace wide_char_internal
 
-// StrAppendW is a simplified version of absl::StrAppend() for wchar_t.
+// StrAppendW is a simplified version of Abseil's StrAppend() for wchar_t.
 // It's more efficient and readable than chaining += or std::wstring::append().
-// This implementation is, however, still slower than absl::StrAppend() because
-// each append() call checks the current size and capacity. Abseil's
+// This implementation is, however, still slower than Abseil's StrAppend()
+// because each append() call checks the current size and capacity. Abseil's
 // implementation uses memcpy after __append_default_init (only available in
 // libc++).
 // There is no portable way to efficiently append multiple strings in C++ yet:
@@ -99,14 +96,15 @@ void StrAppendW(std::wstring* dest, const Ts&... args) {
     wide_char_internal::StrAppendWInternal(dest, std::wstring_view(args)...);
   } else {
     // Use the initializer_list overload if there are more than four strings.
-    // This threshold is the same as absl::StrAppend().
+    // This threshold is the same as Abseil's StrAppend().
     wide_char_internal::StrAppendWInternal(dest, {std::wstring_view(args)...});
   }
 }
 
 inline void StrAppendW(std::wstring* dest) {}
 
-// Simplified absl::StrCat. Same restrictions apply as StrAppendW.
+// Simplified version of Abseil's StrCat(). Same restrictions apply as
+// StrAppendW.
 template <typename... Ts>
   requires(... && std::constructible_from<std::wstring_view, Ts&>)
 [[nodiscard]] std::wstring StrCatW(const Ts&... args) {

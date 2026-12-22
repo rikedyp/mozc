@@ -32,9 +32,9 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <type_traits>
 
-#include "absl/strings/string_view.h"
 
 static_assert(std::is_same<gint, int>::value, "gint must be int.");
 static_assert(std::is_same<guint, uint>::value, "guint must be uint.");
@@ -51,12 +51,11 @@ namespace mozc {
 namespace ibus {
 
 namespace {
-absl::string_view MakeStringView(const char* str) {
+std::string_view MakeStringView(const char* str) {
   // If str is nullptr, returns null_sv as the default string_view.
   // Then null_sv.data() returns nullptr.
-  // Note, std::string_view requires this treatment,
-  // but absl::string_view handles it internally.
-  constexpr absl::string_view null_sv = {};
+  // std::string_view must not be made from nullptr.
+  constexpr std::string_view null_sv = {};
   return str ? str : null_sv;
 }
 }  // namespace
@@ -90,7 +89,7 @@ void GobjectWrapper::SignalHandlerDisconnect(ulong id) {
 // GsettingsWrapper
 
 namespace {
-GSettings* CreateGsettings(absl::string_view schema_name) {
+GSettings* CreateGsettings(std::string_view schema_name) {
   GSettingsSchemaSource* schema_source = g_settings_schema_source_get_default();
   if (schema_source == nullptr) {
     return nullptr;
@@ -106,7 +105,7 @@ GSettings* CreateGsettings(absl::string_view schema_name) {
 }  // namespace
 
 GsettingsWrapper::GsettingsWrapper(GSettings* settings) : settings_(settings) {}
-GsettingsWrapper::GsettingsWrapper(absl::string_view schema_name)
+GsettingsWrapper::GsettingsWrapper(std::string_view schema_name)
     : settings_(CreateGsettings(schema_name)) {}
 
 GObject* GsettingsWrapper::GetGobject() { return G_OBJECT(settings_); }
@@ -132,8 +131,8 @@ IbusPropertyWrapper::IbusPropertyWrapper(IBusProperty* property)
     : property_(property) {}
 
 IbusPropertyWrapper::IbusPropertyWrapper(
-    absl::string_view key, IBusPropType type, absl::string_view label,
-    absl::string_view icon, IBusPropState state, IBusPropList* prop_list) {
+    std::string_view key, IBusPropType type, std::string_view label,
+    std::string_view icon, IBusPropState state, IBusPropList* prop_list) {
   Initialize(key.data(), type, label.data(), icon.data(), state, prop_list);
 }
 
@@ -141,9 +140,9 @@ GObject* IbusPropertyWrapper::GetGobject() { return G_OBJECT(property_); }
 
 IBusProperty* IbusPropertyWrapper::GetProperty() { return property_; }
 
-void IbusPropertyWrapper::Initialize(absl::string_view key, IBusPropType type,
-                                     absl::string_view label,
-                                     absl::string_view icon,
+void IbusPropertyWrapper::Initialize(std::string_view key, IBusPropType type,
+                                     std::string_view label,
+                                     std::string_view icon,
                                      IBusPropState state,
                                      IBusPropList* prop_list) {
   IBusText* ibus_label = ibus_text_new_from_string(label.data());
@@ -158,7 +157,7 @@ void IbusPropertyWrapper::Initialize(absl::string_view key, IBusPropType type,
 
 bool IbusPropertyWrapper::IsInitialized() { return property_ != nullptr; }
 
-absl::string_view IbusPropertyWrapper::GetKey() {
+std::string_view IbusPropertyWrapper::GetKey() {
   const char* key = ibus_property_get_key(property_);
   return MakeStringView(key);
 }
@@ -169,14 +168,14 @@ IbusPropertyWrapper IbusPropertyWrapper::GetSubProp(uint index) {
   return IbusPropertyWrapper(sub_prop);
 }
 
-void IbusPropertyWrapper::SetIcon(absl::string_view icon) {
+void IbusPropertyWrapper::SetIcon(std::string_view icon) {
   ibus_property_set_icon(property_, icon.data());
 }
-void IbusPropertyWrapper::SetLabel(absl::string_view label) {
+void IbusPropertyWrapper::SetLabel(std::string_view label) {
   IBusText* ibus_label = ibus_text_new_from_string(label.data());
   ibus_property_set_label(property_, ibus_label);
 }
-void IbusPropertyWrapper::SetSymbol(absl::string_view symbol) {
+void IbusPropertyWrapper::SetSymbol(std::string_view symbol) {
   IBusText* ibus_symbol = ibus_text_new_from_string(symbol.data());
   ibus_property_set_symbol(property_, ibus_symbol);
 }
@@ -203,7 +202,7 @@ void IbusPropListWrapper::Append(IbusPropertyWrapper* property) {
 // IbusTextWrapper
 
 IbusTextWrapper::IbusTextWrapper(IBusText* text) { text_ = text; }
-IbusTextWrapper::IbusTextWrapper(absl::string_view text) {
+IbusTextWrapper::IbusTextWrapper(std::string_view text) {
   text_ = ibus_text_new_from_string(text.data());
 }
 
@@ -227,12 +226,12 @@ IbusLookupTableWrapper::IbusLookupTableWrapper(size_t page_size, int cursor_pos,
 
 IBusLookupTable* IbusLookupTableWrapper::GetLookupTable() { return table_; }
 
-void IbusLookupTableWrapper::AppendCandidate(absl::string_view candidate) {
+void IbusLookupTableWrapper::AppendCandidate(std::string_view candidate) {
   // `text` is released by ibus_engine_update_lookup_table along with `table_`.
   IBusText* text = ibus_text_new_from_string(candidate.data());
   ibus_lookup_table_append_candidate(table_, text);
 }
-void IbusLookupTableWrapper::AppendLabel(absl::string_view label) {
+void IbusLookupTableWrapper::AppendLabel(std::string_view label) {
   IBusText* text = ibus_text_new_from_string(label.data());
   ibus_lookup_table_append_label(table_, text);
 }
@@ -247,7 +246,7 @@ IbusEngineWrapper::IbusEngineWrapper(IBusEngine* engine) : engine_(engine) {}
 
 IBusEngine* IbusEngineWrapper::GetEngine() { return engine_; }
 
-absl::string_view IbusEngineWrapper::GetName() {
+std::string_view IbusEngineWrapper::GetName() {
   return MakeStringView(ibus_engine_get_name(engine_));
 }
 
@@ -267,7 +266,7 @@ bool IbusEngineWrapper::HasPrivateInputHint() {
 #endif  // IBUS_CHECK_VERSION(1, 5, 26)
 }
 
-void IbusEngineWrapper::CommitText(absl::string_view text) {
+void IbusEngineWrapper::CommitText(std::string_view text) {
   IBusText* ibus_text = ibus_text_new_from_string(text.data());
   ibus_engine_commit_text(engine_, ibus_text);
   // `ibus_text` is released by ibus_engine_commit_text.
@@ -307,7 +306,7 @@ void IbusEngineWrapper::EnableSurroundingText() {
   ibus_engine_get_surrounding_text(engine_, nullptr, nullptr, nullptr);
 }
 
-absl::string_view IbusEngineWrapper::GetSurroundingText(uint* cursor_pos,
+std::string_view IbusEngineWrapper::GetSurroundingText(uint* cursor_pos,
                                                         uint* anchor_pos) {
   // DO NOT call g_object_unref against this.
   // http://developer.gnome.org/gobject/stable/gobject-The-Base-Object-Type.html#gobject-The-Base-Object-Type.description
@@ -358,7 +357,7 @@ void IbusEngineWrapper::HideAuxiliaryText() {
   ibus_engine_hide_auxiliary_text(engine_);
 }
 
-void IbusEngineWrapper::UpdateAuxiliaryText(absl::string_view auxiliary_text) {
+void IbusEngineWrapper::UpdateAuxiliaryText(std::string_view auxiliary_text) {
   constexpr bool visible = true;
   // `text` is released by ibus_engine_update_auxiliary_text.
   IBusText* text = ibus_text_new_from_string(auxiliary_text.data());
@@ -368,10 +367,10 @@ void IbusEngineWrapper::UpdateAuxiliaryText(absl::string_view auxiliary_text) {
 // IbusComponentWrapper
 
 IbusComponentWrapper::IbusComponentWrapper(
-    absl::string_view name, absl::string_view description,
-    absl::string_view version, absl::string_view license,
-    absl::string_view author, absl::string_view homepage,
-    absl::string_view command_line, absl::string_view textdomain) {
+    std::string_view name, std::string_view description,
+    std::string_view version, std::string_view license,
+    std::string_view author, std::string_view homepage,
+    std::string_view command_line, std::string_view textdomain) {
   component_ = ibus_component_new(
       name.data(), description.data(), version.data(), license.data(),
       author.data(), homepage.data(), command_line.data(), textdomain.data());
@@ -382,10 +381,10 @@ GObject* IbusComponentWrapper::GetGobject() { return G_OBJECT(component_); }
 IBusComponent* IbusComponentWrapper::GetComponent() { return component_; }
 
 void IbusComponentWrapper::AddEngine(
-    absl::string_view name, absl::string_view longname,
-    absl::string_view description, absl::string_view language,
-    absl::string_view license, absl::string_view author, absl::string_view icon,
-    absl::string_view layout) {
+    std::string_view name, std::string_view longname,
+    std::string_view description, std::string_view language,
+    std::string_view license, std::string_view author, std::string_view icon,
+    std::string_view layout) {
   ibus_component_add_engine(
       component_,
       ibus_engine_desc_new(name.data(), longname.data(), description.data(),
@@ -393,8 +392,8 @@ void IbusComponentWrapper::AddEngine(
                            icon.data(), layout.data()));
 }
 
-std::vector<absl::string_view> IbusComponentWrapper::GetEngineNames() {
-  std::vector<absl::string_view> names;
+std::vector<std::string_view> IbusComponentWrapper::GetEngineNames() {
+  std::vector<std::string_view> names;
   GList* engines = ibus_component_get_engines(component_);
   for (GList* p = engines; p; p = p->next) {
     IBusEngineDesc* engine = reinterpret_cast<IBusEngineDesc*>(p->data);
@@ -413,13 +412,13 @@ GObject* IbusBusWrapper::GetGobject() { return G_OBJECT(bus_); }
 IBusBus* IbusBusWrapper::GetBus() { return bus_; }
 
 void IbusBusWrapper::AddEngines(
-    const std::vector<absl::string_view> engine_names, GType type) {
+    const std::vector<std::string_view> engine_names, GType type) {
   IBusFactory* factory = ibus_factory_new(ibus_bus_get_connection(bus_));
-  for (absl::string_view engine_name : engine_names) {
+  for (std::string_view engine_name : engine_names) {
     ibus_factory_add_engine(factory, engine_name.data(), type);
   }
 }
-void IbusBusWrapper::RequestName(absl::string_view name) {
+void IbusBusWrapper::RequestName(std::string_view name) {
   constexpr uint32_t flags = 0;
   ibus_bus_request_name(bus_, name.data(), flags);
 }

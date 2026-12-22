@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <optional>
 #include <set>
+#include <string_view>
 
-#include "absl/strings/string_view.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -59,7 +59,7 @@ TEST(DomCodeTest, EveryRowRoundTrips) {
     if (row.code == nullptr) {
       continue;
     }
-    const absl::string_view code = row.code;
+    const std::string_view code = row.code;
     EXPECT_TRUE(IsValidCode(code)) << code;
     if (row.evdev != kNoEvdev) {
       EXPECT_EQ(FromEvdev(row.evdev), code);
@@ -98,7 +98,7 @@ TEST(DomCodeTest, RowsWithoutCodeNeverMatch) {
 
 TEST(DomCodeTest, SpotChecks) {
   struct {
-    absl::string_view code;
+    std::string_view code;
     uint16_t win;
     uint16_t evdev;
     uint16_t xkb;

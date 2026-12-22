@@ -60,13 +60,6 @@ mozc_cc_library(
     deps = [
         "//base:dom_code",
         "//base/strings/internal:utf8_internal",
-        "@com_google_absl//absl/base:no_destructor",
-        "@com_google_absl//absl/container:flat_hash_map",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/types:span",
     ],
 )
 
@@ -77,8 +70,6 @@ mozc_cc_test(
     deps = [
         ":layout",
         "//testing:gunit_main",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -90,7 +81,6 @@ mozc_cc_library(
     deps = [
         ":layout",
         ":settings",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -102,7 +92,6 @@ mozc_cc_test(
         ":core",
         ":settings",
         "//testing:gunit_main",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -112,10 +101,6 @@ mozc_cc_library(
     hdrs = ["settings.h"],
     visibility = [":users"],
     deps = [
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
         "@nlohmann_json//:json",
     ],
 )
@@ -127,8 +112,6 @@ mozc_cc_test(
     deps = [
         ":settings",
         "//testing:gunit_main",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
     ],
 )
 

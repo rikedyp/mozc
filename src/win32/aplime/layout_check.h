@@ -20,10 +20,11 @@
 #define MOZC_WIN32_APLIME_LAYOUT_CHECK_H_
 
 #include <cstdint>
+#include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
-#include "absl/functional/function_ref.h"
 #include "apl/settings.h"
 
 namespace mozc {
@@ -116,11 +117,15 @@ uint32_t FollowedKeyboard(const LanguageEntry& language);
 // keyboard layout; it is called at most once per layout.
 std::vector<Finding> CheckKeyboardSetup(
     const KeyboardSetup& setup, const apl::Settings& settings,
-    absl::FunctionRef<LayoutTraits(uint32_t klid)> read_layout);
+    const std::function<LayoutTraits(uint32_t klid)>& read_layout);
 
 // Reads the setup from |system| and checks it.
 std::vector<Finding> CheckKeyboard(KeyboardSystem& system,
                                    const apl::Settings& settings);
+
+// |parts|, with |separator| between them.
+std::string Join(const std::vector<std::string>& parts,
+                 std::string_view separator);
 
 bool AnyRepairable(const std::vector<Finding>& findings);
 

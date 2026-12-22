@@ -18,8 +18,8 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
-#include "absl/strings/string_view.h"
 #include "apl/layout.h"
 #include "apl/settings.h"
 
@@ -56,13 +56,13 @@ struct KeyInput {
   // The physical key, as a W3C KeyboardEvent.code name such as "KeyR" (see
   // base/dom_code.h for the conversions from each platform's key codes).
   // Empty if the frontend does not know it; the key is then passed through.
-  absl::string_view code;
+  std::string_view code;
   // Modifier bits that are held.
   uint32_t modifiers = 0;
   // The text the person's own keyboard layout gives for this key press, if
   // the frontend knows it. Shifting input does not use it; it is for prefix
   // input, which picks the glyph by the character typed after the prefix.
-  absl::string_view text;
+  std::string_view text;
 };
 
 // What the frontend is to do with a key press.
@@ -78,7 +78,7 @@ struct Action {
   std::string text;
 
   static Action PassThrough() { return Action(); }
-  static Action Commit(absl::string_view text) {
+  static Action Commit(std::string_view text) {
     return Action{Kind::kCommit, std::string(text)};
   }
   bool operator==(const Action& other) const = default;

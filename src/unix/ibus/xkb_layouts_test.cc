@@ -4,9 +4,9 @@
 #include "unix/ibus/xkb_layouts.h"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
-#include "absl/strings/string_view.h"
 #include "testing/gunit.h"
 #include "unix/ibus/ibus_config.h"
 
@@ -15,7 +15,7 @@ namespace ibus {
 namespace {
 
 // A cut-down evdev.xml, in its format.
-constexpr absl::string_view kRules = R"(<?xml version="1.0" encoding="UTF-8"?>
+constexpr std::string_view kRules = R"(<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE xkbConfigRegistry SYSTEM "xkb.dtd">
 <xkbConfigRegistry version="1.1">
   <modelList>
@@ -123,7 +123,7 @@ constexpr absl::string_view kRules = R"(<?xml version="1.0" encoding="UTF-8"?>
 </xkbConfigRegistry>
 )";
 
-std::string FakeLanguageName(absl::string_view code) {
+std::string FakeLanguageName(std::string_view code) {
   if (code == "fr") return "French";
   if (code == "en") return "English";
   if (code == "de") return "German";
@@ -169,9 +169,9 @@ TEST(XkbLayoutsTest, IbusLanguageCode) {
 
 TEST(XkbLayoutsTest, AplLongname) {
   struct Case {
-    absl::string_view description;
-    absl::string_view language;
-    absl::string_view longname;
+    std::string_view description;
+    std::string_view language;
+    std::string_view longname;
   };
   constexpr Case kCases[] = {
       // The description starts with the language GNOME shows: dropped.
@@ -218,7 +218,7 @@ TEST(XkbLayoutsTest, AplLayoutEngines) {
   const std::vector<Engine> engines =
       AplLayoutEngines(ParseXkbRules(kRules), FakeLanguageName);
   struct Expected {
-    absl::string_view name, longname, layout, variant, symbol, language;
+    std::string_view name, longname, layout, variant, symbol, language;
   };
   constexpr Expected kExpected[] = {
       {"apl-ime:ca", "Canada, APL", "ca", "", "frᴬᴾᴸ", "fr"},

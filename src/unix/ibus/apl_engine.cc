@@ -4,11 +4,11 @@
 #include "unix/ibus/apl_engine.h"
 
 #include <filesystem>
+#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
 
-#include "absl/log/log.h"
 #include "apl/core.h"
 #include "apl/settings.h"
 #include "unix/ibus/ibus_header.h"
@@ -42,7 +42,7 @@ void AplEngine::SpawnDetached(const std::string& path) {
   // is not left as a zombie child of the engine.
   if (!g_spawn_async(nullptr, argv, nullptr, G_SPAWN_DEFAULT, nullptr,
                      nullptr, nullptr, &error)) {
-    LOG(ERROR) << "Cannot start " << path << ": " << error->message;
+    std::cerr << "Cannot start " << path << ": " << error->message << std::endl;
     g_error_free(error);
   }
 }

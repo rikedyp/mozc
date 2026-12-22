@@ -5,9 +5,9 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string_view>
 #include <utility>
 
-#include "absl/strings/string_view.h"
 #include "apl/core.h"
 #include "apl/settings.h"
 
@@ -42,7 +42,7 @@ void AplKeyHandler::OnFlagsChanged(uint16_t mac_key_code, uint32_t flags) {
 }
 
 apl::Action AplKeyHandler::OnKeyDown(uint16_t mac_key_code, uint32_t flags,
-                                     absl::string_view text,
+                                     std::string_view text,
                                      bool iso_keyboard) {
   return core_.HandleKey(
       translator_.OnKeyDown(mac_key_code, flags, text, iso_keyboard));

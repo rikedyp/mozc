@@ -26,7 +26,6 @@ mozc_cc_library(
     deps = [
         "//apl:core",
         "//base:dom_code",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -50,10 +49,6 @@ mozc_cc_library(
         "//apl:layout",
         "//apl:settings",
         "//base:dom_code",
-        "@com_google_absl//absl/container:flat_hash_map",
-        "@com_google_absl//absl/functional:function_ref",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/strings:str_format",
     ],
 )
 
@@ -65,7 +60,6 @@ mozc_cc_test(
         ":layout_check",
         "//apl:settings",
         "//testing:gunit_main",
-        "@com_google_absl//absl/strings:str_format",
     ],
 )
 
@@ -103,8 +97,6 @@ mozc_cc_library(
     target_compatible_with = ["@platforms//os:windows"],
     deps = [
         "//apl:settings",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -118,8 +110,6 @@ mozc_cc_test(
         ":settings_acl",
         "//apl:settings",
         "//testing:gunit_main",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
     ],
 )
 
@@ -152,7 +142,6 @@ mozc_cc_library(
         "//base/win32:wide_char",
         "//win32/base:text_icon",
         "//win32/base:tsf_profile",
-        "@com_google_absl//absl/strings",
     ],
     alwayslink = True,
 )
@@ -246,8 +235,5 @@ mozc_win32_cc_prod_binary(
         "//apl:settings",
         "//apl:settings_path",
         "//base/win32:wide_char",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
     ],
 )

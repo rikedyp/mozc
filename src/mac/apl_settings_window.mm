@@ -6,14 +6,12 @@
 #import <Cocoa/Cocoa.h>
 
 #include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <iterator>
 #include <string>
+#include <string_view>
 
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
 #include "apl/layout.h"
 #include "apl/settings.h"
 
@@ -33,7 +31,7 @@ const ShiftKey kShiftKeys[] = {
     {@"Left Option", &Settings::shift_left_alt},
 };
 
-NSString *ToNSString(absl::string_view text) {
+NSString *ToNSString(std::string_view text) {
   return [[NSString alloc] initWithBytes:text.data()
                                   length:text.size()
                                 encoding:NSUTF8StringEncoding] ?: @"";
@@ -98,7 +96,7 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
 
   NSMutableArray *rows = [NSMutableArray array];
   NSTextField *layoutLabel =
-      Label(ToNSString(absl::StrCat(mozc::apl::kLayoutLabel, ":")));
+      Label(ToNSString(std::string(mozc::apl::kLayoutLabel) + ":"));
   layoutLabel.toolTip = ToNSString(mozc::apl::kLayoutHelp);
   _layoutPopUp.toolTip = layoutLabel.toolTip;
   [rows addObject:@[ layoutLabel, _layoutPopUp ]];
@@ -126,18 +124,18 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
   // As small as the controls allow, so that no row takes up spare height.
   [window setContentSize:content.fittingSize];
 
-  absl::StatusOr<Settings> loaded = mozc::apl::LoadSettings(_path);
-  if (!loaded.ok()) {
-    _loadError = ToNSString(loaded.status().message());
+  const std::expected<Settings, std::string> loaded = mozc::apl::LoadSettings(_path);
+  if (!loaded.has_value()) {
+    _loadError = ToNSString(loaded.error());
   }
-  _loaded = loaded.ok() ? *loaded : Settings();
+  _loaded = loaded.value_or(Settings());
   [self showSettings:_loaded];
   return self;
 }
 
 - (void)showSettings:(const Settings &)settings {
   [_layoutPopUp removeAllItems];
-  for (const absl::string_view locale : mozc::apl::Layout::Locales()) {
+  for (const std::string_view locale : mozc::apl::Layout::Locales()) {
     [_layoutPopUp addItemWithTitle:ToNSString(mozc::apl::Layout::DisplayName(locale))];
     _layoutPopUp.lastItem.representedObject = ToNSString(locale);
   }
@@ -145,7 +143,7 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
   if (mozc::apl::Layout::Get(settings.layout) == nullptr) {
     [_layoutPopUp addItemWithTitle:settings.layout.empty()
                                        ? @"Off"
-                                       : ToNSString(absl::StrCat(settings.layout, " (unknown)"))];
+                                       : ToNSString(settings.layout + " (unknown)")];
     _layoutPopUp.lastItem.representedObject = ToNSString(settings.layout);
   }
   [_layoutPopUp selectItemAtIndex:[_layoutPopUp indexOfItemWithRepresentedObject:ToNSString(
@@ -186,11 +184,11 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
 
 - (BOOL)save {
   const Settings settings = [self settingsFromControls];
-  if (absl::Status status = mozc::apl::SaveSettings(_path, settings); !status.ok()) {
+  if (const auto saved = mozc::apl::SaveSettings(_path, settings); !saved.has_value()) {
     if ([self.window isVisible]) {
       NSAlert *alert = [[NSAlert alloc] init];
       alert.messageText = @"The settings were not saved.";
-      alert.informativeText = ToNSString(status.message());
+      alert.informativeText = ToNSString(saved.error());
       [alert beginSheetModalForWindow:self.window completionHandler:nil];
     }
     return NO;

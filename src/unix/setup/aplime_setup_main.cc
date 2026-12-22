@@ -10,14 +10,12 @@
 #include <gtk/gtk.h>
 
 #include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <iterator>
 #include <string>
+#include <string_view>
 
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
 #include "apl/layout.h"
 #include "apl/settings.h"
 #include "apl/settings_path.h"
@@ -53,7 +51,7 @@ struct Dialog {
 
 void ShowSettings(const Settings& settings, Dialog* dialog) {
   GtkComboBoxText* combo = GTK_COMBO_BOX_TEXT(dialog->layout);
-  for (const absl::string_view locale : Layout::Locales()) {
+  for (const std::string_view locale : Layout::Locales()) {
     const std::string id(locale);
     const std::string name(Layout::DisplayName(locale));
     gtk_combo_box_text_append(combo, id.c_str(), name.c_str());
@@ -62,7 +60,7 @@ void ShowSettings(const Settings& settings, Dialog* dialog) {
   if (Layout::Get(settings.layout) == nullptr) {
     const std::string label =
         settings.layout.empty() ? std::string("Off")
-                                : absl::StrCat(settings.layout, " (unknown)");
+                                : settings.layout + " (unknown)";
     gtk_combo_box_text_append(combo, settings.layout.c_str(), label.c_str());
   }
   gtk_combo_box_set_active_id(GTK_COMBO_BOX(combo), settings.layout.c_str());
@@ -119,8 +117,8 @@ void ShowError(GtkWidget* parent, const std::string& message) {
 int Run() {
   const std::filesystem::path path = DefaultSettingsPath();
   Dialog dialog;
-  absl::StatusOr<Settings> loaded = LoadSettings(path);
-  dialog.loaded = loaded.ok() ? *loaded : Settings();
+  const std::expected<Settings, std::string> loaded = LoadSettings(path);
+  dialog.loaded = loaded.value_or(Settings());
 
   dialog.window = gtk_dialog_new_with_buttons(
       "APL Keyboard Preferences", nullptr, GTK_DIALOG_MODAL, "_Cancel",
@@ -176,20 +174,20 @@ int Run() {
   ShowSettings(dialog.loaded, &dialog);
   UpdateWarning(nullptr, &dialog);
   gtk_widget_show_all(dialog.window);
-  if (!loaded.ok()) {
+  if (!loaded.has_value()) {
     ShowError(dialog.window,
-              absl::StrCat("The settings could not be read, so the defaults "
-                           "are shown. Saving replaces the file.\n\n",
-                           loaded.status().message()));
+              "The settings could not be read, so the defaults are shown. "
+              "Saving replaces the file.\n\n" +
+                  loaded.error());
   }
 
   for (;;) {
     const int response = gtk_dialog_run(GTK_DIALOG(dialog.window));
     if (response == GTK_RESPONSE_OK || response == GTK_RESPONSE_APPLY) {
       const Settings settings = ReadDialog(dialog);
-      if (absl::Status status = SaveSettings(path, settings); !status.ok()) {
-        ShowError(dialog.window, absl::StrCat("The settings were not saved.\n\n",
-                                              status.message()));
+      if (const auto saved = SaveSettings(path, settings); !saved.has_value()) {
+        ShowError(dialog.window,
+                  "The settings were not saved.\n\n" + saved.error());
         continue;
       }
       dialog.loaded = settings;

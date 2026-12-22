@@ -45,14 +45,14 @@ TEST_F(AplEngineTest, FollowsTheSettingsFile) {
   apl::Settings settings;
   settings.layout = "en-US";
   settings.shift_meta = true;
-  ASSERT_TRUE(apl::SaveSettings(path_, settings).ok());
+  ASSERT_TRUE(apl::SaveSettings(path_, settings).has_value());
   // Not until the engine is enabled or gains focus.
   EXPECT_EQ(engine.core().settings(), apl::Settings());
   engine.FocusIn(nullptr);
   EXPECT_EQ(engine.core().settings(), settings);
 
   settings.layout = "";
-  ASSERT_TRUE(apl::SaveSettings(path_, settings).ok());
+  ASSERT_TRUE(apl::SaveSettings(path_, settings).has_value());
   engine.Enable(nullptr);
   EXPECT_FALSE(engine.core().enabled());
 
@@ -84,7 +84,7 @@ TEST_F(AplEngineTest, PasswordFieldsGetPlainTyping) {
 TEST_F(AplEngineTest, NoLayoutPassesEverythingThrough) {
   apl::Settings settings;
   settings.layout = "";
-  ASSERT_TRUE(apl::SaveSettings(path_, settings).ok());
+  ASSERT_TRUE(apl::SaveSettings(path_, settings).has_value());
   AplEngine engine(path_);
   EXPECT_FALSE(engine.ProcessKeyEvent(nullptr, IBUS_Control_R, kEvRightCtrl,
                                       0));

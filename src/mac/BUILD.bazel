@@ -102,9 +102,6 @@ mozc_objc_library(
         "//apl:layout",
         "//apl:settings",
         "//apl:settings_path",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -120,7 +117,6 @@ mozc_objc_test(
         ":apl_input_controller",
         "//apl:settings",
         "//testing:gunit_main_objc",
-        "@com_google_absl//absl/status:statusor",
     ],
 )
 
@@ -133,7 +129,6 @@ mozc_cc_library(
         ":apl_key_translator",
         "//apl:core",
         "//apl:settings",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -157,7 +152,6 @@ mozc_cc_library(
     deps = [
         "//apl:core",
         "//base:dom_code",
-        "@com_google_absl//absl/strings",
     ],
 )
 

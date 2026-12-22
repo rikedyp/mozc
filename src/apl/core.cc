@@ -5,8 +5,8 @@
 
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
-#include "absl/strings/string_view.h"
 #include "apl/layout.h"
 #include "apl/settings.h"
 
@@ -63,7 +63,7 @@ Action Core::HandleKey(const KeyInput& key) {
   }
   const Layout::Level level =
       (key.modifiers & kShift) ? Layout::Level::kAplShift : Layout::Level::kApl;
-  const std::optional<absl::string_view> glyph =
+  const std::optional<std::string_view> glyph =
       layout_->Lookup(key.code, level);
   if (!glyph.has_value()) {
     return Action::PassThrough();

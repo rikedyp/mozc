@@ -8,12 +8,11 @@
 #include <aclapi.h>
 #include <sddl.h>
 
+#include <expected>
 #include <filesystem>
 #include <string>
 #include <string_view>
 
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
 #include "apl/settings.h"
 #include "testing/gunit.h"
 
@@ -46,39 +45,40 @@ TEST_F(SettingsAclTest, PlainSaveIsNotReadableBySandboxedApps) {
   // The temporary directory does not grant ALL APPLICATION PACKAGES
   // anything, so this shows that the test below tests something.
   const fs::path file = dir_ / "plain" / "settings.json";
-  ASSERT_TRUE(apl::SaveSettings(file, apl::Settings()).ok());
+  ASSERT_TRUE(apl::SaveSettings(file, apl::Settings()).has_value());
   EXPECT_FALSE(SandboxedAppsCanRead(file));
 }
 
 TEST_F(SettingsAclTest, ReadableAfterEverySave) {
   const fs::path file = dir_ / "settings" / "settings.json";
   apl::Settings settings;
-  ASSERT_TRUE(SaveSettingsForAllApps(file, settings).ok());
+  ASSERT_TRUE(SaveSettingsForAllApps(file, settings).has_value());
   EXPECT_TRUE(SandboxedAppsCanRead(file));
   EXPECT_TRUE(SandboxedAppsCanRead(file.parent_path()));
 
   // SaveSettings replaces the file; the new one still grants read.
   settings.shift_right_alt = true;
-  ASSERT_TRUE(apl::SaveSettings(file, settings).ok());
+  ASSERT_TRUE(apl::SaveSettings(file, settings).has_value());
   EXPECT_TRUE(SandboxedAppsCanRead(file));
   settings.shift_left_ctrl = true;
-  ASSERT_TRUE(SaveSettingsForAllApps(file, settings).ok());
+  ASSERT_TRUE(SaveSettingsForAllApps(file, settings).has_value());
   EXPECT_TRUE(SandboxedAppsCanRead(file));
 
-  const absl::StatusOr<apl::Settings> loaded = apl::LoadSettings(file);
-  ASSERT_TRUE(loaded.ok());
+  const std::expected<apl::Settings, std::string> loaded =
+      apl::LoadSettings(file);
+  ASSERT_TRUE(loaded.has_value());
   EXPECT_EQ(*loaded, settings);
 }
 
 TEST_F(SettingsAclTest, ExistingFileGetsTheEntry) {
   // A file saved before the directory was fixed (e.g. by an older version).
   const fs::path file = dir_ / "old" / "settings.json";
-  ASSERT_TRUE(apl::SaveSettings(file, apl::Settings()).ok());
+  ASSERT_TRUE(apl::SaveSettings(file, apl::Settings()).has_value());
   ASSERT_FALSE(SandboxedAppsCanRead(file));
-  ASSERT_TRUE(AllowSandboxedAppsToRead(file.parent_path()).ok());
+  ASSERT_TRUE(AllowSandboxedAppsToRead(file.parent_path()).has_value());
   EXPECT_TRUE(SandboxedAppsCanRead(file));
   // A second call changes nothing and succeeds.
-  EXPECT_TRUE(AllowSandboxedAppsToRead(file.parent_path()).ok());
+  EXPECT_TRUE(AllowSandboxedAppsToRead(file.parent_path()).has_value());
 }
 
 // Returns the directory's DACL in SDDL, with "P" first if it is protected
@@ -127,7 +127,7 @@ TEST_F(SettingsAclTest, KeepsAProtectedDirectoryAsItWas) {
   const std::wstring before = DaclString(dir);
   ASSERT_TRUE(before.starts_with(L"D:P")) << before;
 
-  ASSERT_TRUE(AllowSandboxedAppsToRead(dir).ok());
+  ASSERT_TRUE(AllowSandboxedAppsToRead(dir).has_value());
   const std::wstring after = DaclString(dir);
   EXPECT_TRUE(after.starts_with(L"D:P")) << after;
   // Every entry it had is still there.
@@ -138,7 +138,7 @@ TEST_F(SettingsAclTest, KeepsAProtectedDirectoryAsItWas) {
     EXPECT_NE(after.find(entry), std::wstring::npos) << entry << " " << after;
   }
   const fs::path file = dir / "settings.json";
-  ASSERT_TRUE(apl::SaveSettings(file, apl::Settings()).ok());
+  ASSERT_TRUE(apl::SaveSettings(file, apl::Settings()).has_value());
   EXPECT_TRUE(SandboxedAppsCanRead(file));
 }
 
