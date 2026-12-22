@@ -18,6 +18,8 @@
 #include "absl/strings/str_cat.h"
 #include "apl/settings.h"
 
+#pragma comment(lib, "advapi32.lib")
+
 namespace mozc {
 namespace win32 {
 namespace aplime {

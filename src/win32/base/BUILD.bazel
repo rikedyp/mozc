@@ -113,9 +113,6 @@ mozc_cc_library(
     deps = [
         ":display_name_resource_h",
         ":tsf_profile",
-        "//base:const",
-        "//base/win32:com",
-        "//base/win32:wide_char",
         "@com_google_absl//absl/log",
         "@com_microsoft_wil//:wil",
     ],

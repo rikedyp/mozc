@@ -62,17 +62,6 @@ py_test(
 )
 
 mozc_py_binary(
-    name = "replace_version",
-    srcs = ["replace_version.py"],
-    deps = [":mozc_version_lib"],
-)
-
-mozc_py_binary(
-    name = "embed_pathname",
-    srcs = ["embed_pathname.py"],
-)
-
-mozc_py_binary(
     name = "embed_file",
     srcs = ["embed_file.py"],
 )

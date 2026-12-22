@@ -168,7 +168,6 @@ mozc_cc_library(
     deps = [
         ":ibus_header",
         ":ibus_wrapper",
-        "//base:vlog",
         "@com_google_absl//absl/log:check",
     ],
 )
@@ -301,8 +300,6 @@ mozc_cc_binary(
         ":ibus_wrapper",
         ":xkb_layouts",
         "//apl:settings_path",
-        "//base:init_mozc",
-        "//base:version",
         "@com_google_absl//absl/flags:flag",
         "@com_google_absl//absl/strings",
     ],

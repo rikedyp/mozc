@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -32,7 +33,6 @@
 #include <string>
 #include <string_view>
 
-#include "base/util.h"
 #include "testing/gunit.h"
 
 namespace mozc::win32 {
@@ -53,10 +53,8 @@ TEST(WideCharTest, WideCharsLen) {
 TEST(WideCharTest, WideCharsLen2) {
   const std::string input_utf8 = "a\360\240\256\237b";
   EXPECT_EQ(WideCharsLen(input_utf8), 4);
-  EXPECT_EQ(WideCharsLen(Util::Utf8SubString(input_utf8, 0, 0)), 0);
-  EXPECT_EQ(WideCharsLen(Util::Utf8SubString(input_utf8, 0, 1)), 1);
-  EXPECT_EQ(WideCharsLen(Util::Utf8SubString(input_utf8, 0, 2)), 3);
-  EXPECT_EQ(WideCharsLen(Util::Utf8SubString(input_utf8, 0, 3)), 4);
+  EXPECT_EQ(WideCharsLen(input_utf8.substr(0, 1)), 1);
+  EXPECT_EQ(WideCharsLen(input_utf8.substr(0, 5)), 3);
 }
 
 TEST(WideCharTest, Utf8ToWide) {

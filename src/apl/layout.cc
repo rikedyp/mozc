@@ -18,7 +18,7 @@
 #include "absl/strings/string_view.h"
 #include "absl/types/span.h"
 #include "base/dom_code.h"
-#include "base/strings/unicode.h"
+#include "base/strings/internal/utf8_internal.h"
 
 namespace mozc {
 namespace apl {
@@ -47,7 +47,9 @@ absl::Status CheckGlyph(absl::string_view glyph, size_t line_number) {
   if (glyph.empty()) {
     return absl::OkStatus();
   }
-  if (!strings::IsValidUtf8(glyph) || strings::CharsLen(glyph) != 1) {
+  const utf8_internal::DecodeResult first =
+      utf8_internal::Decode(glyph.data(), glyph.data() + glyph.size());
+  if (!first.ok() || first.bytes_seen() != glyph.size()) {
     return absl::InvalidArgumentError(
         absl::StrCat("line ", line_number, ": glyph \"", glyph,
                      "\" is not exactly one Unicode character"));

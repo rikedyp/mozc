@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -28,29 +29,16 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <iostream>
-#include <ostream>
+#include <string_view>
 
-#include "absl/flags/flag.h"
-#include "base/init_mozc.h"
 #include "unix/ibus/ibus_config.h"
 
-ABSL_FLAG(bool, xml, false, "Output xml data for the engine.");
-
-namespace {
-void OutputXml() {
-  mozc::ibus::IbusConfig ibus_config;
-  std::cout << ibus_config.GetEnginesXml() << std::endl;
-}
-}  // namespace
-
+// This is a stub used by platforms which do not support iBus
+// (i.e. non Linux environments).
 int main(int argc, char** argv) {
-  mozc::InitMozc(argv[0], &argc, &argv);
-  if (absl::GetFlag(FLAGS_xml)) {
-    OutputXml();
+  if (argc > 1 && std::string_view(argv[1]) == "--xml") {
+    std::cout << mozc::ibus::IbusConfig().GetEnginesXml() << std::endl;
     return 0;
   }
-
-  // This is a stub used by platforms which do not support iBus
-  // (i.e. non Linux environments).
   return 1;
 }

@@ -40,15 +40,16 @@
 #include <string_view>
 
 #include "absl/log/log.h"
-#include "base/const.h"
-#include "base/win32/com.h"
-#include "base/win32/wide_char.h"
 #include "win32/base/display_name_resource.h"
 #include "win32/base/tsf_profile.h"
 
 namespace mozc {
 namespace win32 {
 namespace {
+
+// The text service's culture-invariant description. The name people see is a
+// string resource (SetLanguageProfileDisplayName below).
+constexpr std::wstring_view kDescription = L"APL IME";
 
 // Defines the constant strings used in the TsfRegistrar::RegisterCOMServer()
 // function and the TsfRegistrar::UnregisterCOMServer() function.
@@ -131,9 +132,7 @@ HRESULT TsfRegistrar::RegisterCOMServer(const wchar_t* path, DWORD length,
     return HRESULT_FROM_WIN32(result);
   }
 
-  std::wstring description = Utf8ToWide(mozc::kProductNameInEnglish);
-
-  result = key.SetStringValue(nullptr, description.c_str(), REG_SZ);
+  result = key.SetStringValue(nullptr, kDescription.data(), REG_SZ);
   if (result != ERROR_SUCCESS) {
     return HRESULT_FROM_WIN32(result);
   }
@@ -195,20 +194,18 @@ void TsfRegistrar::UnregisterCOMServer(COMServerBitness bitness) {
 // IME a hidden US placeholder keyboard, and plain typing with the IME would
 // turn US for every language whose own layout sorts after US (issue #18).
 HRESULT TsfRegistrar::RegisterProfiles(std::wstring_view resource_dll_path) {
-  auto profile_mgr = ComCreateInstance<ITfInputProcessorProfileMgr>(
+  auto profile_mgr = wil::CoCreateInstanceNoThrow<ITfInputProcessorProfileMgr>(
       CLSID_TF_InputProcessorProfiles);
   if (!profile_mgr) {
     return E_FAIL;
   }
-  // We use English name here as culture-invariant description.
-  // Localized name is specified later by SetLanguageProfileDisplayName.
-  const std::wstring description = Utf8ToWide(mozc::kProductNameInEnglish);
-  auto profiles_ex = ComQuery<ITfInputProcessorProfilesEx>(profile_mgr);
+  auto profiles_ex =
+      wil::try_com_query_nothrow<ITfInputProcessorProfilesEx>(profile_mgr);
 
   for (const LANGID langid : TsfProfile::GetSupportedLangIds()) {
     const HRESULT result = profile_mgr->RegisterProfile(
         TsfProfile::GetTextServiceGuid(), langid, TsfProfile::GetProfileGuid(),
-        description.c_str(), static_cast<ULONG>(description.size()),
+        kDescription.data(), static_cast<ULONG>(kDescription.size()),
         resource_dll_path.data(), static_cast<ULONG>(resource_dll_path.size()),
         TsfProfile::GetIconIndex(), /*hklSubstitute=*/nullptr,
         /*dwPreferredLayout=*/0, /*bEnabledByDefault=*/FALSE, /*dwFlags=*/0);
@@ -244,7 +241,7 @@ void TsfRegistrar::UnregisterProfiles() {
   // CoInitialize/CoUninitialize, there is a helper function to retrieve the
   // object.
   // http://msdn.microsoft.com/en-us/library/ms629059.aspx
-  auto profiles = ComCreateInstance<ITfInputProcessorProfiles>(
+  auto profiles = wil::CoCreateInstanceNoThrow<ITfInputProcessorProfiles>(
       CLSID_TF_InputProcessorProfiles);
   if (profiles) {
     (void)profiles->Unregister(TsfProfile::GetTextServiceGuid());
@@ -258,7 +255,8 @@ HRESULT TsfRegistrar::RegisterCategories() {
   // CoInitialize/CoUninitialize, there is a helper function to retrieve the
   // object.
   // http://msdn.microsoft.com/en-us/library/aa383439.aspx
-  auto category = ComCreateInstance<ITfCategoryMgr>(CLSID_TF_CategoryMgr);
+  auto category =
+      wil::CoCreateInstanceNoThrow<ITfCategoryMgr>(CLSID_TF_CategoryMgr);
   if (!category) {
     return E_FAIL;
   }
@@ -281,7 +279,8 @@ void TsfRegistrar::UnregisterCategories() {
   // CoInitialize/CoUninitialize, there is a helper function to retrieve the
   // object.
   // http://msdn.microsoft.com/en-us/library/aa383439.aspx
-  auto category_mgr = ComCreateInstance<ITfCategoryMgr>(CLSID_TF_CategoryMgr);
+  auto category_mgr =
+      wil::CoCreateInstanceNoThrow<ITfCategoryMgr>(CLSID_TF_CategoryMgr);
   if (category_mgr) {
     for (const auto& category : kCategories) {
       category_mgr->UnregisterCategory(TsfProfile::GetTextServiceGuid(),

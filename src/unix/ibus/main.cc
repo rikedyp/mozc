@@ -34,11 +34,9 @@
 #include <cstdio>
 #include <iostream>
 #include <string>
+#include <string_view>
 
-#include "absl/flags/flag.h"
 #include "apl/settings_path.h"
-#include "base/init_mozc.h"
-#include "base/version.h"
 #include "unix/ibus/apl_engine.h"
 #include "unix/ibus/engine_interface.h"
 #include "unix/ibus/engine_registrar.h"
@@ -46,9 +44,6 @@
 #include "unix/ibus/ibus_wrapper.h"
 #include "unix/ibus/path_util.h"
 #include "unix/ibus/xkb_layouts.h"
-
-ABSL_FLAG(bool, ibus, false, "The engine is started by ibus-daemon");
-ABSL_FLAG(bool, xml, false, "Output xml data for the engine.");
 
 namespace mozc {
 namespace ibus {
@@ -60,9 +55,9 @@ void OnDisconnected(IBusBus* bus, void* null_data) { IbusWrapper::Quit(); }
 // Creates a IBusComponent object and add engine(s) to the object.
 IbusComponentWrapper GetIbusComponent(bool executed_by_ibus_daemon) {
   IbusComponentWrapper component(kComponentName, kComponentDescription,
-                                 mozc::Version::GetMozcVersion(),
-                                 kComponentLicense, kComponentAuthor,
-                                 kComponentHomepage, "", kComponentTextdomain);
+                                 kComponentVersion, kComponentLicense,
+                                 kComponentAuthor, kComponentHomepage, "",
+                                 kComponentTextdomain);
   const std::string icon_path = GetIconPath(kEngineIcon);
 
   IbusConfig ibus_config;
@@ -107,11 +102,11 @@ void OutputXml() {
   std::cout << ibus_config.GetEnginesXml() << std::endl;
 }
 
-void RunIbus() {
+void RunIbus(bool executed_by_ibus_daemon) {
   IbusWrapper::Init();
   IbusBusWrapper bus;
   AplEngine engine(apl::DefaultSettingsPath(), kEngineSetup);
-  InitIbusComponent(&bus, &engine, absl::GetFlag(FLAGS_ibus));
+  InitIbusComponent(&bus, &engine, executed_by_ibus_daemon);
   IbusWrapper::Main();
 }
 
@@ -120,11 +115,17 @@ void RunIbus() {
 }  // namespace mozc
 
 int main(int argc, char** argv) {
-  mozc::InitMozc(argv[0], &argc, &argv);
-  if (absl::GetFlag(FLAGS_xml)) {
-    mozc::ibus::OutputXml();
-    return 0;
+  bool executed_by_ibus_daemon = false;
+  for (int i = 1; i < argc; ++i) {
+    const std::string_view arg = argv[i];
+    if (arg == "--xml") {  // Print the engines for ibus-daemon.
+      mozc::ibus::OutputXml();
+      return 0;
+    }
+    if (arg == "--ibus") {
+      executed_by_ibus_daemon = true;
+    }
   }
-  mozc::ibus::RunIbus();
+  mozc::ibus::RunIbus(executed_by_ibus_daemon);
   return 0;
 }

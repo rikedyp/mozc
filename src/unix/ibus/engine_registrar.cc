@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -30,7 +31,6 @@
 #include "unix/ibus/engine_registrar.h"
 
 #include "absl/log/check.h"
-#include "base/vlog.h"
 #include "unix/ibus/engine_interface.h"
 
 namespace mozc {
@@ -64,7 +64,6 @@ void IBusMozcEngineClassDestroy(IBusObject* engine) {
 void IBusMozcEngineClassInit(gpointer klass, gpointer class_data) {
   IBusEngineClass* engine_class = IBUS_ENGINE_CLASS(klass);
 
-  MOZC_VLOG(2) << "MozcEngineClassInit is called";
   EngineRegistrar::Register(engine_class);
 
   g_parent_class =
