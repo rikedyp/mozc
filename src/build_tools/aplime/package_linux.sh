@@ -60,8 +60,8 @@ strip --strip-unneeded "$STAGE$PREFIX/lib/ibus-engine-aplime" \
   "$STAGE$PREFIX/lib/aplime-setup"
 
 SUMMARY="APL input method for IBus"
-DESCRIPTION="Types Dyalog APL glyphs with an APL shift key (AltGr or Right
-Ctrl by default) on any keyboard layout. Adds an APL input source for each
+DESCRIPTION="Types APL glyphs on any keyboard layout: hold an APL shift key
+(Right Ctrl by default) and press a key. Adds an APL input source for each
 keyboard layout to IBus, e.g. \"French (Canada, APL)\"."
 MAINTAINER="Dyalog Ltd. <support@dyalog.com>"
 URL="https://www.dyalog.com/"

@@ -81,10 +81,7 @@ const LANGID kTextServiceLanguage =
 // plain typing follows that language's own keyboard. Registration is
 // switched off by default (see TsfRegistrar::RegisterProfiles), so an entry
 // costs nothing for people who do not have that language. The list covers
-// the countries Dyalog APL is used in (the UK, the US, Canada in English and
-// French, Ireland, France, Germany, Denmark, the Nordics and the rest of
-// Europe) and the other European and Latin-script languages of Windows'
-// keyboard settings. Add a language here to offer the IME under it.
+// the European and other Latin-script languages in Windows' keyboard settings. Add a language here to offer the IME under it.
 constexpr LANGID kSupportedLanguages[] = {
     // English
     0x0809,  // en-GB
