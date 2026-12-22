@@ -11,8 +11,7 @@ explains how the parts fit together, and
 | [mac/](mac/) | the macOS frontend |
 | [unix/](unix/) | the Linux frontend |
 | [data/](data/) | the APL layouts, icons, credits and test data |
-| [protocol/](protocol/) | the format of the settings file |
-| [base/](base/) | general libraries |
+| [base/](base/) | physical key codes, UTF-8 decoding and Windows string conversion |
 | [testing/](testing/) | libraries for tests |
 | [build_tools/](build_tools/) | build utilities; the check and package scripts are in `aplime/` |
 | [bazel/](bazel/) | build rules and tools for Bazel |

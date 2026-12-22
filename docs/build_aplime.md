@@ -80,7 +80,7 @@ Then add an APL input source in the desktop's keyboard settings.
 
 ## macOS
 
-You need Xcode (14.3 is enough) and
+You need Xcode 15 or later, for C++23's `std::expected`, and
 [bazelisk](https://github.com/bazelbuild/bazelisk) on `PATH`. Bazelisk downloads
 the version of Bazel named in `src/.bazeliskrc`.
 
@@ -164,9 +164,7 @@ the tests. It leaves out the 32-bit text service
 (`//win32/aplime:aplime_tip32`, for 32-bit applications) to save time and disk;
 the installer includes it.
 
-The build uses `-c opt`, which turns off `DCHECK`s. It does not use
-`--config release_build`, because that also removes log messages that tests may
-check.
+The build uses `-c opt`, which turns off `assert`s.
 
 On a small machine, limit what Bazel uses:
 

@@ -118,7 +118,7 @@ fields where Windows says that input methods are disabled.
 
 ## Settings
 
-Each person has one settings file, `config1.db`:
+Each person has one settings file, `settings.json`:
 
 | | Folder |
 |---|---|
@@ -128,14 +128,28 @@ Each person has one settings file, `config1.db`:
 
 On Linux, `~/.aplime` is used instead if it exists.
 
-The file is a serialised protocol buffer, defined in `protocol/config.proto`.
-The APL settings are its `apl_config` field. A setting that is missing from the
-file takes its default from `struct Settings` in `apl/settings.h`.
+The file is one JSON object. These are the defaults:
+
+```json
+{
+  "layout": "en-GB",
+  "prefix_key": "",
+  "shift_right_alt": false,
+  "shift_left_alt": false,
+  "shift_left_ctrl": false,
+  "shift_right_ctrl": true,
+  "shift_meta": false,
+  "shift_caps_lock": false
+}
+```
+
+The keys are the members of `struct Settings` in `apl/settings.h`, which says
+what each one does. A key that is missing from the file takes its default.
 
 All reading and writing goes through `apl/settings.h`:
 
 - `SaveSettings()` writes a temporary file and renames it over the old one, so
-  that a frontend never reads half a file. It keeps fields it does not know
+  that a frontend never reads half a file. It keeps keys it does not know
   about.
 - `SettingsFile::ReloadIfChanged()` reads the file again if its time or size
   has changed. The frontends call it when they are activated and when focus
@@ -265,11 +279,6 @@ engine names in people's settings, so the names must not change.
 asks again when `ibus-daemon` starts after a component file or `evdev.xml` has
 changed, or when you run `ibus write-cache`.
 
-**Your own entries.** `ibus_config.textproto`, in the settings folder, holds the
-`apl-ime` entry. Entries that you add there are listed first, and replace
-generated ones of the same name. Run `ibus write-cache; ibus restart` after
-changing it.
-
 **Preferences.** GNOME's Preferences button opens
 `ibus-setup-<engine name up to the first ':'>.desktop` from
 `/usr/share/applications`, and not the engine's `<setup>` program. The packages
@@ -285,7 +294,7 @@ locking capitals.
 |---|---|
 | which chords count as APL | `apl/core.cc` |
 | where the glyphs are | `data/apl/` |
-| a setting | `protocol/config.proto`, `apl/settings.h`, then each settings window |
+| a setting | `apl/settings.h`, `apl/settings.cc`, then each settings window |
 | the Windows languages | `win32/base/tsf_profile.cc` |
 | the Linux engine list | `unix/ibus/xkb_layouts.cc` |
 | the names and paths used by the Linux and macOS builds | `config.bzl` |

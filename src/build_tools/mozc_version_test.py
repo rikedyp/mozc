@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -35,7 +36,7 @@ import logging
 import os
 import re
 import tempfile
-from absl.testing import absltest
+import unittest
 from build_tools import mozc_version
 
 
@@ -74,7 +75,7 @@ def _GetGeneratedVersionFile(template, target_platform):
       logging.warning(inst)
 
 
-class MozcVersionTest(absltest.TestCase):
+class MozcVersionTest(unittest.TestCase):
 
   def testGenerateVersionFileFromTemplate(self):
     no_revision = """MAJOR = 10
@@ -131,4 +132,4 @@ expect_revision = %s""" % (self.template, self.target_platform,
 
 
 if __name__ == '__main__':
-  absltest.main()
+  unittest.main()
