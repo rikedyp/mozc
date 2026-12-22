@@ -122,12 +122,11 @@ Each person has one settings file, `config1.db`:
 
 | | Folder |
 |---|---|
-| Windows | `%USERPROFILE%\AppData\LocalLow\Mozc` |
+| Windows | `%USERPROFILE%\AppData\LocalLow\APL IME` |
 | macOS | `~/Library/Application Support/AplIme` |
 | Linux | `~/.config/aplime`, or `$XDG_CONFIG_HOME/aplime` if that is set |
 
-On Linux, `~/.aplime` is used instead if it exists. On Windows, the folder is
-the one that Mozc uses.
+On Linux, `~/.aplime` is used instead if it exists.
 
 The file is a serialised protocol buffer, defined in `protocol/config.proto`.
 The APL settings are its `apl_config` field. A setting that is missing from the

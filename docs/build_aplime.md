@@ -196,9 +196,6 @@ install a build by hand:
    "C:\Program Files\APL IME\aplime_settings" --repair
    ```
 
-Unregister Mozc's text service first if it is installed: it uses the same
-identifiers.
-
 The APL IME is then in Win+Space under each of those languages. PowerShell's
 `Set-WinUserLanguageList` switches it off again, so repeat step 3 after using
 it. [How the APL IME works](how_it_works.md#windows) explains why registering

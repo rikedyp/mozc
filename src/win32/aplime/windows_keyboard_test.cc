@@ -29,8 +29,8 @@ bool HasCharacter(const LayoutTraits& traits, uint16_t scan_code,
 
 TEST(WindowsKeyboardTest, ImeProfileString) {
   EXPECT_EQ(ImeProfileString(0x0809),
-            L"0809:{DBD48670-8B9A-42BF-9726-CB6C1433F8B7}"
-            L"{BC87A71D-1DD9-4F7B-BC72-1741B7E9041B}");
+            L"0809:{B8181C8C-894C-41D7-9280-B251C161940E}"
+            L"{C5331520-2F3E-4C31-8801-D8B8D8BCEA8C}");
 }
 
 TEST(WindowsKeyboardTest, UnitedKingdom) {

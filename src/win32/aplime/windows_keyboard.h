@@ -29,7 +29,7 @@ class WindowsKeyboard : public KeyboardSystem {
 };
 
 // The IME's profile as InstallLayoutOrTip and the language list name it,
-// e.g. "0809:{DBD48670-...}{BC87A71D-...}".
+// e.g. "0809:{B8181C8C-...}{C5331520-...}".
 std::wstring ImeProfileString(uint16_t langid);
 
 // Reads the traits of the layout in the layout DLL |dll_name| (a file in

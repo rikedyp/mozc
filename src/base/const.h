@@ -35,7 +35,7 @@ namespace mozc {
 
 // The name of the settings folder on Windows and the log folder on macOS, and
 // the description the Windows text service registers with COM.
-inline constexpr char kProductNameInEnglish[] = "Mozc";
+inline constexpr char kProductNameInEnglish[] = "APL IME";
 
 }  // namespace mozc
 

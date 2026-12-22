@@ -49,10 +49,10 @@ class SystemUtil {
   // - Linux: "$XDG_CONFIG_HOME/aplime", or "~/.config/aplime" if that is not
   //   set. "~/.aplime" is used instead if it exists.
   // - macOS: "~/Library/Application Support/AplIme".
-  // - Windows: "%USERPROFILE%\\AppData\\LocalLow\\Mozc".
+  // - Windows: "%USERPROFILE%\\AppData\\LocalLow\\APL IME".
   static std::string GetUserProfileDirectory();
 
-  // Returns the directory for log files: "~/Library/Logs/Mozc" on macOS, the
+  // Returns the directory for log files: "~/Library/Logs/APL IME" on macOS, the
   // user profile directory elsewhere.
   static std::string GetLoggingDirectory();
 

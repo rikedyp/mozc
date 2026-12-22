@@ -139,8 +139,6 @@ missing from Win+Space, or types plain text with the US layout, press
   plain text with the same one of them. To use APL with each keyboard, put each
   under its own language.
 - **Windows**: there is no version for Windows on ARM.
-- **Windows**: the APL IME cannot be installed alongside Mozc, because both
-  register under the same identifiers. They also share a settings folder.
 - **macOS**: plain text follows the keyboard layout you selected last. To
   change it, choose the layout in the input menu, then choose APL IME again.
 - **Linux**: password fields get plain text only, and only IBus is supported.

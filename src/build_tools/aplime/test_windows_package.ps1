@@ -15,7 +15,7 @@
 param([Parameter(Mandatory = $true)][string]$Setup)
 $ErrorActionPreference = 'Stop'
 
-$clsid = '{DBD48670-8B9A-42BF-9726-CB6C1433F8B7}'
+$clsid = '{B8181C8C-894C-41D7-9280-B251C161940E}'
 $appGuid = '{A0BA796C-3453-4157-9CE6-129AB478DBC4}'
 $app = Join-Path $env:ProgramFiles 'APL IME'
 $activeSetup = "HKLM:\Software\Microsoft\Active Setup\Installed Components\$appGuid"
