@@ -4,7 +4,7 @@
 
 # Builds the APL IME's Linux packages: a .deb and an .rpm for the machine's
 # architecture (amd64/x86_64 or arm64/aarch64), in $APLIME_PACKAGE_DIR
-# (default: ../out/packages, beside src/). See docs/build_aplime.md.
+# (default: ../out/packages, beside src/). See docs/packaging.md.
 #
 # Run it where the binaries should be built: the oldest distribution the
 # packages support, because they need that glibc or newer.
