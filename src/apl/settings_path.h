@@ -11,9 +11,12 @@
 namespace mozc {
 namespace apl {
 
-// The per-user settings file: config1.db in the user profile directory
+inline constexpr char kSettingsFileName[] = "settings.json";
+
+// The per-user settings file: settings.json in the user profile directory
 // (~/.config/aplime on Linux). Frontends and settings dialogs pass it to
-// LoadSettings(), SaveSettings() and SettingsFile.
+// LoadSettings(), SaveSettings() and SettingsFile. Empty if the system does not
+// say where the profile directory is.
 std::filesystem::path DefaultSettingsPath();
 
 }  // namespace apl

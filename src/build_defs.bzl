@@ -45,7 +45,6 @@ See also: https://bazel.build/rules/bzl-style#rules
 load("@bazel_skylib//rules:select_file.bzl", "select_file")
 load("@build_bazel_rules_apple//apple:macos.bzl", "macos_unit_test")
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
-load("@rules_cc//cc:cc_import.bzl", "cc_import")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
@@ -431,84 +430,6 @@ def mozc_win32_cc_prod_binary(
 
 register_extension_info(
     extension = mozc_win32_cc_prod_binary,
-    label_regex_for_dep = "{extension_name}",
-)
-
-def mozc_cc_win32_library(
-        name,
-        srcs = [],
-        deps = [],
-        hdrs = [],
-        win_def_file = None,
-        tags = MOZC_TAGS.WIN_ONLY,
-        target_compatible_with = ["@platforms//os:windows"],
-        visibility = None,
-        **kwargs):
-    """A rule to build an DLL import library for Win32 system DLLs.
-
-    Args:
-      name: name for cc_library.
-      srcs: stub .cc files to define exported APIs.
-      deps: deps to build stub .cc files.
-      hdrs: header files to define exported APIs.
-      win_def_file: win32 def file to define exported APIs.
-      tags: optional tags.
-      target_compatible_with: optional target_compatible_with.
-      visibility: optional visibility.
-      **kwargs: other args for cc_library.
-    """
-
-    # A DLL name, which actually will not be used in production.
-    # e.g. "input_dll_fake.dll" vs "C:\Windows\System32\input.dll"
-    # The actual DLL name should be specified in the LIBRARY section of
-    # win_def_file.
-    # https://learn.microsoft.com/en-us/cpp/build/reference/library
-    cc_binary_target_name = name + "_fake.dll"
-    filegroup_target_name = name + "_lib"
-    cc_import_taget_name = name + "_import"
-
-    mozc_cc_binary(
-        name = cc_binary_target_name,
-        srcs = srcs,
-        deps = deps,
-        win_def_file = win_def_file,
-        linkshared = 1,
-        # Workaround for https://github.com/google/mozc/issues/1224
-        linkopts = ["/DEBUG"],
-        tags = tags,
-        target_compatible_with = target_compatible_with,
-        visibility = ["//visibility:private"],
-        **kwargs
-    )
-
-    native.filegroup(
-        name = filegroup_target_name,
-        srcs = [":" + cc_binary_target_name],
-        output_group = "interface_library",
-        tags = tags,
-        target_compatible_with = target_compatible_with,
-        visibility = ["//visibility:private"],
-    )
-    cc_import(
-        name = cc_import_taget_name,
-        interface_library = ":" + filegroup_target_name,
-        shared_library = ":" + cc_binary_target_name,
-        tags = tags,
-        target_compatible_with = target_compatible_with,
-        visibility = ["//visibility:private"],
-    )
-
-    mozc_cc_library(
-        name = name,
-        hdrs = hdrs,
-        deps = [":" + cc_import_taget_name],
-        tags = tags,
-        target_compatible_with = target_compatible_with,
-        visibility = visibility,
-    )
-
-register_extension_info(
-    extension = mozc_cc_win32_library,
     label_regex_for_dep = "{extension_name}",
 )
 

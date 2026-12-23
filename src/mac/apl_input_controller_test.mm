@@ -10,9 +10,9 @@
 #import <Cocoa/Cocoa.h>
 
 #include <filesystem>
+#include <fstream>
 #include <string>
 
-#include "absl/status/statusor.h"
 #include "apl/settings.h"
 #import "mac/apl_settings_window.h"
 #include "testing/gunit.h"
@@ -91,7 +91,7 @@ class AplInputControllerTest : public ::testing::Test {
     dir_ = fs::path(::testing::TempDir()) /
            ::testing::UnitTest::GetInstance()->current_test_info()->name();
     fs::remove_all(dir_);
-    path_ = dir_ / "config1.db";
+    path_ = dir_ / "settings.json";
     [AplInputController useSettingsPathForTesting:path_];
     client_ = [[AplMockClient alloc] init];
     // No client at creation: macOS 15's IMKInputController rejects any but the
@@ -153,7 +153,7 @@ TEST_F(AplInputControllerTest, ReloadsTheSettingsOnActivation) {
   mozc::apl::Settings settings;
   settings.shift_right_alt = true;
   settings.shift_right_ctrl = false;
-  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).ok());
+  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).has_value());
   EXPECT_TRUE(Handle(KeyDown(kVK_ANSI_R, kRightControl, @"\x12")));
   [controller_ deactivateServer:client_];
   [controller_ activateServer:client_];
@@ -172,7 +172,7 @@ TEST_F(AplInputControllerTest, SettingsWindowShowsAndSaves) {
   mozc::apl::Settings settings;
   settings.layout = "en-US";
   settings.prefix_key = "`";
-  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).ok());
+  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).has_value());
 
   AplSettingsWindowController *window =
       [[AplSettingsWindowController alloc] initWithSettingsPath:path_];
@@ -187,17 +187,28 @@ TEST_F(AplInputControllerTest, SettingsWindowShowsAndSaves) {
   [window.layoutPopUp selectItemWithTitle:@"UK"];
   window.prefixField.stringValue = @"§x";
   ASSERT_TRUE([window save]);
-  absl::StatusOr<mozc::apl::Settings> saved = mozc::apl::LoadSettings(path_);
-  ASSERT_TRUE(saved.ok());
+  const mozc::apl::LoadedSettings saved = mozc::apl::LoadSettings(path_);
+  EXPECT_EQ(saved.error, "");
   settings.layout = "en-GB";
   settings.shift_right_alt = true;
   settings.prefix_key = "§";
-  EXPECT_EQ(*saved, settings);
+  EXPECT_EQ(saved.settings, settings);
 
   // The input method picks the change up on its next activation.
   [controller_ activateServer:client_];
   EXPECT_TRUE(Handle(KeyDown(kVK_ANSI_R, kRightOption, @"®")));
   EXPECT_EQ(Str(client_.text), "⍴");
+}
+
+TEST_F(AplInputControllerTest, SettingsWindowKeepsTheGoodSettings) {
+  fs::create_directories(dir_);
+  std::ofstream(path_) << R"({"layout": "en-US", "shift_right_ctrl": 1, "shift_right_alt": true})";
+  AplSettingsWindowController *window =
+      [[AplSettingsWindowController alloc] initWithSettingsPath:path_];
+  mozc::apl::Settings settings;
+  settings.layout = "en-US";
+  settings.shift_right_alt = true;
+  EXPECT_EQ([window settingsFromControls], settings);
 }
 
 TEST_F(AplInputControllerTest, SettingsWindowWarnsWithoutShiftKeys) {
@@ -210,7 +221,7 @@ TEST_F(AplInputControllerTest, SettingsWindowWarnsWithoutShiftKeys) {
 TEST_F(AplInputControllerTest, SettingsWindowShowsAnUnknownLayout) {
   mozc::apl::Settings settings;
   settings.layout = "";
-  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).ok());
+  ASSERT_TRUE(mozc::apl::SaveSettings(path_, settings).has_value());
   AplSettingsWindowController *window =
       [[AplSettingsWindowController alloc] initWithSettingsPath:path_];
   EXPECT_EQ(Str(window.layoutPopUp.titleOfSelectedItem), "Off");

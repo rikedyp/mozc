@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -53,11 +54,11 @@ def _ParseArgs():
 
 
 def _EmbedAsStringView(input_path, name, output_file, skip_until=None):
-  """Embed file as absl::string_view using Raw String Literal.
+  """Embed file as std::string_view using Raw String Literal.
 
   Args:
     input_path: Path to the input file to be embedded.
-    name: The name of the `absl::string_view` variable to be generated.
+    name: The name of the `std::string_view` variable to be generated.
     output_file: The file object where the generated C++ code will be written.
     skip_until: If specified, lines in the input file before the first line
       containing this string are skipped. The line containing the string is
@@ -111,7 +112,7 @@ def _EmbedAsStringView(input_path, name, output_file, skip_until=None):
       #error "{name} was already included or defined elsewhere"
       #else
       #define MOZC_EMBEDDED_FILE_{name}
-      constexpr absl::string_view {name} = R"{delimiter}({content}){delimiter}";
+      constexpr std::string_view {name} = R"{delimiter}({content}){delimiter}";
       #endif  // MOZC_EMBEDDED_FILE_{name}
       """))
 

@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -29,73 +30,56 @@
 
 #include "base/win32/win_font_test_helper.h"
 
-#include <string>
-
 // skip all unless _WIN32
 #ifdef _WIN32
-#include <shlwapi.h>
 #include <windows.h>
 
-#include "absl/log/log.h"
-#include "base/mmap.h"
-#include "base/win32/wide_char.h"
-#include "testing/mozctest.h"
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <ios>
+#include <iostream>
+#include <iterator>
+#include <string>
 
 namespace mozc {
 namespace {
 
 HANDLE g_font_handle_ = nullptr;
 
-HANDLE LoadPrivateFont(const wchar_t* font_name) {
-  wchar_t w_path[MAX_PATH] = {};
-  const DWORD char_size =
-      ::GetModuleFileNameW(nullptr, w_path, std::size(w_path));
-  const DWORD get_module_file_name_error = ::GetLastError();
-  if (char_size == 0) {
-    LOG(ERROR) << "GetModuleFileNameW failed.  error = "
-               << get_module_file_name_error;
-    return nullptr;
-  } else if (char_size == std::size(w_path)) {
-    LOG(ERROR) << "The result of GetModuleFileNameW was truncated.";
-    return nullptr;
+// Bazel sets these for tests:
+// https://bazel.build/reference/test-encyclopedia
+std::filesystem::path TestFontPath() {
+  const wchar_t* srcdir = ::_wgetenv(L"TEST_SRCDIR");
+  const wchar_t* workspace = ::_wgetenv(L"TEST_WORKSPACE");
+  if (srcdir == nullptr || workspace == nullptr) {
+    return std::filesystem::path();
   }
-  if (!::PathRemoveFileSpec(w_path)) {
-    LOG(ERROR) << "PathRemoveFileSpec failed.";
-    return nullptr;
-  }
-  if (!::PathAppend(w_path, font_name)) {
-    LOG(ERROR) << "PathAppend failed.";
-    return nullptr;
-  }
-
-  absl::StatusOr<Mmap> mmap = Mmap::Map(win32::WideToUtf8(w_path));
-  if (!mmap.ok()) {
-    LOG(ERROR) << mmap.status();
-    return nullptr;
-  }
-
-  DWORD num_font = 0;
-  const HANDLE handle =
-      ::AddFontMemResourceEx(mmap->begin(), mmap->size(), nullptr, &num_font);
-  if (handle == nullptr) {
-    const int error = ::GetLastError();
-    LOG(ERROR) << "AddFontMemResourceEx failed. error = " << error;
-    return nullptr;
-  }
-  return handle;
+  return std::filesystem::path(srcdir) / workspace /
+         "data/test/renderer/win32/mozc_test_font.ttf";
 }
 
 }  // namespace
 
 // static
 bool WinFontTestHelper::Initialize() {
+  if (g_font_handle_ != nullptr) {
+    return true;
+  }
+  std::ifstream file(TestFontPath(), std::ios::binary);
+  std::string font((std::istreambuf_iterator<char>(file)),
+                   std::istreambuf_iterator<char>());
+  if (font.empty()) {
+    std::cerr << "Cannot read the test font" << std::endl;
+    return false;
+  }
+  // The system copies the font.
+  DWORD num_font = 0;
+  g_font_handle_ = ::AddFontMemResourceEx(
+      font.data(), static_cast<DWORD>(font.size()), nullptr, &num_font);
   if (g_font_handle_ == nullptr) {
-    const std::string path = testing::GetSourceFileOrDie(
-        {"data", "test", "renderer", "win32", "mozc_test_font.ttf"});
-    g_font_handle_ = LoadPrivateFont(win32::Utf8ToWide(path).c_str());
-    if (g_font_handle_ == nullptr) {
-      return false;
-    }
+    std::cerr << "AddFontMemResourceEx failed" << std::endl;
+    return false;
   }
   return true;
 }

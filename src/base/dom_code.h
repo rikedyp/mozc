@@ -21,8 +21,7 @@
 
 #include <cstdint>
 #include <optional>
-
-#include "absl/strings/string_view.h"
+#include <string_view>
 
 namespace mozc {
 namespace dom_code {
@@ -30,22 +29,22 @@ namespace dom_code {
 // Windows scan code (LPARAM bits 16-23), with 0xE0 in the high byte when the
 // extended-key flag (LPARAM bit 24) is set, e.g. 0x001E for "KeyA" and 0xE04B
 // for "ArrowLeft". 0x0000 never matches.
-std::optional<absl::string_view> FromWinScanCode(uint16_t scan_code);
+std::optional<std::string_view> FromWinScanCode(uint16_t scan_code);
 
 // Linux evdev code (KEY_* in <linux/input-event-codes.h>), as used by IBus.
 // 0 never matches.
-std::optional<absl::string_view> FromEvdev(uint16_t evdev_code);
+std::optional<std::string_view> FromEvdev(uint16_t evdev_code);
 
 // XKB keycode (evdev + 8), as used by fcitx5. 0 never matches.
-std::optional<absl::string_view> FromXkb(uint16_t xkb_code);
+std::optional<std::string_view> FromXkb(uint16_t xkb_code);
 
 // macOS virtual key code (kVK_* in <HIToolbox/Events.h>). 0x0000 is "KeyA";
 // 0xFFFF never matches.
-std::optional<absl::string_view> FromMacKeyCode(uint16_t mac_key_code);
+std::optional<std::string_view> FromMacKeyCode(uint16_t mac_key_code);
 
 // Returns true if |code| is a KeyboardEvent.code value in the table. The
 // comparison is case-sensitive, and "Unidentified" is not valid.
-bool IsValidCode(absl::string_view code);
+bool IsValidCode(std::string_view code);
 
 }  // namespace dom_code
 }  // namespace mozc

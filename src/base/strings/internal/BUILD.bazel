@@ -36,39 +36,13 @@ load(
     "mozc_cc_test",
 )
 
-package(default_visibility = ["//base/strings:__subpackages__"])
-
-mozc_cc_library(
-    name = "double_array",
-    srcs = ["double_array.cc"],
-    hdrs = ["double_array.h"],
-    visibility = [
-        # TODO(yuryu): remove when number_util moves to strings.
-        "//base:__pkg__",
-        "//base/strings:__subpackages__",
-    ],
-    deps = [
-        ":utf8_internal",
-        "//base/strings:unicode",
-        "@com_google_absl//absl/strings",
-    ],
-)
-
-mozc_cc_library(
-    name = "japanese_rules",
-    srcs = ["japanese_rules.cc"],
-    hdrs = ["japanese_rules.h"],
-    visibility = [
-        "//base:__pkg__",  # TODO(yuryu): for number_util
-        "//base/strings:__subpackages__",
-    ],
-    deps = [":double_array"],
-)
+package(default_visibility = ["//visibility:private"])
 
 mozc_cc_library(
     name = "utf8_internal",
     srcs = ["utf8_internal.cc"],
     hdrs = ["utf8_internal.h"],
+    visibility = ["//apl:__pkg__"],
 )
 
 mozc_cc_test(
@@ -78,6 +52,5 @@ mozc_cc_test(
     deps = [
         ":utf8_internal",
         "//testing:gunit_main",
-        "@com_google_absl//absl/strings",
     ],
 )

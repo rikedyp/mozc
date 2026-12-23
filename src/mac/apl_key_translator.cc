@@ -5,8 +5,8 @@
 
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
-#include "absl/strings/string_view.h"
 #include "apl/core.h"
 #include "base/dom_code.h"
 
@@ -75,7 +75,7 @@ void AplKeyTranslator::OnFlagsChanged(uint16_t mac_key_code, uint32_t flags) {
 
 apl::KeyInput AplKeyTranslator::OnKeyDown(uint16_t mac_key_code,
                                           uint32_t flags,
-                                          absl::string_view text,
+                                          std::string_view text,
                                           bool iso_keyboard) const {
   uint32_t modifiers = (flags & kMacFlagShift) ? apl::kShift : 0;
   for (const SidedModifier& modifier : kSidedModifiers) {
@@ -97,7 +97,7 @@ apl::KeyInput AplKeyTranslator::OnKeyDown(uint16_t mac_key_code,
       modifiers |= modifier.right;
     }
   }
-  const std::optional<absl::string_view> code =
+  const std::optional<std::string_view> code =
       dom_code::FromMacKeyCode(
           iso_keyboard ? UnswapIsoKeyCode(mac_key_code) : mac_key_code);
   return apl::KeyInput{

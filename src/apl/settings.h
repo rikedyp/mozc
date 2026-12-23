@@ -5,8 +5,9 @@
 //
 // Every frontend and every settings dialog reads and writes the settings
 // through these functions; none of them touches the file by its own means.
-// The file is the per-user config1.db (a serialized config::Config) and the
-// settings are its apl_config; other fields in it are kept as they are.
+// The file is the per-user settings.json: one JSON object, whose keys are the
+// members of Settings. A key that is missing keeps its default, and keys this
+// version does not know are kept when it saves.
 //
 // A frontend keeps a SettingsFile and calls ReloadIfChanged() when it gains
 // focus, so a change made in a dialog applies at the next focus change, with
@@ -16,19 +17,16 @@
 #define MOZC_APL_SETTINGS_H_
 
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <string>
-
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "protocol/config.pb.h"
+#include <string_view>
 
 namespace mozc {
 namespace apl {
 
 // The layout used when the settings do not name one.
-inline constexpr absl::string_view kDefaultLayout = "en-GB";
+inline constexpr std::string_view kDefaultLayout = "en-GB";
 
 struct Settings {
   // Locale of the APL layout, e.g. "en-GB". Empty turns APL input off. A
@@ -62,24 +60,29 @@ struct Settings {
   bool operator==(const Settings& other) const = default;
 };
 
-// Reads the settings from config.apl_config. A field that is not set keeps
-// its Settings default, so an empty Config gives Settings().
-Settings SettingsFromConfig(const config::Config& config);
-
-// Sets every apl_config field of |config| from |settings|, so that the file
-// records exactly what was chosen. Other fields are left alone.
-void SetSettingsInConfig(const Settings& settings, config::Config* config);
+// What LoadSettings() found.
+struct LoadedSettings {
+  // Everything that could be read, and the default for the rest.
+  Settings settings;
+  // What could not be read, as a message for the log or a dialog. Empty if
+  // nothing was wrong.
+  std::string error;
+};
 
 // Loads the settings from the file at |path| (UTF-8). A missing file gives
-// Settings(). A file that cannot be read or parsed is an error.
-absl::StatusOr<Settings> LoadSettings(const std::filesystem::path& path);
+// Settings() and is not an error. A file that cannot be read or is not a JSON
+// object gives Settings() and an error. A value of the wrong type leaves that
+// setting at its default and does not affect the others; the error names each
+// such key.
+LoadedSettings LoadSettings(const std::filesystem::path& path);
 
-// Saves |settings| to the file at |path|, keeping the file's other fields.
+// Saves |settings| to the file at |path|, keeping the file's other keys. Every
+// setting is written, so that the file records exactly what was chosen.
 // The directory is created if needed (readable by the owner only, on Linux
 // and macOS), and the file is replaced atomically, so a frontend never reads
 // half a file.
-absl::Status SaveSettings(const std::filesystem::path& path,
-                          const Settings& settings);
+std::expected<void, std::string> SaveSettings(
+    const std::filesystem::path& path, const Settings& settings);
 
 // The settings file of one frontend: loads it, and loads it again when it
 // changes on disk.
@@ -88,8 +91,8 @@ class SettingsFile {
   explicit SettingsFile(std::filesystem::path path);
 
   // Loads the file if it changed since the last call (or on the first call).
-  // Returns true if settings() changed. If the file cannot be loaded, the
-  // settings become Settings().
+  // Returns true if settings() changed. What cannot be read gets its default,
+  // as with LoadSettings(), and a line on stderr says what was wrong.
   bool ReloadIfChanged();
 
   const Settings& settings() const { return settings_; }

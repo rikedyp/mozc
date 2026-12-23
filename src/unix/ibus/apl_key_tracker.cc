@@ -5,8 +5,8 @@
 
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
-#include "absl/strings/string_view.h"
 #include "apl/core.h"
 #include "base/dom_code.h"
 #include "unix/ibus/ibus_header.h"
@@ -84,7 +84,7 @@ bool AplKeyTracker::Translate(uint keyval, uint keycode, uint state,
     modifiers |= apl::kMeta;
   }
 
-  std::optional<absl::string_view> code;
+  std::optional<std::string_view> code;
   if (keycode <= 0xFFFF) {
     code = dom_code::FromEvdev(static_cast<uint16_t>(keycode));
   }

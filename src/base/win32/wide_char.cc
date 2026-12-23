@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -31,43 +32,23 @@
 
 #include <windows.h>
 
+#include <cassert>
 #include <cstddef>
-#include <initializer_list>
 #include <string>
 #include <string_view>  // for wstring_view
 
-#include "absl/base/casts.h"
-#include "absl/log/check.h"
-#include "absl/strings/resize_and_overwrite.h"
-#include "absl/strings/string_view.h"
-
 namespace mozc::win32 {
-namespace wide_char_internal {
 
-void StrAppendWInternal(std::wstring* dest,
-                        const std::initializer_list<std::wstring_view> slist) {
-  size_t size = 0;
-  for (const std::wstring_view view : slist) {
-    size += view.size();
-  }
-  dest->reserve(size);
-  for (const std::wstring_view view : slist) {
-    dest->append(view);
-  }
-}
-
-}  // namespace wide_char_internal
-
-size_t WideCharsLen(const absl::string_view input) {
+size_t WideCharsLen(const std::string_view input) {
   // This API call should always succeed as long as the codepage (CP_UTF8) and
   // flag (0) are valid.
   const int wchar_count =
       ::MultiByteToWideChar(CP_UTF8, 0, input.data(), input.size(), nullptr, 0);
-  CHECK_GE(wchar_count, 0);
-  return absl::implicit_cast<size_t>(wchar_count);
+  assert(wchar_count >= 0);
+  return static_cast<size_t>(wchar_count);
 }
 
-std::wstring Utf8ToWide(const absl::string_view input) {
+std::wstring Utf8ToWide(const std::string_view input) {
   if (input.empty()) {
     return std::wstring();
   }
@@ -76,16 +57,15 @@ std::wstring Utf8ToWide(const absl::string_view input) {
   std::wstring result;
   // MultiByteToWideChar doesn't null-terminate the output string when the
   // length is explicitly specified.
-  absl::StringResizeAndOverwrite(
-      result, wchar_count, [&](wchar_t* buf, size_t size) {
-        // This API call should always succeed as long as the codepage
-        // (CP_UTF8) and flag (0) are valid.
-        const int copied_wchars = ::MultiByteToWideChar(
-            CP_UTF8, 0, input.data(), input.size(), buf, size);
-        CHECK_GE(copied_wchars, 0);
-        DCHECK_EQ(wchar_count, copied_wchars);
-        return absl::implicit_cast<size_t>(copied_wchars);
-      });
+  result.resize_and_overwrite(wchar_count, [&](wchar_t* buf, size_t size) {
+    // This API call should always succeed as long as the codepage (CP_UTF8) and
+    // flag (0) are valid. It returns 0 if it fails.
+    const int copied_wchars = ::MultiByteToWideChar(
+        CP_UTF8, 0, input.data(), input.size(), buf, size);
+    assert(copied_wchars >= 0 &&
+           static_cast<size_t>(copied_wchars) == wchar_count);
+    return static_cast<size_t>(copied_wchars);
+  });
   return result;
 }
 
@@ -105,15 +85,13 @@ std::string WideToUtf8(const std::wstring_view input) {
   std::string result;
   // WideCharToMultiByte doesn't null-terminate the output string when the
   // length is explicitly specified.
-  absl::StringResizeAndOverwrite(
-      result, char_count, [&](char* buf, size_t size) {
-        const int copied_chars =
-            ::WideCharToMultiByte(CP_UTF8, 0, input.data(), input.size(), buf,
-                                  size, nullptr, nullptr);
-        CHECK_GE(copied_chars, 0);
-        DCHECK_EQ(char_count, copied_chars);
-        return absl::implicit_cast<size_t>(copied_chars);
-      });
+  result.resize_and_overwrite(char_count, [&](char* buf, size_t size) {
+    const int copied_chars =
+        ::WideCharToMultiByte(CP_UTF8, 0, input.data(), input.size(), buf, size,
+                              nullptr, nullptr);
+    assert(copied_chars == char_count);
+    return static_cast<size_t>(copied_chars);
+  });
   return result;
 }
 

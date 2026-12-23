@@ -1,4 +1,5 @@
 // Copyright 2010-2021, Google Inc.
+// Copyright 2026, Dyalog Ltd.
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -31,30 +32,9 @@
 #include <crtdbg.h>
 #endif  // _WIN32
 
-#include <string>
-
-#include "absl/flags/flag.h"
-#include "base/init_mozc.h"
-#include "testing/benchmark.h"
 #include "testing/gunit.h"
 
 int main(int argc, char** argv) {
-  // TODO(yukawa, team): Implement b/2805528 so that you can specify any option
-  // given by gunit.
-#ifdef GTEST_HAS_ABSL
-  // Skip passing a usage if GoogleTest is built with Abseil, GoogleTest will
-  // provide its own usage in this configuration.
-  const char* usage = nullptr;
-#else   // !GTEST_HAS_ABSL
-  const char* usage = argv[0];
-#endif  // GTEST_HAS_ABSL
-  // Require an explicit --benchmark_filter flag to run benchmarks; Google
-  // Benchmark treats an empty filter in RunSpecifiedBenchmarks() as ".".
-  // Initialize benchmark flags first so they are stripped from argv before
-  // InitMozc() rejects unknown command-line flags.
-  benchmark::SetBenchmarkFilter("");
-  benchmark::Initialize(&argc, argv);
-  mozc::InitMozc(usage, &argc, &argv);
   testing::InitGoogleTest(&argc, argv);
 
 #ifdef _WIN32
@@ -66,12 +46,5 @@ int main(int argc, char** argv) {
   // See b/2805521 for details.
   GTEST_FLAG_SET(catch_exceptions, true);
 
-  const int result = RUN_ALL_TESTS();
-  if (result != 0) {
-    return result;
-  }
-  if (!benchmark::GetBenchmarkFilter().empty()) {
-    benchmark::RunSpecifiedBenchmarks();
-  }
-  return 0;
+  return RUN_ALL_TESTS();
 }

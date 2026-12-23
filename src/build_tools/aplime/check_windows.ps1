@@ -40,9 +40,8 @@ if ($env:APLIME_BAZEL_STARTUP) {
   $startup = @($env:APLIME_BAZEL_STARTUP -split '\s+' | Where-Object { $_ })
 }
 
-# -c opt rather than --config release_build: the same optimised code without
-# stripping log messages, which tests may look at. The output is about 1.8 GB;
-# fastbuild and dbg add debug information and would need more disk.
+# -c opt: fastbuild and dbg add debug information and would need much more
+# disk.
 $bazelArgs = $startup + @('test', '--config', 'oss_windows', '-c', 'opt',
   '--test_output=errors') + $args + @('--') + $targets
 & bazelisk @bazelArgs

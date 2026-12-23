@@ -32,9 +32,9 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
-#include "absl/strings/string_view.h"
 #include "apl/core.h"
 #include "apl/layout.h"
 #include "apl/settings.h"
@@ -652,7 +652,7 @@ class AplTextService final : public ITfTextInputProcessorEx,
       if (!::IsEqualGUID(guid, chord.guid)) {
         continue;
       }
-      const std::optional<absl::string_view> code =
+      const std::optional<std::string_view> code =
           dom_code::FromWinScanCode(chord.scan_code);
       const apl::KeyInput input{
           .code = code.value_or(""),
@@ -805,7 +805,7 @@ class AplTextService final : public ITfTextInputProcessorEx,
       return;
     }
     for (uint16_t scan_code = 0x02; scan_code <= 0x56; ++scan_code) {
-      const std::optional<absl::string_view> code =
+      const std::optional<std::string_view> code =
           dom_code::FromWinScanCode(scan_code);
       const UINT vk = ::MapVirtualKeyExW(scan_code, MAPVK_VSC_TO_VK, hkl_);
       if (!code.has_value() || vk == 0) {
@@ -934,7 +934,7 @@ STDAPI DllGetClassObject(REFCLSID class_id, REFIID iid, void** object) {
   return mozc::win32::aplime::g_class_factory.QueryInterface(iid, object);
 }
 
-// Never unload: protobuf and absl keep process-lifetime state.
+// Never unload: the APL core keeps its layouts for the whole process.
 STDAPI DllCanUnloadNow() { return S_FALSE; }
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {

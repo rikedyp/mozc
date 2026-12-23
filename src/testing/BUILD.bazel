@@ -34,30 +34,8 @@ load(
     "mozc_objc_library",
     "mozc_select",
 )
-load("//bazel:run_build_tool.bzl", "mozc_run_build_tool")
 
 package(default_visibility = ["//:__subpackages__"])
-
-mozc_run_build_tool(
-    name = "gen_mozc_data_dir_header",
-    srcs = {
-        # Used only to get the directory name.
-        "--path_to_be_embedded": ["mozctest.h"],
-    },
-    outs = {
-        "--output": "mozc_data_dir.h",
-    },
-    args = [
-        "--constant_name=kMozcDataDir",
-        "-p=2",
-    ],
-    tool = "//build_tools:embed_pathname",
-)
-
-mozc_cc_library(
-    name = "mozc_data_dir_header",
-    hdrs = [":gen_mozc_data_dir_header"],
-)
 
 mozc_cc_library(
     name = "gunit_main",
@@ -71,28 +49,13 @@ mozc_cc_library(
         windows = ["gtest_main.cc"],
     ),
     hdrs = [
-        "benchmark.h",
         "gmock.h",
         "gunit.h",
     ],
     deps = [
         ":gunit",
-        "@com_google_absl//absl/flags:flag",
-    ] + mozc_select(
-        default = [
-            "//testing/base/public:gunit_main",
-            "@com_google_absl//absl/base:core_headers",
-        ],
-        oss = ["@google_benchmark//:benchmark"],
-    ) + mozc_select(
-        client = ["//base:init_mozc"],
-        linux = [],
-        oss = ["//base:init_mozc"],
-    ) + mozc_select(
-        macos = ["@com_google_googletest//:gtest"],
-        oss = [],
-        windows = ["@com_google_googletest//:gtest"],
-    ),
+        "@com_google_googletest//:gtest",
+    ],
 )
 
 mozc_cc_library(
@@ -124,30 +87,5 @@ mozc_objc_library(
     deps = [
         "@com_google_googletest//:gtest",
         "@google_toolbox_for_mac//:GTM_GoogleTestRunner_GTM_USING_XCTEST",  # fixdeps: keep
-    ],
-)
-
-mozc_cc_library(
-    name = "mozctest",
-    testonly = True,
-    srcs = ["mozctest.cc"],
-    hdrs = ["mozctest.h"],
-    visibility = [
-        "//:__subpackages__",
-    ],
-    deps = [
-        ":gunit",
-        ":mozc_data_dir_header",
-        "//base:environ",
-        "//base:file_util",
-        "//base:system_util",
-        "//base/file:temp_dir",
-        "@com_google_absl//absl/flags:flag",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/log:check",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/types:span",
     ],
 )

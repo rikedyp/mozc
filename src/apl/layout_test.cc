@@ -3,11 +3,12 @@
 
 #include "apl/layout.h"
 
+#include <expected>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <utility>
 
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 
@@ -21,14 +22,16 @@ using ::testing::HasSubstr;
 using ::testing::Optional;
 
 TEST(LayoutTest, ParsesRowsAndLevels) {
-  constexpr absl::string_view kTsv =
+  constexpr std::string_view kTsv =
       "# comment\n"
       "\n"
       "KeyR\t⍴\n"
       "KeyE\t∊\t⍷\n"
       "KeyZ\t\t⊆\r\n"
       "KeyT\t~\t⍨\tx\ty\n";
-  ASSERT_OK_AND_ASSIGN(const Layout layout, Layout::Parse(kTsv));
+  const std::expected<Layout, std::string> parsed = Layout::Parse(kTsv);
+  ASSERT_TRUE(parsed.has_value()) << parsed.error();
+  const Layout& layout = *parsed;
   EXPECT_EQ(layout.size(), 4);
   EXPECT_THAT(layout.Lookup("KeyR", Level::kApl), Optional(Eq("⍴")));
   EXPECT_EQ(layout.Lookup("KeyR", Level::kAplShift), std::nullopt);
@@ -45,21 +48,23 @@ TEST(LayoutTest, ParsesRowsAndLevels) {
 }
 
 TEST(LayoutTest, EmptyInputGivesEmptyLayout) {
-  ASSERT_OK_AND_ASSIGN(const Layout layout, Layout::Parse(""));
-  EXPECT_EQ(layout.size(), 0);
+  const std::expected<Layout, std::string> layout = Layout::Parse("");
+  ASSERT_TRUE(layout.has_value()) << layout.error();
+  EXPECT_EQ(layout->size(), 0);
 }
 
 struct BadInput {
-  absl::string_view tsv;
-  absl::string_view message;
+  std::string_view tsv;
+  std::string_view message;
 };
 
 class LayoutParseErrorTest : public ::testing::TestWithParam<BadInput> {};
 
 TEST_P(LayoutParseErrorTest, Rejects) {
-  const absl::StatusOr<Layout> layout = Layout::Parse(GetParam().tsv);
-  ASSERT_FALSE(layout.ok());
-  EXPECT_THAT(layout.status().message(), HasSubstr(GetParam().message));
+  const std::expected<Layout, std::string> layout =
+      Layout::Parse(GetParam().tsv);
+  ASSERT_FALSE(layout.has_value());
+  EXPECT_THAT(layout.error(), HasSubstr(GetParam().message));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -132,7 +137,7 @@ TEST(LayoutTest, EnUsMatchesEnGbOnSharedKeys) {
   const Layout* gb = Layout::Get("en-GB");
   ASSERT_NE(us, nullptr);
   ASSERT_NE(gb, nullptr);
-  for (const absl::string_view code :
+  for (const std::string_view code :
        {"Backquote", "Digit1",    "Digit2",      "Digit3",       "Digit4",
         "Digit5",    "Digit6",    "Digit7",      "Digit8",       "Digit9",
         "Digit0",    "Minus",     "Equal",       "KeyQ",         "KeyW",
@@ -154,7 +159,7 @@ TEST(LayoutTest, EnUsMatchesEnGbOnSharedKeys) {
 
 TEST(LayoutTest, EveryLocaleHasALayout) {
   ASSERT_FALSE(Layout::Locales().empty());
-  for (const absl::string_view locale : Layout::Locales()) {
+  for (const std::string_view locale : Layout::Locales()) {
     EXPECT_NE(Layout::Get(locale), nullptr) << locale;
   }
 }
@@ -163,7 +168,7 @@ TEST(LayoutTest, DisplayName) {
   EXPECT_EQ(Layout::DisplayName("en-GB"), "UK");
   EXPECT_EQ(Layout::DisplayName("en-US"), "US");
   EXPECT_EQ(Layout::DisplayName("xx-XX"), "xx-XX");
-  for (const absl::string_view locale : Layout::Locales()) {
+  for (const std::string_view locale : Layout::Locales()) {
     EXPECT_NE(Layout::DisplayName(locale), locale) << locale;
   }
 }

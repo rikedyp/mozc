@@ -5,11 +5,11 @@
 #include "win32/aplime/layout_check.h"
 
 #include <cstdint>
+#include <format>
 #include <map>
 #include <string>
 #include <vector>
 
-#include "absl/strings/str_format.h"
 #include "apl/settings.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -80,7 +80,7 @@ class FakeKeyboardSystem : public KeyboardSystem {
     return it == layouts_.end() ? LayoutTraits() : it->second;
   }
   bool RemoveImeFromKeyboardList(uint16_t langid) override {
-    calls_.push_back(absl::StrFormat("remove %04X", langid));
+    calls_.push_back(std::format("remove {:04X}", langid));
     for (LanguageEntry& language : setup_.languages) {
       if (language.langid == langid) language.ime_listed = false;
     }
@@ -88,7 +88,7 @@ class FakeKeyboardSystem : public KeyboardSystem {
     return !fail_;
   }
   bool SwitchImeOn(uint16_t langid) override {
-    calls_.push_back(absl::StrFormat("on %04X", langid));
+    calls_.push_back(std::format("on {:04X}", langid));
     std::erase(setup_.switched_off, langid);
     return !fail_;
   }

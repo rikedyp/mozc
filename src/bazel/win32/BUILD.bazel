@@ -67,47 +67,7 @@ bzl_library(
 )
 
 mozc_win32_lib(
-    name = "aux_ulib",
-)
-
-mozc_win32_lib(
-    name = "crypt32",
-)
-
-mozc_win32_lib(
-    name = "d2d1",
-)
-
-mozc_win32_lib(
-    name = "dwrite",
-)
-
-mozc_win32_lib(
     name = "gdi32",
-)
-
-mozc_win32_lib(
-    name = "gdiplus",
-)
-
-mozc_win32_lib(
-    name = "msi",
-)
-
-mozc_win32_lib(
-    name = "msimg32",
-)
-
-mozc_win32_lib(
-    name = "ole32",
-)
-
-mozc_win32_lib(
-    name = "pathcch",
-)
-
-mozc_win32_lib(
-    name = "shcore",
 )
 
 mozc_win32_lib(

@@ -46,12 +46,12 @@ class AplKeyHandlerTest : public ::testing::Test {
     dir_ = fs::path(::testing::TempDir()) /
            ::testing::UnitTest::GetInstance()->current_test_info()->name();
     fs::remove_all(dir_);
-    path_ = dir_ / "config1.db";
+    path_ = dir_ / "settings.json";
   }
   void TearDown() override { fs::remove_all(dir_); }
 
   void Save(const apl::Settings& settings) {
-    ASSERT_TRUE(apl::SaveSettings(path_, settings).ok());
+    ASSERT_TRUE(apl::SaveSettings(path_, settings).has_value());
   }
 
   fs::path dir_;

@@ -26,15 +26,12 @@
 
 #include <algorithm>
 #include <cwchar>
+#include <expected>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
 #include "apl/layout.h"
 #include "apl/settings.h"
 #include "apl/settings_path.h"
@@ -56,19 +53,23 @@ namespace {
 
 constexpr wchar_t kLayoutOff[] = L"Off";
 
+// Posted to the dialog once it is open: show DialogState::load_error.
+constexpr UINT kShowLoadErrorMessage = WM_APP + 1;
+
 // The name shown for a stored layout locale, from the core.
-std::wstring LayoutDisplayName(absl::string_view locale) {
+std::wstring LayoutDisplayName(std::string_view locale) {
   return Utf8ToWide(apl::Layout::DisplayName(locale));
 }
 
 struct DialogState {
   std::filesystem::path path;
+  std::string load_error;  // What could not be read, or empty.
   std::vector<std::string> locales;
   WindowsKeyboard keyboard;
   std::vector<std::string> repair_log;
 };
 
-std::wstring ToEditText(absl::string_view utf8) {
+std::wstring ToEditText(std::string_view utf8) {
   // Edit controls want CR LF.
   std::wstring text;
   for (wchar_t c : Utf8ToWide(utf8)) {
@@ -84,10 +85,10 @@ std::string FindingsText(const std::vector<Finding>& findings) {
   }
   std::vector<std::string> parts;
   for (const Finding& finding : findings) {
-    parts.push_back(absl::StrCat(finding.repairable() ? "[Repair] " : "- ",
-                                 finding.message));
+    parts.push_back((finding.repairable() ? "[Repair] " : "- ") +
+                    finding.message);
   }
-  return absl::StrJoin(parts, "\n\n");
+  return Join(parts, "\n\n");
 }
 
 apl::Settings SettingsFromDialog(HWND dialog, const apl::Settings& base) {
@@ -123,7 +124,7 @@ apl::Settings SettingsFromDialog(HWND dialog, const apl::Settings& base) {
 void ShowSettings(HWND dialog, const apl::Settings& settings,
                   std::vector<std::string>* locales) {
   locales->clear();
-  for (absl::string_view locale : apl::Layout::Locales()) {
+  for (std::string_view locale : apl::Layout::Locales()) {
     locales->emplace_back(locale);
   }
   if (!settings.layout.empty() &&
@@ -195,24 +196,22 @@ void RunCheck(HWND dialog, DialogState* state) {
       CheckKeyboard(state->keyboard, settings);
   std::string text;
   if (!state->repair_log.empty()) {
-    text = absl::StrCat("Repair:\n", absl::StrJoin(state->repair_log, "\n"),
-                        "\n\n");
+    text = "Repair:\n" + Join(state->repair_log, "\n") + "\n\n";
   }
-  absl::StrAppend(&text, FindingsText(findings));
+  text += FindingsText(findings);
   ::SetDlgItemTextW(dialog, IDC_FINDINGS, ToEditText(text).c_str());
   ::EnableWindow(::GetDlgItem(dialog, IDC_REPAIR), AnyRepairable(findings));
 }
 
 bool Save(HWND dialog, DialogState* state) {
   // Start from the file, so that fields this dialog does not show are kept.
-  absl::StatusOr<apl::Settings> current = apl::LoadSettings(state->path);
-  const apl::Settings settings =
-      SettingsFromDialog(dialog, current.ok() ? *current : apl::Settings());
-  const absl::Status status = SaveSettingsForAllApps(state->path, settings);
-  if (!status.ok()) {
+  const apl::Settings settings = SettingsFromDialog(
+      dialog, apl::LoadSettings(state->path).settings);
+  const std::expected<void, std::string> saved =
+      SaveSettingsForAllApps(state->path, settings);
+  if (!saved.has_value()) {
     ::MessageBoxW(dialog,
-                  ToEditText(absl::StrCat("The settings could not be saved: ",
-                                          status.message()))
+                  ToEditText("The settings could not be saved: " + saved.error())
                       .c_str(),
                   L"APL IME settings", MB_OK | MB_ICONERROR);
     return false;
@@ -229,17 +228,27 @@ INT_PTR CALLBACK DialogProc(HWND dialog, UINT message, WPARAM wparam,
     case WM_INITDIALOG: {
       state = reinterpret_cast<DialogState*>(lparam);
       ::SetWindowLongPtrW(dialog, DWLP_USER, lparam);
-      absl::StatusOr<apl::Settings> settings = apl::LoadSettings(state->path);
-      if (!settings.ok()) {
-        ::SetDlgItemTextW(dialog, IDC_STATUS,
-                          L"Settings file unreadable; showing defaults.");
-        settings = apl::Settings();
-      }
-      ShowSettings(dialog, *settings, &state->locales);
+      const apl::LoadedSettings loaded = apl::LoadSettings(state->path);
+      state->load_error = loaded.error;
+      ShowSettings(dialog, loaded.settings, &state->locales);
       AddLayoutHelp(dialog);
       RunCheck(dialog, state);
+      if (!state->load_error.empty()) {
+        ::PostMessageW(dialog, kShowLoadErrorMessage, 0, 0);
+      }
       return TRUE;
     }
+    case kShowLoadErrorMessage:
+      ::MessageBoxW(
+          dialog,
+          ToEditText("Some APL IME settings could not be read, so their "
+                     "defaults are used. Choose OK or Apply to save the "
+                     "settings shown here, or Cancel to leave the file as it "
+                     "is.\n\n" +
+                     state->load_error)
+              .c_str(),
+          L"APL IME settings", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+      return TRUE;
     case WM_COMMAND:
       switch (LOWORD(wparam)) {
         case IDC_SHIFT_RIGHT_CTRL:
@@ -321,13 +330,11 @@ int RunCommandLine(bool repair, const std::wstring& out_file) {
   if (repair) {
     std::vector<std::string> log;
     repair_ok = RepairKeyboard(keyboard, &log);
-    text = absl::StrCat("Repair:\n", absl::StrJoin(log, "\n"), "\n\n");
+    text = "Repair:\n" + Join(log, "\n") + "\n\n";
   }
-  absl::StatusOr<apl::Settings> settings =
-      apl::LoadSettings(apl::DefaultSettingsPath());
-  const std::vector<Finding> findings =
-      CheckKeyboard(keyboard, settings.ok() ? *settings : apl::Settings());
-  absl::StrAppend(&text, FindingsText(findings), "\n");
+  const std::vector<Finding> findings = CheckKeyboard(
+      keyboard, apl::LoadSettings(apl::DefaultSettingsPath()).settings);
+  text += FindingsText(findings) + "\n";
   WriteOutput(out_file, text);
   if (!repair_ok) {
     return 2;

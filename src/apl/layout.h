@@ -14,13 +14,13 @@
 #define MOZC_APL_LAYOUT_H_
 
 #include <cstddef>
+#include <expected>
+#include <functional>
+#include <map>
 #include <optional>
+#include <span>
 #include <string>
-
-#include "absl/container/flat_hash_map.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include <string_view>
 
 namespace mozc {
 namespace apl {
@@ -28,8 +28,8 @@ namespace apl {
 // The settings dialogs' label for the layout choice, and its tooltip. The
 // choice is where the glyphs sit on the physical keys; it does not change the
 // keyboard layout plain keys type with.
-inline constexpr absl::string_view kLayoutLabel = "APL key positions";
-inline constexpr absl::string_view kLayoutHelp =
+inline constexpr std::string_view kLayoutLabel = "APL key positions";
+inline constexpr std::string_view kLayoutHelp =
     "Where the APL glyphs sit on your keys. UK puts \u22A2 and \u22A3 on the "
     "extra key left of Z, as on UK and most European keyboards; US puts them "
     "on the backslash key. Every other glyph is in the same place on both. "
@@ -47,22 +47,22 @@ class Layout {
   // duplicate key code, a row without any glyph, or a glyph cell that is not
   // exactly one Unicode character. Comment lines ("#...") and blank lines are
   // skipped, and columns after the third are ignored.
-  static absl::StatusOr<Layout> Parse(absl::string_view tsv);
+  static std::expected<Layout, std::string> Parse(std::string_view tsv);
 
   // Returns the built-in layout for |locale| (e.g. "en-GB"), or nullptr if
   // there is none. The returned object lives for the whole process.
-  static const Layout* Get(absl::string_view locale);
+  static const Layout* Get(std::string_view locale);
 
   // The locales that have a built-in layout, for the settings dialogs.
-  static absl::Span<const absl::string_view> Locales();
+  static std::span<const std::string_view> Locales();
 
   // The name the settings dialogs show for |locale|: "UK" for "en-GB", "US"
   // for "en-US", otherwise |locale| itself. The stored value stays the locale.
-  static absl::string_view DisplayName(absl::string_view locale);
+  static std::string_view DisplayName(std::string_view locale);
 
   // Returns the glyph on the physical key |code| at |level|, or std::nullopt
   // if the layout has none.
-  std::optional<absl::string_view> Lookup(absl::string_view code,
+  std::optional<std::string_view> Lookup(std::string_view code,
                                           Level level) const;
 
   // Number of physical keys with at least one glyph.
@@ -74,7 +74,8 @@ class Layout {
     std::string apl_shift;  // Empty if the level has no glyph.
   };
 
-  absl::flat_hash_map<std::string, Entry> entries_;
+  // std::less<> allows lookups by string_view.
+  std::map<std::string, Entry, std::less<>> entries_;
 };
 
 }  // namespace apl

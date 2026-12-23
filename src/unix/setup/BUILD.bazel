@@ -19,9 +19,6 @@ mozc_cc_binary(
         "//apl:layout",
         "//apl:settings",
         "//apl:settings_path",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
         "@gtk3",
     ],
 )

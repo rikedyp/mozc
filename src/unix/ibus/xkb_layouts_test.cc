@@ -4,19 +4,18 @@
 #include "unix/ibus/xkb_layouts.h"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
-#include "absl/strings/string_view.h"
 #include "testing/gunit.h"
 #include "unix/ibus/ibus_config.h"
-#include "unix/ibus/ibus_config.pb.h"
 
 namespace mozc {
 namespace ibus {
 namespace {
 
 // A cut-down evdev.xml, in its format.
-constexpr absl::string_view kRules = R"(<?xml version="1.0" encoding="UTF-8"?>
+constexpr std::string_view kRules = R"(<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE xkbConfigRegistry SYSTEM "xkb.dtd">
 <xkbConfigRegistry version="1.1">
   <modelList>
@@ -124,7 +123,7 @@ constexpr absl::string_view kRules = R"(<?xml version="1.0" encoding="UTF-8"?>
 </xkbConfigRegistry>
 )";
 
-std::string FakeLanguageName(absl::string_view code) {
+std::string FakeLanguageName(std::string_view code) {
   if (code == "fr") return "French";
   if (code == "en") return "English";
   if (code == "de") return "German";
@@ -170,9 +169,9 @@ TEST(XkbLayoutsTest, IbusLanguageCode) {
 
 TEST(XkbLayoutsTest, AplLongname) {
   struct Case {
-    absl::string_view description;
-    absl::string_view language;
-    absl::string_view longname;
+    std::string_view description;
+    std::string_view language;
+    std::string_view longname;
   };
   constexpr Case kCases[] = {
       // The description starts with the language GNOME shows: dropped.
@@ -219,7 +218,7 @@ TEST(XkbLayoutsTest, AplLayoutEngines) {
   const std::vector<Engine> engines =
       AplLayoutEngines(ParseXkbRules(kRules), FakeLanguageName);
   struct Expected {
-    absl::string_view name, longname, layout, variant, symbol, language;
+    std::string_view name, longname, layout, variant, symbol, language;
   };
   constexpr Expected kExpected[] = {
       {"apl-ime:ca", "Canada, APL", "ca", "", "frᴬᴾᴸ", "fr"},
@@ -237,14 +236,14 @@ TEST(XkbLayoutsTest, AplLayoutEngines) {
   for (size_t i = 0; i < engines.size(); ++i) {
     const Engine& engine = engines[i];
     const Expected& want = kExpected[i];
-    EXPECT_EQ(engine.name(), want.name);
-    EXPECT_EQ(engine.longname(), want.longname) << want.name;
-    EXPECT_EQ(engine.layout(), want.layout) << want.name;
-    EXPECT_EQ(engine.layout_variant(), want.variant) << want.name;
-    EXPECT_EQ(engine.layout_option(), "") << want.name;
-    EXPECT_EQ(engine.symbol(), want.symbol) << want.name;
-    EXPECT_EQ(engine.language(), want.language) << want.name;
-    EXPECT_EQ(engine.rank(), 0) << want.name;
+    EXPECT_EQ(engine.name, want.name);
+    EXPECT_EQ(engine.longname, want.longname) << want.name;
+    EXPECT_EQ(engine.layout, want.layout) << want.name;
+    EXPECT_EQ(engine.layout_variant, want.variant) << want.name;
+    EXPECT_EQ(engine.layout_option, "") << want.name;
+    EXPECT_EQ(engine.symbol, want.symbol) << want.name;
+    EXPECT_EQ(engine.language, want.language) << want.name;
+    EXPECT_EQ(engine.rank, 0) << want.name;
   }
 }
 
@@ -252,32 +251,15 @@ TEST(XkbLayoutsTest, SystemLayoutEnginesWithoutFile) {
   EXPECT_TRUE(SystemLayoutEngines(true, "/nonexistent/evdev.xml").empty());
 }
 
-// The --xml output: the configured engines first, then one per layout, and
-// an engine of the user's file is not listed twice.
+// The --xml output: the built-in engine first, then one per layout.
 TEST(XkbLayoutsTest, EnginesXml) {
   IbusConfig config;
-  ASSERT_TRUE(config.LoadConfig(R"(engines {
-  name : "apl-ime"
-  longname : "APL IME"
-  layout : "default"
-  rank : 0
-  symbol : "⍺"
-}
-engines {
-  name : "apl-ime:de"
-  longname : "Mine"
-  layout : "de"
-}
-)"));
   config.AddEngines(AplLayoutEngines(ParseXkbRules(kRules), FakeLanguageName));
-  const ibus::Config& proto = config.GetConfig();
-  ASSERT_EQ(proto.engines_size(), 8);
-  EXPECT_EQ(proto.engines(0).name(), "apl-ime");
-  EXPECT_EQ(proto.engines(1).name(), "apl-ime:de");
-  EXPECT_EQ(proto.engines(1).longname(), "Mine");
-  EXPECT_EQ(proto.engines(2).name(), "apl-ime:ca");
+  ASSERT_EQ(config.engines().size(), 8);
+  EXPECT_EQ(config.engines()[0].name, "apl-ime");
+  EXPECT_EQ(config.engines()[1].name, "apl-ime:ca");
 
-  const std::string& xml = config.GetEnginesXml();
+  const std::string xml = config.GetEnginesXml();
   EXPECT_NE(xml.find("  <name>apl-ime</name>\n"
                      "  <longname>APL IME</longname>\n"
                      "  <layout>default</layout>\n"),
@@ -291,8 +273,6 @@ engines {
             std::string::npos);
   EXPECT_NE(xml.find("<longname>US, Ins &amp; Del, APL</longname>"),
             std::string::npos);
-  EXPECT_EQ(xml.find("<name>apl-ime:de</name>"),
-            xml.rfind("<name>apl-ime:de</name>"));
 }
 
 }  // namespace

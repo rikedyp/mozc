@@ -125,6 +125,9 @@ You can choose the UK or US key positions and the shift keys. There is also a
 box for a prefix key, which is saved but does nothing yet. A change applies
 when you next move to another window or text field.
 
+If a setting cannot be read, it goes back to its default and your other settings
+are kept. The settings window tells you which one when you open it.
+
 On Windows, the settings also check your keyboard setup. If the APL IME is
 missing from Win+Space, or types plain text with the US layout, press
 **Repair**.

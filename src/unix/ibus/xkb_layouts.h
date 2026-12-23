@@ -9,12 +9,12 @@
 #ifndef MOZC_UNIX_IBUS_XKB_LAYOUTS_H_
 #define MOZC_UNIX_IBUS_XKB_LAYOUTS_H_
 
+#include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
-#include "absl/functional/function_ref.h"
-#include "absl/strings/string_view.h"
-#include "unix/ibus/ibus_config.pb.h"
+#include "unix/ibus/ibus_config.h"
 
 namespace mozc {
 namespace ibus {
@@ -37,12 +37,12 @@ struct XkbLayout {
 
 // Parses the XKB rules registry (evdev.xml). Returns the layouts and their
 // variants in file order, or nothing if the XML is malformed.
-std::vector<XkbLayout> ParseXkbRules(absl::string_view xml);
+std::vector<XkbLayout> ParseXkbRules(std::string_view xml);
 
 // The language code IBus uses for an ISO 639-2 or 639-3 code: the ISO 639-1
 // code if there is one ("fra" and "fre" give "fr"), else the code itself
 // ("chr"). This is what IBus's simple.xml generator does.
-std::string IbusLanguageCode(absl::string_view iso639);
+std::string IbusLanguageCode(std::string_view iso639);
 
 // The engine's longname. GNOME labels an IBus engine "<language> (<longname>)",
 // so the layout description's language is dropped when it is the language the
@@ -51,29 +51,29 @@ std::string IbusLanguageCode(absl::string_view iso639);
 //   "French (Canada)", "French" -> "Canada, APL"   [French (Canada, APL)]
 //   "German", "German"          -> "APL"           [German (APL)]
 //   "Canadian (CSA)", "French"  -> "Canadian, CSA, APL"
-std::string AplLongname(absl::string_view description,
-                        absl::string_view language_name);
+std::string AplLongname(std::string_view description,
+                        std::string_view language_name);
 
 // The engine's symbol: the layout's short code in lower case and a
 // superscript "APL", e.g. "frᴬᴾᴸ".
-std::string AplSymbol(absl::string_view short_description);
+std::string AplSymbol(std::string_view short_description);
 
 // The engine's name, e.g. "apl-ime:ca" or "apl-ime:ca:multix". The names are
 // stored in the desktop's input source settings, so they must not change.
 // GNOME opens ibus-setup-<name up to the first ':'>.desktop for an engine's
 // preferences, so every name starts with "apl-ime".
-std::string AplEngineName(absl::string_view layout, absl::string_view variant);
+std::string AplEngineName(std::string_view layout, std::string_view variant);
 
 // The English name of a language code as the desktop shows it, e.g. "French"
 // for "fr". Production code uses ibus_get_untranslated_language_name().
-using LanguageNameFn = absl::FunctionRef<std::string(absl::string_view code)>;
+using LanguageNameFn = std::function<std::string(std::string_view code)>;
 
 // One engine per layout and variant that has a language. Layouts without a
 // language (e.g. Braille) are left out, as IBus leaves them out. Of a
 // layout's languages, the one named by the description comes first, e.g.
 // Scottish Gaelic for "Scottish Gaelic" on the gb layout; otherwise the first.
 std::vector<Engine> AplLayoutEngines(const std::vector<XkbLayout>& layouts,
-                                     LanguageNameFn language_name);
+                                     const LanguageNameFn& language_name);
 
 // AplLayoutEngines() for the system's registry at |rules_path|, with IBus's
 // language names. Returns nothing if the file is missing or malformed.

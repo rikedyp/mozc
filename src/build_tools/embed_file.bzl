@@ -1,4 +1,5 @@
 # Copyright 2010-2021, Google Inc.
+# Copyright 2026, Dyalog Ltd.
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -39,7 +40,7 @@ def mozc_embed_file(name, srcs, out, var_name, as_string_view = False, skip_unti
       srcs: The input file(s) to embed.
       out: The name of the generated C++ source file.
       var_name: The name of the C++ variable to define.
-      as_string_view: If True, defines the variable as an absl::string_view instead of a raw array.
+      as_string_view: If True, defines the variable as an std::string_view instead of a raw array.
       skip_until: If specified, skips lines until the string provided is encountered in a line.
       **kwargs: Additional arguments to pass to the underlying rule.
     """

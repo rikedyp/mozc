@@ -5,18 +5,14 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iostream>
+#include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/log.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
-#include "unix/ibus/ibus_config.pb.h"
+#include "unix/ibus/ibus_config.h"
 #include "unix/ibus/ibus_header.h"
 
 // ibusutil.h has no G_BEGIN_DECLS (IBus 1.5.34), so in C++ its functions get
@@ -32,7 +28,7 @@ namespace {
 // code. Generated from iso-codes' iso_639-2.json:
 //   for each entry with "alpha_2": alpha_3 -> alpha_2, bibliographic -> alpha_2
 // Sorted by the three-letter code.
-constexpr std::pair<absl::string_view, absl::string_view> kIso639To1[] = {
+constexpr std::pair<std::string_view, std::string_view> kIso639To1[] = {
     {"aar", "aa"}, {"abk", "ab"}, {"afr", "af"}, {"aka", "ak"}, {"alb", "sq"},
     {"amh", "am"}, {"ara", "ar"}, {"arg", "an"}, {"arm", "hy"}, {"asm", "as"},
     {"ava", "av"}, {"ave", "ae"}, {"aym", "ay"}, {"aze", "az"}, {"bak", "ba"},
@@ -76,6 +72,22 @@ constexpr std::pair<absl::string_view, absl::string_view> kIso639To1[] = {
     {"zha", "za"}, {"zho", "zh"}, {"zul", "zu"},
 };
 
+// These treat only ASCII letters and spaces, whatever the locale.
+char ToLower(char c) { return 'A' <= c && c <= 'Z' ? c - 'A' + 'a' : c; }
+
+bool EqualsIgnoreCase(std::string_view a, std::string_view b) {
+  return std::ranges::equal(a, b, {}, ToLower, ToLower);
+}
+
+std::string_view StripWhitespace(std::string_view text) {
+  constexpr std::string_view kWhitespace = " \t\n\v\f\r";
+  const size_t start = text.find_first_not_of(kWhitespace);
+  if (start == text.npos) {
+    return "";
+  }
+  return text.substr(start, text.find_last_not_of(kWhitespace) - start + 1);
+}
+
 // GMarkup callbacks: collects the configItem of each layout and variant under
 // <layoutList>. Models and options also have configItems; they are skipped.
 struct ParseState {
@@ -90,7 +102,7 @@ struct ParseState {
   }
   // The element that the configItem being read belongs to: "layout",
   // "variant" or something else.
-  absl::string_view ItemOwner() const {
+  std::string_view ItemOwner() const {
     for (size_t i = stack.size(); i-- > 1;) {
       if (stack[i] == "configItem") {
         return stack[i - 1];
@@ -115,10 +127,10 @@ void EndElement(GMarkupParseContext*, const gchar* name, gpointer data,
   ParseState& state = *static_cast<ParseState*>(data);
   const std::string element = name;
   if (state.InLayoutList()) {
-    const absl::string_view owner = state.ItemOwner();
+    const std::string_view owner = state.ItemOwner();
     const bool is_layout = owner == "layout";
     const bool is_variant = owner == "variant";
-    const std::string text(absl::StripAsciiWhitespace(state.text));
+    const std::string text(StripWhitespace(state.text));
     XkbLayout& item = state.item;
     if (element == "name" && state.stack.size() >= 2 &&
         state.stack[state.stack.size() - 2] == "configItem") {
@@ -154,7 +166,7 @@ void Text(GMarkupParseContext*, const gchar* text, gsize size, gpointer data,
 
 }  // namespace
 
-std::vector<XkbLayout> ParseXkbRules(absl::string_view xml) {
+std::vector<XkbLayout> ParseXkbRules(std::string_view xml) {
   constexpr GMarkupParser kParser = {StartElement, EndElement, Text, nullptr,
                                      nullptr};
   ParseState state;
@@ -166,8 +178,8 @@ std::vector<XkbLayout> ParseXkbRules(absl::string_view xml) {
       g_markup_parse_context_end_parse(context, &error);
   g_markup_parse_context_free(context);
   if (!ok) {
-    LOG(ERROR) << "Cannot parse the XKB rules: "
-               << (error ? error->message : "");
+    std::cerr << "Cannot parse the XKB rules: "
+              << (error ? error->message : "") << std::endl;
     if (error) {
       g_error_free(error);
     }
@@ -176,10 +188,10 @@ std::vector<XkbLayout> ParseXkbRules(absl::string_view xml) {
   return std::move(state.result);
 }
 
-std::string IbusLanguageCode(absl::string_view iso639) {
+std::string IbusLanguageCode(std::string_view iso639) {
   const auto it = std::lower_bound(
       std::begin(kIso639To1), std::end(kIso639To1), iso639,
-      [](const auto& entry, absl::string_view code) {
+      [](const auto& entry, std::string_view code) {
         return entry.first < code;
       });
   if (it != std::end(kIso639To1) && it->first == iso639) {
@@ -188,42 +200,46 @@ std::string IbusLanguageCode(absl::string_view iso639) {
   return std::string(iso639);
 }
 
-std::string AplLongname(absl::string_view description,
-                        absl::string_view language_name) {
-  absl::string_view head = description;
-  absl::string_view rest;
+std::string AplLongname(std::string_view description,
+                        std::string_view language_name) {
+  std::string_view head = description;
+  std::string_view rest;
   const size_t open = description.find(" (");
-  if (open != absl::string_view::npos && absl::EndsWith(description, ")")) {
+  if (open != std::string_view::npos && description.ends_with(')')) {
     head = description.substr(0, open);
     rest = description.substr(open + 2, description.size() - open - 3);
   }
-  std::vector<absl::string_view> parts;
-  if (!head.empty() && !absl::EqualsIgnoreCase(head, language_name)) {
-    parts.push_back(head);
+  std::string longname;
+  if (!head.empty() && !EqualsIgnoreCase(head, language_name)) {
+    longname.append(head).append(", ");
   }
   if (!rest.empty()) {
-    parts.push_back(rest);
+    longname.append(rest).append(", ");
   }
-  parts.push_back("APL");
-  return absl::StrJoin(parts, ", ");
+  longname.append("APL");
+  return longname;
 }
 
-std::string AplSymbol(absl::string_view short_description) {
+std::string AplSymbol(std::string_view short_description) {
+  std::string symbol(short_description);
+  std::ranges::transform(symbol, symbol.begin(), ToLower);
   // U+1D2C U+1D3E U+1D38: MODIFIER LETTER CAPITAL A, P, L.
-  return absl::StrCat(absl::AsciiStrToLower(short_description), "ᴬᴾᴸ");
+  return symbol + "ᴬᴾᴸ";
 }
 
-std::string AplEngineName(absl::string_view layout, absl::string_view variant) {
-  if (variant.empty()) {
-    return absl::StrCat("apl-ime:", layout);
+std::string AplEngineName(std::string_view layout, std::string_view variant) {
+  std::string name = "apl-ime:";
+  name.append(layout);
+  if (!variant.empty()) {
+    name.append(":").append(variant);
   }
-  return absl::StrCat("apl-ime:", layout, ":", variant);
+  return name;
 }
 
 std::vector<Engine> AplLayoutEngines(const std::vector<XkbLayout>& layouts,
-                                     LanguageNameFn language_name) {
+                                     const LanguageNameFn& language_name) {
   std::vector<Engine> engines;
-  absl::flat_hash_set<std::string> names;
+  std::set<std::string> names;
   for (const XkbLayout& layout : layouts) {
     if (layout.layout.empty() || layout.languages.empty()) {
       continue;
@@ -232,32 +248,30 @@ std::vector<Engine> AplLayoutEngines(const std::vector<XkbLayout>& layouts,
     if (!names.insert(name).second) {
       continue;
     }
-    const absl::string_view head =
-        absl::string_view(layout.description)
+    const std::string_view head =
+        std::string_view(layout.description)
             .substr(0, layout.description.find(" ("));
     std::string language = IbusLanguageCode(layout.languages.front());
     std::string name_of_language = language_name(language);
     for (const std::string& iso639 : layout.languages) {
       const std::string code = IbusLanguageCode(iso639);
       std::string code_name = language_name(code);
-      if (absl::EqualsIgnoreCase(code_name, head)) {
+      if (EqualsIgnoreCase(code_name, head)) {
         language = code;
         name_of_language = std::move(code_name);
         break;
       }
     }
 
-    Engine& engine = engines.emplace_back();
-    engine.set_name(name);
-    engine.set_longname(AplLongname(layout.description, name_of_language));
-    engine.set_layout(layout.layout);
-    engine.set_layout_variant(layout.variant);
-    engine.set_layout_option("");
-    engine.set_rank(0);
-    engine.set_symbol(AplSymbol(layout.short_description.empty()
-                                    ? layout.layout
-                                    : layout.short_description));
-    engine.set_language(language);
+    engines.push_back(
+        {.name = name,
+         .longname = AplLongname(layout.description, name_of_language),
+         .layout = layout.layout,
+         .layout_variant = layout.variant,
+         .symbol = AplSymbol(layout.short_description.empty()
+                                 ? layout.layout
+                                 : layout.short_description),
+         .language = language});
   }
   return engines;
 }
@@ -268,14 +282,14 @@ std::vector<Engine> SystemLayoutEngines(bool with_language_names,
   gsize size = 0;
   GError* error = nullptr;
   if (!g_file_get_contents(rules_path, &contents, &size, &error)) {
-    LOG(WARNING) << "No per-layout engines: " << error->message;
+    std::cerr << "No per-layout engines: " << error->message << std::endl;
     g_error_free(error);
     return {};
   }
   const std::vector<XkbLayout> layouts =
-      ParseXkbRules(absl::string_view(contents, size));
+      ParseXkbRules(std::string_view(contents, size));
   g_free(contents);
-  return AplLayoutEngines(layouts, [&](absl::string_view code) {
+  return AplLayoutEngines(layouts, [&](std::string_view code) {
     if (!with_language_names) {
       return std::string();
     }

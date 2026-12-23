@@ -9,6 +9,13 @@ load(
     "//:build_defs.bzl",
     "mozc_cc_library",
     "mozc_cc_test",
+    "mozc_objc_library",
+    "mozc_select",
+)
+load(
+    "//:config.bzl",
+    "APLIME_MACOS_PROFILE_DIR_NAME",
+    "LINUX_MOZC_PROFILE_DIR_NAME",
 )
 load("//build_tools:embed_file.bzl", "mozc_embed_file")
 
@@ -52,14 +59,7 @@ mozc_cc_library(
     visibility = [":users"],
     deps = [
         "//base:dom_code",
-        "//base/strings:unicode",
-        "@com_google_absl//absl/base:no_destructor",
-        "@com_google_absl//absl/container:flat_hash_map",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
-        "@com_google_absl//absl/types:span",
+        "//base/strings/internal:utf8_internal",
     ],
 )
 
@@ -70,8 +70,6 @@ mozc_cc_test(
     deps = [
         ":layout",
         "//testing:gunit_main",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -83,7 +81,6 @@ mozc_cc_library(
     deps = [
         ":layout",
         ":settings",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -95,7 +92,6 @@ mozc_cc_test(
         ":core",
         ":settings",
         "//testing:gunit_main",
-        "@com_google_absl//absl/strings",
     ],
 )
 
@@ -105,11 +101,7 @@ mozc_cc_library(
     hdrs = ["settings.h"],
     visibility = [":users"],
     deps = [
-        "//protocol:config_cc_proto",
-        "@com_google_absl//absl/log",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
-        "@com_google_absl//absl/strings",
+        "@nlohmann_json//:json",
     ],
 )
 
@@ -119,17 +111,41 @@ mozc_cc_test(
     srcs = ["settings_test.cc"],
     deps = [
         ":settings",
-        "//protocol:config_cc_proto",
         "//testing:gunit_main",
-        "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
     ],
 )
 
 mozc_cc_library(
     name = "settings_path",
-    srcs = ["settings_path.cc"],
+    srcs = mozc_select(
+        linux = ["settings_path_linux.cc"],
+        windows = ["settings_path_win.cc"],
+    ),
     hdrs = ["settings_path.h"],
+    local_defines = mozc_select(
+        linux = ['APLIME_PROFILE_DIR_NAME=\\"' + LINUX_MOZC_PROFILE_DIR_NAME + '\\"'],
+    ),
     visibility = [":users"],
-    deps = ["//base:system_util"],
+    deps = mozc_select(
+        macos = [":settings_path_mac"],
+    ),
+)
+
+mozc_objc_library(
+    name = "settings_path_mac",
+    srcs = ["settings_path_mac.mm"],
+    hdrs = ["settings_path.h"],
+    local_defines = ['APLIME_PROFILE_DIR_NAME=\\"' + APLIME_MACOS_PROFILE_DIR_NAME + '\\"'],
+    sdk_frameworks = ["Foundation"],
+)
+
+mozc_cc_test(
+    name = "settings_path_linux_test",
+    size = "small",
+    srcs = ["settings_path_linux_test.cc"],
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        ":settings_path",
+        "//testing:gunit_main",
+    ],
 )
