@@ -198,7 +198,6 @@ bool SettingsFile::ReloadIfChanged() {
     std::cerr << "Using defaults for the APL settings that cannot be read: "
               << loaded.error << std::endl;
   }
-  error_ = std::move(loaded.error);
   if (loaded.settings == settings_) {
     return false;
   }

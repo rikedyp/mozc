@@ -6,10 +6,6 @@
 //
 // It reads and writes the settings only through the APL core's loader and
 // saver. The IBus engine notices the change at its next focus change.
-//
-// The engine runs it with --report-error when it finds something wrong in the
-// settings file. It then exits at once if the file is fine by now, e.g. because
-// an editor was still writing it.
 
 #include <gtk/gtk.h>
 
@@ -117,12 +113,9 @@ void ShowError(GtkWidget* parent, const std::string& message) {
   gtk_widget_destroy(error);
 }
 
-int Run(bool report_error) {
+int Run() {
   const std::filesystem::path path = DefaultSettingsPath();
   const LoadedSettings loaded = LoadSettings(path);
-  if (report_error && loaded.error.empty()) {
-    return 0;
-  }
   Dialog dialog;
   dialog.loaded = loaded.settings;
 
@@ -183,7 +176,8 @@ int Run(bool report_error) {
   if (!loaded.error.empty()) {
     ShowError(dialog.window,
               "Some APL IME settings could not be read, so their defaults are "
-              "used. Saving replaces them.\n\n" +
+              "used. Choose OK or Apply to save the settings shown here, or "
+              "Cancel to leave the file as it is.\n\n" +
                   loaded.error);
   }
 
@@ -212,11 +206,5 @@ int Run(bool report_error) {
 
 int main(int argc, char** argv) {
   gtk_init(&argc, &argv);
-  bool report_error = false;
-  for (int i = 1; i < argc; ++i) {
-    if (std::string_view(argv[i]) == "--report-error") {
-      report_error = true;
-    }
-  }
-  return mozc::apl::Run(report_error);
+  return mozc::apl::Run();
 }

@@ -13,9 +13,7 @@
 // the file so that sandboxed apps can read it (settings_acl.h).
 //
 // The input-mode button (the taskbar input indicator) has a menu that opens
-// the settings program, aplime_settings.exe next to this DLL. The text service
-// also opens it, with --report-error, when it finds something wrong in the
-// settings file.
+// the settings program, aplime_settings.exe next to this DLL.
 
 // clang-format off
 #include <windows.h>
@@ -202,14 +200,14 @@ bool IsDisabledContext(ITfContext* context) {
 }
 
 // Opens the settings program, which sits next to this DLL.
-void LaunchSettings(const std::wstring& arguments = L"") {
+void LaunchSettings() {
   wchar_t path[MAX_PATH] = {};
   if (::GetModuleFileNameW(g_module, path, MAX_PATH) == 0) {
     return;
   }
   const std::wstring program =
       (std::filesystem::path(path).parent_path() / kSettingsProgram).wstring();
-  std::wstring command_line = L"\"" + program + L"\" " + arguments;
+  std::wstring command_line = L"\"" + program + L"\"";
   STARTUPINFOW startup = {};
   startup.cb = sizeof(startup);
   PROCESS_INFORMATION process = {};
@@ -518,11 +516,6 @@ class AplTextService final : public ITfTextInputProcessorEx,
     thread_mgr_ = thread_mgr;
     thread_mgr_->AddRef();
     client_id_ = client_id;
-    // No windows on the secure desktop (e.g. a UAC prompt). A sandboxed
-    // application cannot start the settings program, and may not be able to
-    // read the settings either, which is not an error to report.
-    may_report_error_ =
-        (flags & TF_TMAE_SECUREMODE) == 0 && !IsInAppContainer();
 
     ITfKeystrokeMgr* keystroke_mgr = nullptr;
     HRESULT hr = thread_mgr_->QueryInterface(
@@ -697,11 +690,6 @@ class AplTextService final : public ITfTextInputProcessorEx,
   // keyboard layout.
   void Reload(bool force) {
     bool changed = settings_file_.ReloadIfChanged() || force;
-    if (!settings_file_.TakeError().empty() && may_report_error_) {
-      // Every application that finds the error does this. The settings program
-      // shows it only once.
-      LaunchSettings(L"--report-error");
-    }
     if (changed) {
       apl::Settings s = settings_file_.settings();
       // The Windows key is not an APL shift key here, even if the file asks
@@ -876,7 +864,6 @@ class AplTextService final : public ITfTextInputProcessorEx,
   DWORD thread_mgr_cookie_ = TF_INVALID_COOKIE;
   DWORD thread_focus_cookie_ = TF_INVALID_COOKIE;
   InputModeButton* button_ = nullptr;
-  bool may_report_error_ = false;
   apl::SettingsFile settings_file_;
   // When PressCapsLockAgain() last succeeded (GetTickCount64), or 0 once its
   // press has come back.

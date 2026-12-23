@@ -222,30 +222,13 @@ TEST_F(SettingsFileTest, ReloadIfChanged) {
   EXPECT_EQ(file.settings(), Settings());
 }
 
-TEST_F(SettingsFileTest, TakeErrorOncePerChange) {
+TEST_F(SettingsFileTest, BadValueLeavesTheOthersAlone) {
   SettingsFile file(path_);
-  file.ReloadIfChanged();
-  EXPECT_EQ(file.TakeError(), "");  // No file.
-
-  WriteRaw(R"({"shift_meta": 1})");
-  // The bad value has its default, so the settings are the same as before.
-  EXPECT_FALSE(file.ReloadIfChanged());
-  EXPECT_NE(file.TakeError(), "");
-  EXPECT_EQ(file.TakeError(), "");
-  EXPECT_FALSE(file.ReloadIfChanged());
-  EXPECT_EQ(file.TakeError(), "");
-
-  // Another bad version is another error.
-  WriteRaw(R"({"shift_meta": "yes"})");
-  file.ReloadIfChanged();
-  EXPECT_NE(file.TakeError(), "");
-
-  // An error that nobody took is gone once the file is fine.
-  WriteRaw(R"({"shift_meta": 1, "layout": ""})");
+  WriteRaw(R"({"shift_meta": 1, "layout": "en-US"})");
   EXPECT_TRUE(file.ReloadIfChanged());
-  WriteRaw(R"({"shift_meta": true})");
-  EXPECT_TRUE(file.ReloadIfChanged());
-  EXPECT_EQ(file.TakeError(), "");
+  Settings settings;
+  settings.layout = "en-US";
+  EXPECT_EQ(file.settings(), settings);
 }
 
 }  // namespace

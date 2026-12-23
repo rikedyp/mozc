@@ -7,7 +7,6 @@
 
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 #include <string>
 #include <vector>
 
@@ -96,9 +95,7 @@ TEST_F(AplEngineTest, NoLayoutPassesEverythingThrough) {
 TEST_F(AplEngineTest, PreferencesPropertyStartsTheSetupProgram) {
   std::vector<std::string> spawned;
   AplEngine engine(path_, "/opt/aplime/lib/aplime-setup",
-                   [&](const std::vector<std::string>& argv) {
-                     spawned.insert(spawned.end(), argv.begin(), argv.end());
-                   });
+                   [&](const std::string& path) { spawned.push_back(path); });
 
   IBusPropList* properties = engine.properties();
   ASSERT_NE(properties, nullptr);
@@ -126,52 +123,10 @@ TEST_F(AplEngineTest, PreferencesPropertyStartsTheSetupProgram) {
 
 TEST_F(AplEngineTest, NoPreferencesPropertyWithoutSetupProgram) {
   int spawned = 0;
-  AplEngine engine(path_, "",
-                   [&](const std::vector<std::string>&) { ++spawned; });
+  AplEngine engine(path_, "", [&](const std::string&) { ++spawned; });
   EXPECT_EQ(ibus_prop_list_get(engine.properties(), 0), nullptr);
   engine.PropertyActivate(nullptr, "AplPreferences", PROP_STATE_UNCHECKED);
   EXPECT_EQ(spawned, 0);
-}
-
-TEST_F(AplEngineTest, BadSettingsStartTheSetupProgramOnce) {
-  using Argv = std::vector<std::string>;
-  const Argv report = {"/setup", "--report-error"};
-  std::vector<Argv> spawned;
-  const auto write = [&](const char* content) {
-    fs::create_directories(dir_);
-    std::ofstream(path_) << content;
-  };
-
-  write(R"({"shift_meta": 1, "shift_right_alt": true})");
-  AplEngine engine(path_, "/setup",
-                   [&](const Argv& argv) { spawned.push_back(argv); });
-  EXPECT_TRUE(spawned.empty());  // Not before the engine is in use.
-  engine.Enable(nullptr);
-  EXPECT_EQ(spawned, std::vector<Argv>{report});
-  EXPECT_TRUE(engine.core().settings().shift_right_alt);
-  engine.FocusIn(nullptr);
-  engine.Enable(nullptr);
-  EXPECT_EQ(spawned.size(), 1);
-
-  // Another bad edit is reported too, even if the settings stay the same.
-  write(R"({"shift_meta": "yes", "shift_right_alt": true})");
-  engine.FocusIn(nullptr);
-  engine.FocusIn(nullptr);
-  EXPECT_EQ(spawned, (std::vector<Argv>{report, report}));
-
-  // The preferences show the error themselves.
-  write(R"({"shift_meta": [], "shift_right_alt": true})");
-  engine.PropertyActivate(nullptr, "AplPreferences", PROP_STATE_UNCHECKED);
-  engine.FocusIn(nullptr);
-  EXPECT_EQ(spawned, (std::vector<Argv>{report, report, {"/setup"}}));
-
-  // A good file is not reported.
-  write(R"({"shift_meta": true})");
-  engine.FocusIn(nullptr);
-  EXPECT_TRUE(engine.core().settings().shift_meta);
-  fs::remove(path_);
-  engine.FocusIn(nullptr);
-  EXPECT_EQ(spawned.size(), 3);
 }
 
 // The real spawn starts the program without waiting for it and does not
@@ -183,18 +138,18 @@ TEST_F(AplEngineTest, SpawnDetachedLeavesNoChild) {
   {
     FILE* f = fopen(script.c_str(), "w");
     ASSERT_NE(f, nullptr);
-    fprintf(f, "#!/bin/sh\ntouch \"$1\"\n");
+    fprintf(f, "#!/bin/sh\ntouch '%s'\n", marker.c_str());
     fclose(f);
   }
   fs::permissions(script, fs::perms::owner_all);
-  AplEngine::SpawnDetached({script.string(), marker.string()});
+  AplEngine::SpawnDetached(script.string());
   for (int i = 0; i < 200 && !fs::exists(marker); ++i) {
     g_usleep(10000);
   }
   EXPECT_TRUE(fs::exists(marker));
   // No child of this process is left to reap.
   EXPECT_EQ(waitpid(-1, nullptr, WNOHANG), -1);
-  AplEngine::SpawnDetached({(dir_ / "missing").string()});  // Only logs.
+  AplEngine::SpawnDetached((dir_ / "missing").string());  // Only logs.
 }
 
 }  // namespace

@@ -21,7 +21,6 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace mozc {
 namespace apl {
@@ -93,13 +92,8 @@ class SettingsFile {
 
   // Loads the file if it changed since the last call (or on the first call).
   // Returns true if settings() changed. What cannot be read gets its default,
-  // as with LoadSettings(), and TakeError() then says what was wrong.
+  // as with LoadSettings(), and a line on stderr says what was wrong.
   bool ReloadIfChanged();
-
-  // The error of the last load, or empty if there was none or it has been
-  // taken already. So a caller that shows it does so once for each time the
-  // file changes, however often focus moves.
-  std::string TakeError() { return std::exchange(error_, std::string()); }
 
   const Settings& settings() const { return settings_; }
   const std::filesystem::path& path() const { return path_; }
@@ -107,7 +101,6 @@ class SettingsFile {
  private:
   std::filesystem::path path_;
   Settings settings_;
-  std::string error_;
   bool loaded_ = false;
   bool exists_ = false;
   std::filesystem::file_time_type mtime_;

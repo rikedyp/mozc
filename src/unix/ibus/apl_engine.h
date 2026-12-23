@@ -10,7 +10,6 @@
 #include <filesystem>
 #include <functional>
 #include <string>
-#include <vector>
 
 #include "apl/core.h"
 #include "apl/settings.h"
@@ -24,18 +23,15 @@ namespace ibus {
 
 class AplEngine : public EngineInterface {
  public:
-  // Starts a program without waiting for it. |argv| is its path, then its
-  // arguments.
-  using SpawnFn = std::function<void(const std::vector<std::string>& argv)>;
+  // Starts a program, given its path, without waiting for it.
+  using SpawnFn = std::function<void(const std::string& path)>;
   // The key of the "Preferences…" property.
   static constexpr char kPreferencesKey[] = "AplPreferences";
 
   // Reads the settings from |settings_path|, and again whenever the file has
   // changed when the engine is enabled or gains focus. If |setup_path| is not
   // empty, the engine offers a "Preferences…" property (GNOME shows it in the
-  // input source menu) that starts that program with |spawn|. It also starts
-  // the program, with --report-error, when it finds something wrong in the
-  // settings file: once for each time the file changes.
+  // input source menu) that starts that program with |spawn|.
   explicit AplEngine(std::filesystem::path settings_path,
                      std::string setup_path = "",
                      SpawnFn spawn = SpawnDetached);
@@ -43,8 +39,8 @@ class AplEngine : public EngineInterface {
   AplEngine(const AplEngine&) = delete;
   AplEngine& operator=(const AplEngine&) = delete;
 
-  // Starts |argv| with no shell, detached from the engine.
-  static void SpawnDetached(const std::vector<std::string>& argv);
+  // Starts |path| with no arguments and no shell, detached from the engine.
+  static void SpawnDetached(const std::string& path);
 
   void Enable(IbusEngineWrapper* engine) override;
   void Disable(IbusEngineWrapper* engine) override;
@@ -76,7 +72,6 @@ class AplEngine : public EngineInterface {
 
  private:
   void RegisterProperties(IbusEngineWrapper* engine);
-  void ReportSettingsError();
 
   std::string setup_path_;
   SpawnFn spawn_;

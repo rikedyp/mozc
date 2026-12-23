@@ -40,8 +40,6 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
 
 }  // namespace
 
-static AplSettingsWindowController *gShared = nil;
-
 @implementation AplSettingsWindowController {
   std::filesystem::path _path;
   Settings _loaded;  // What the file held.
@@ -49,36 +47,24 @@ static AplSettingsWindowController *gShared = nil;
 }
 
 + (void)showWithSettingsPath:(const std::filesystem::path &)path {
-  if (gShared == nil || ![[gShared window] isVisible]) {
-    gShared = [[AplSettingsWindowController alloc] initWithSettingsPath:path];
-    [[gShared window] center];
+  static AplSettingsWindowController *shared = nil;
+  if (shared == nil || ![[shared window] isVisible]) {
+    shared = [[AplSettingsWindowController alloc] initWithSettingsPath:path];
+    [[shared window] center];
   }
-  [gShared bringForward];
-}
-
-+ (void)reportErrorWithSettingsPath:(const std::filesystem::path &)path {
-  const std::string error = mozc::apl::LoadSettings(path).error;
-  if (error.empty()) {
-    return;
-  }
-  if (gShared != nil && [[gShared window] isVisible]) {
-    gShared->_loadError = ToNSString(error);
-  }
-  [self showWithSettingsPath:path];
-}
-
-- (void)bringForward {
   // The input method app has no Dock icon, so it must bring itself forward.
   [NSApp activateIgnoringOtherApps:YES];
-  [self showWindow:nil];
-  [self.window makeKeyAndOrderFront:nil];
-  if (_loadError != nil) {
+  [shared showWindow:nil];
+  [[shared window] makeKeyAndOrderFront:nil];
+  if (shared->_loadError != nil) {
     NSAlert *alert = [[NSAlert alloc] init];
     alert.messageText = @"Some APL IME settings could not be read, so their defaults are used.";
     alert.informativeText =
-        [NSString stringWithFormat:@"Saving replaces them.\n\n%@", _loadError];
-    [alert beginSheetModalForWindow:self.window completionHandler:nil];
-    _loadError = nil;
+        [NSString stringWithFormat:@"Choose Save to save the settings shown here, or Cancel to "
+                                   @"leave the file as it is.\n\n%@",
+                                   shared->_loadError];
+    [alert beginSheetModalForWindow:[shared window] completionHandler:nil];
+    shared->_loadError = nil;
   }
 }
 

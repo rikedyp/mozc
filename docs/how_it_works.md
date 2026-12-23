@@ -159,10 +159,8 @@ All reading and writing goes through `apl/settings.h`:
 - A value of the wrong type, such as `"shift_meta": 1`, gives that setting its
   default and leaves the others alone. A file that is not JSON gives all the
   defaults. The next save replaces what was wrong.
-- Whoever finds such an error opens the settings window, which says what is
-  wrong (`SettingsFile::TakeError()`). This happens once for each time the file
-  changes. On Linux and Windows the frontend runs the settings program with
-  `--report-error`; the program does nothing if the file is fine by then.
+- The settings window says what could not be read when it is opened
+  (`LoadedSettings::error`). Until then, only a line on stderr does.
 
 The prefix key is stored and shown, but the core does not use it yet.
 
@@ -208,12 +206,6 @@ it. It also warns when a shift key is one that the keyboard layout needs.
 **Sandboxed applications**, such as Start search, load the text service too, but
 can read the settings only if the file allows it. The settings program gives
 its folder the access entry that they need (`win32/aplime/settings_acl.h`).
-
-**Errors in the settings file.** Every application has its own copy of the text
-service, and each copy finds the error. `aplime_settings --report-error`
-therefore notes in the registry which version of the file it has reported, until
-the person logs off, and shows each version once (`AlreadyReported()` in
-`win32/aplime/settings_main.cc`). Sandboxed applications do not report errors.
 
 ## macOS
 

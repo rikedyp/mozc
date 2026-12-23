@@ -11,11 +11,6 @@
 // by sandboxed apps), and the text service picks a change up at the next
 // focus change.
 //
-// The text service runs it with --report-error when it finds something wrong
-// in the settings file. It then opens only if the file is still wrong, and only
-// once for each version of the file: every application has its own text
-// service, and each of them reports the error.
-//
 // Command line, for scripts and tests:
 //   aplime_settings --check [--out=FILE]   prints the keyboard check
 //   aplime_settings --repair [--out=FILE]  runs the repair, then the check
@@ -30,13 +25,11 @@
 // clang-format on
 
 #include <algorithm>
-#include <cstdint>
 #include <cwchar>
 #include <expected>
 #include <filesystem>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <vector>
 
 #include "apl/layout.h"
@@ -48,7 +41,6 @@
 #include "win32/aplime/settings_resource.h"
 #include "win32/aplime/windows_keyboard.h"
 
-#pragma comment(lib, "advapi32.lib")
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "shell32.lib")
@@ -63,12 +55,6 @@ constexpr wchar_t kLayoutOff[] = L"Off";
 
 // Posted to the dialog once it is open: show DialogState::load_error.
 constexpr UINT kShowLoadErrorMessage = WM_APP + 1;
-
-// Where AlreadyReported() keeps the time of the file it last answered for. The
-// key is volatile: it is gone when the person logs off.
-constexpr wchar_t kReportedErrorKey[] = L"Software\\APL IME reported error";
-constexpr wchar_t kReportedErrorValue[] = L"FileTime";
-constexpr wchar_t kReportedErrorMutex[] = L"Local\\AplImeReportedError";
 
 // The name shown for a stored layout locale, from the core.
 std::wstring LayoutDisplayName(std::string_view locale) {
@@ -256,7 +242,9 @@ INT_PTR CALLBACK DialogProc(HWND dialog, UINT message, WPARAM wparam,
       ::MessageBoxW(
           dialog,
           ToEditText("Some APL IME settings could not be read, so their "
-                     "defaults are used. Saving replaces them.\n\n" +
+                     "defaults are used. Choose OK or Apply to save the "
+                     "settings shown here, or Cancel to leave the file as it "
+                     "is.\n\n" +
                      state->load_error)
               .c_str(),
           L"APL IME settings", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
@@ -335,52 +323,6 @@ void WriteOutput(const std::wstring& out_file, const std::string& text) {
   }
 }
 
-// True if this was already called in this login session for the file at |path|
-// as it is now, by any process.
-bool AlreadyReported(const std::filesystem::path& path) {
-  std::error_code ec;
-  const int64_t time =
-      std::filesystem::last_write_time(path, ec).time_since_epoch().count();
-  if (ec) {
-    return false;
-  }
-  // Several applications may find the error at the same moment.
-  HANDLE mutex = ::CreateMutexW(nullptr, FALSE, kReportedErrorMutex);
-  if (mutex != nullptr) {
-    ::WaitForSingleObject(mutex, 5000);
-  }
-  bool reported = false;
-  HKEY key = nullptr;
-  if (::RegCreateKeyExW(HKEY_CURRENT_USER, kReportedErrorKey, 0, nullptr,
-                        REG_OPTION_VOLATILE, KEY_QUERY_VALUE | KEY_SET_VALUE,
-                        nullptr, &key, nullptr) == ERROR_SUCCESS) {
-    int64_t last = 0;
-    DWORD size = sizeof(last);
-    reported = ::RegGetValueW(key, nullptr, kReportedErrorValue,
-                              RRF_RT_REG_QWORD, nullptr, &last,
-                              &size) == ERROR_SUCCESS &&
-               last == time;
-    if (!reported) {
-      ::RegSetValueExW(key, kReportedErrorValue, 0, REG_QWORD,
-                       reinterpret_cast<const BYTE*>(&time), sizeof(time));
-    }
-    ::RegCloseKey(key);
-  }
-  if (mutex != nullptr) {
-    ::ReleaseMutex(mutex);
-    ::CloseHandle(mutex);
-  }
-  return reported;
-}
-
-// Whether there is an error that has not been reported yet; it then counts as
-// reported. The file may be fine by now, e.g. because an editor was still
-// writing it.
-bool ShouldReportError() {
-  const std::filesystem::path path = apl::DefaultSettingsPath();
-  return !apl::LoadSettings(path).error.empty() && !AlreadyReported(path);
-}
-
 int RunCommandLine(bool repair, const std::wstring& out_file) {
   WindowsKeyboard keyboard;
   std::string text;
@@ -412,7 +354,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
   }
   bool check = false;
   bool repair = false;
-  bool report_error = false;
   std::wstring out_file;
   int argc = 0;
   wchar_t** argv = ::CommandLineToArgvW(::GetCommandLineW(), &argc);
@@ -422,8 +363,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
       check = true;
     } else if (arg == L"--repair") {
       repair = true;
-    } else if (arg == L"--report-error") {
-      report_error = true;
     } else if (arg.starts_with(L"--out=")) {
       out_file = arg.substr(6);
     }
@@ -432,10 +371,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
   int result = 0;
   if (check || repair) {
     result = RunCommandLine(repair, out_file);
-  } else if (ShouldReportError() || !report_error) {
-    // ShouldReportError() comes first because it also notes that the error is
-    // reported. The dialog shows it, and the text service in this process would
-    // otherwise report it again.
+  } else {
     INITCOMMONCONTROLSEX controls = {
         sizeof(controls),
         ICC_STANDARD_CLASSES | ICC_TAB_CLASSES | ICC_BAR_CLASSES};
