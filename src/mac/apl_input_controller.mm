@@ -61,6 +61,13 @@ bool IsFromIsoKeyboard(NSEvent *event) {
   [super activateServer:sender];
   // Picks up a change made in the settings window or by another process.
   Handler().Activate();
+  if (!Handler().TakeSettingsError().empty()) {
+    // Not from inside InputMethodKit's call: the window takes the focus.
+    const std::filesystem::path path = Handler().settings_path();
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [AplSettingsWindowController reportErrorWithSettingsPath:path];
+    });
+  }
 }
 
 - (void)deactivateServer:(id)sender {
@@ -109,6 +116,10 @@ bool IsFromIsoKeyboard(NSEvent *event) {
 }
 
 - (void)showPreferences:(id)sender {
+  // The window shows what is wrong with the settings file, if anything. Take
+  // the error, so that it is not reported again when the window gets the focus.
+  Handler().ReloadSettings();
+  Handler().TakeSettingsError();
   [AplSettingsWindowController showWithSettingsPath:Handler().settings_path()];
 }
 

@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 
 #include "apl/core.h"
 #include "apl/settings.h"
@@ -173,6 +174,18 @@ TEST_F(AplKeyHandlerTest, FollowsTheSettingsFileOnActivation) {
   AplKeyHandler second(path_);
   EXPECT_EQ(second.core().settings(), settings);
   EXPECT_EQ(second.OnKeyDown(kVkR, kRightOption, ""), Commit("⍴"));
+}
+
+TEST_F(AplKeyHandlerTest, ReportsBadSettingsOnce) {
+  fs::create_directories(dir_);
+  std::ofstream(path_) << R"({"shift_meta": 1, "shift_right_alt": true})";
+  AplKeyHandler handler(path_);
+  handler.Activate();
+  EXPECT_NE(handler.TakeSettingsError(), "");
+  handler.Activate();
+  EXPECT_EQ(handler.TakeSettingsError(), "");
+  // The good setting applies.
+  EXPECT_EQ(handler.OnKeyDown(kVkR, kRightOption, ""), Commit("⍴"));
 }
 
 TEST_F(AplKeyHandlerTest, DeactivateForgetsTheSides) {

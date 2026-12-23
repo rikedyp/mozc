@@ -6,7 +6,6 @@
 #import <Cocoa/Cocoa.h>
 
 #include <cstddef>
-#include <expected>
 #include <filesystem>
 #include <iterator>
 #include <string>
@@ -41,29 +40,45 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
 
 }  // namespace
 
+static AplSettingsWindowController *gShared = nil;
+
 @implementation AplSettingsWindowController {
   std::filesystem::path _path;
   Settings _loaded;  // What the file held.
-  NSString *_loadError;  // Why the file could not be read, or nil.
+  NSString *_loadError;  // What could not be read, or nil. Not shown yet.
 }
 
 + (void)showWithSettingsPath:(const std::filesystem::path &)path {
-  static AplSettingsWindowController *shared = nil;
-  if (shared == nil || ![[shared window] isVisible]) {
-    shared = [[AplSettingsWindowController alloc] initWithSettingsPath:path];
-    [[shared window] center];
+  if (gShared == nil || ![[gShared window] isVisible]) {
+    gShared = [[AplSettingsWindowController alloc] initWithSettingsPath:path];
+    [[gShared window] center];
   }
+  [gShared bringForward];
+}
+
++ (void)reportErrorWithSettingsPath:(const std::filesystem::path &)path {
+  const std::string error = mozc::apl::LoadSettings(path).error;
+  if (error.empty()) {
+    return;
+  }
+  if (gShared != nil && [[gShared window] isVisible]) {
+    gShared->_loadError = ToNSString(error);
+  }
+  [self showWithSettingsPath:path];
+}
+
+- (void)bringForward {
   // The input method app has no Dock icon, so it must bring itself forward.
   [NSApp activateIgnoringOtherApps:YES];
-  [shared showWindow:nil];
-  [[shared window] makeKeyAndOrderFront:nil];
-  if (shared->_loadError != nil) {
+  [self showWindow:nil];
+  [self.window makeKeyAndOrderFront:nil];
+  if (_loadError != nil) {
     NSAlert *alert = [[NSAlert alloc] init];
-    alert.messageText = @"The settings could not be read, so the defaults are shown.";
-    alert.informativeText = [NSString stringWithFormat:@"Saving replaces the file.\n\n%@",
-                                                       shared->_loadError];
-    [alert beginSheetModalForWindow:[shared window] completionHandler:nil];
-    shared->_loadError = nil;
+    alert.messageText = @"Some APL IME settings could not be read, so their defaults are used.";
+    alert.informativeText =
+        [NSString stringWithFormat:@"Saving replaces them.\n\n%@", _loadError];
+    [alert beginSheetModalForWindow:self.window completionHandler:nil];
+    _loadError = nil;
   }
 }
 
@@ -124,11 +139,11 @@ NSTextField *Label(NSString *text) { return [NSTextField labelWithString:text]; 
   // As small as the controls allow, so that no row takes up spare height.
   [window setContentSize:content.fittingSize];
 
-  const std::expected<Settings, std::string> loaded = mozc::apl::LoadSettings(_path);
-  if (!loaded.has_value()) {
-    _loadError = ToNSString(loaded.error());
+  const mozc::apl::LoadedSettings loaded = mozc::apl::LoadSettings(_path);
+  if (!loaded.error.empty()) {
+    _loadError = ToNSString(loaded.error);
   }
-  _loaded = loaded.value_or(Settings());
+  _loaded = loaded.settings;
   [self showSettings:_loaded];
   return self;
 }

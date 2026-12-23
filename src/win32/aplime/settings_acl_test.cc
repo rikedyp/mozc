@@ -8,7 +8,6 @@
 #include <aclapi.h>
 #include <sddl.h>
 
-#include <expected>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -64,10 +63,9 @@ TEST_F(SettingsAclTest, ReadableAfterEverySave) {
   ASSERT_TRUE(SaveSettingsForAllApps(file, settings).has_value());
   EXPECT_TRUE(SandboxedAppsCanRead(file));
 
-  const std::expected<apl::Settings, std::string> loaded =
-      apl::LoadSettings(file);
-  ASSERT_TRUE(loaded.has_value());
-  EXPECT_EQ(*loaded, settings);
+  const apl::LoadedSettings loaded = apl::LoadSettings(file);
+  EXPECT_EQ(loaded.error, "");
+  EXPECT_EQ(loaded.settings, settings);
 }
 
 TEST_F(SettingsAclTest, ExistingFileGetsTheEntry) {

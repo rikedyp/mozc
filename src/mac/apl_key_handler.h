@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string>
 #include <string_view>
 
 #include "apl/core.h"
@@ -46,6 +47,9 @@ class AplKeyHandler {
 
   // Applies the settings file if it changed.
   void ReloadSettings();
+  // What was wrong with the settings file, once for each time it changes. See
+  // apl::SettingsFile::TakeError().
+  std::string TakeSettingsError() { return settings_file_.TakeError(); }
   const apl::Core& core() const { return core_; }
   const std::filesystem::path& settings_path() const {
     return settings_file_.path();

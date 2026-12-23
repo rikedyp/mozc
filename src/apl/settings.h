@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace mozc {
 namespace apl {
@@ -60,11 +61,21 @@ struct Settings {
   bool operator==(const Settings& other) const = default;
 };
 
+// What LoadSettings() found.
+struct LoadedSettings {
+  // Everything that could be read, and the default for the rest.
+  Settings settings;
+  // What could not be read, as a message for the log or a dialog. Empty if
+  // nothing was wrong.
+  std::string error;
+};
+
 // Loads the settings from the file at |path| (UTF-8). A missing file gives
-// Settings(). A file that cannot be read, is not a JSON object or has a value
-// of the wrong type is an error; the error is a message for the log or a dialog.
-std::expected<Settings, std::string> LoadSettings(
-    const std::filesystem::path& path);
+// Settings() and is not an error. A file that cannot be read or is not a JSON
+// object gives Settings() and an error. A value of the wrong type leaves that
+// setting at its default and does not affect the others; the error names each
+// such key.
+LoadedSettings LoadSettings(const std::filesystem::path& path);
 
 // Saves |settings| to the file at |path|, keeping the file's other keys. Every
 // setting is written, so that the file records exactly what was chosen.
@@ -81,9 +92,14 @@ class SettingsFile {
   explicit SettingsFile(std::filesystem::path path);
 
   // Loads the file if it changed since the last call (or on the first call).
-  // Returns true if settings() changed. If the file cannot be loaded, the
-  // settings become Settings().
+  // Returns true if settings() changed. What cannot be read gets its default,
+  // as with LoadSettings(), and TakeError() then says what was wrong.
   bool ReloadIfChanged();
+
+  // The error of the last load, or empty if there was none or it has been
+  // taken already. So a caller that shows it does so once for each time the
+  // file changes, however often focus moves.
+  std::string TakeError() { return std::exchange(error_, std::string()); }
 
   const Settings& settings() const { return settings_; }
   const std::filesystem::path& path() const { return path_; }
@@ -91,6 +107,7 @@ class SettingsFile {
  private:
   std::filesystem::path path_;
   Settings settings_;
+  std::string error_;
   bool loaded_ = false;
   bool exists_ = false;
   std::filesystem::file_time_type mtime_;

@@ -78,39 +78,41 @@ std::expected<void, std::string> ReadJson(const fs::path& path, Json& json) {
   return {};
 }
 
-std::unexpected<std::string> WrongType(const fs::path& path, const char* key,
-                                       const char* type) {
-  return std::unexpected(ForLog(path) + ": \"" + key + "\" is not a " + type);
-}
-
 }  // namespace
 
-std::expected<Settings, std::string> LoadSettings(const fs::path& path) {
+LoadedSettings LoadSettings(const fs::path& path) {
+  LoadedSettings loaded;
   Json json;
   if (const auto read = ReadJson(path, json); !read.has_value()) {
-    return std::unexpected(read.error());
+    loaded.error = read.error();
+    return loaded;
   }
   if (json.is_null()) {  // No file.
-    return Settings();
+    return loaded;
   }
-  Settings settings;
+  const auto add_wrong_type = [&](const char* key, const char* type) {
+    loaded.error += loaded.error.empty() ? ForLog(path) + ": " : ", ";
+    loaded.error += std::string("\"") + key + "\" is not " + type;
+  };
   for (const auto& [key, field] : kStringSettings) {
     if (const auto it = json.find(key); it != json.end()) {
-      if (!it->is_string()) {
-        return WrongType(path, key, "string");
+      if (it->is_string()) {
+        loaded.settings.*field = it->get_ref<const std::string&>();
+      } else {
+        add_wrong_type(key, "a string");
       }
-      settings.*field = it->get_ref<const std::string&>();
     }
   }
   for (const auto& [key, field] : kBoolSettings) {
     if (const auto it = json.find(key); it != json.end()) {
-      if (!it->is_boolean()) {
-        return WrongType(path, key, "true or false value");
+      if (it->is_boolean()) {
+        loaded.settings.*field = it->get<bool>();
+      } else {
+        add_wrong_type(key, "true or false");
       }
-      settings.*field = it->get<bool>();
     }
   }
-  return settings;
+  return loaded;
 }
 
 std::expected<void, std::string> SaveSettings(const fs::path& path,
@@ -191,16 +193,16 @@ bool SettingsFile::ReloadIfChanged() {
   mtime_ = mtime;
   size_ = size;
 
-  std::expected<Settings, std::string> settings = LoadSettings(path_);
-  if (!settings.has_value()) {
-    std::cerr << "Using the default APL settings: " << settings.error()
-              << std::endl;
-    settings = Settings();
+  LoadedSettings loaded = LoadSettings(path_);
+  if (!loaded.error.empty()) {
+    std::cerr << "Using defaults for the APL settings that cannot be read: "
+              << loaded.error << std::endl;
   }
-  if (*settings == settings_) {
+  error_ = std::move(loaded.error);
+  if (loaded.settings == settings_) {
     return false;
   }
-  settings_ = *std::move(settings);
+  settings_ = std::move(loaded.settings);
   return true;
 }
 

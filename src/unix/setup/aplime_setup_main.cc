@@ -6,11 +6,14 @@
 //
 // It reads and writes the settings only through the APL core's loader and
 // saver. The IBus engine notices the change at its next focus change.
+//
+// The engine runs it with --report-error when it finds something wrong in the
+// settings file. It then exits at once if the file is fine by now, e.g. because
+// an editor was still writing it.
 
 #include <gtk/gtk.h>
 
 #include <cstddef>
-#include <expected>
 #include <filesystem>
 #include <iterator>
 #include <string>
@@ -114,11 +117,14 @@ void ShowError(GtkWidget* parent, const std::string& message) {
   gtk_widget_destroy(error);
 }
 
-int Run() {
+int Run(bool report_error) {
   const std::filesystem::path path = DefaultSettingsPath();
+  const LoadedSettings loaded = LoadSettings(path);
+  if (report_error && loaded.error.empty()) {
+    return 0;
+  }
   Dialog dialog;
-  const std::expected<Settings, std::string> loaded = LoadSettings(path);
-  dialog.loaded = loaded.value_or(Settings());
+  dialog.loaded = loaded.settings;
 
   dialog.window = gtk_dialog_new_with_buttons(
       "APL Keyboard Preferences", nullptr, GTK_DIALOG_MODAL, "_Cancel",
@@ -174,11 +180,11 @@ int Run() {
   ShowSettings(dialog.loaded, &dialog);
   UpdateWarning(nullptr, &dialog);
   gtk_widget_show_all(dialog.window);
-  if (!loaded.has_value()) {
+  if (!loaded.error.empty()) {
     ShowError(dialog.window,
-              "The settings could not be read, so the defaults are shown. "
-              "Saving replaces the file.\n\n" +
-                  loaded.error());
+              "Some APL IME settings could not be read, so their defaults are "
+              "used. Saving replaces them.\n\n" +
+                  loaded.error);
   }
 
   for (;;) {
@@ -206,5 +212,11 @@ int Run() {
 
 int main(int argc, char** argv) {
   gtk_init(&argc, &argv);
-  return mozc::apl::Run();
+  bool report_error = false;
+  for (int i = 1; i < argc; ++i) {
+    if (std::string_view(argv[i]) == "--report-error") {
+      report_error = true;
+    }
+  }
+  return mozc::apl::Run(report_error);
 }

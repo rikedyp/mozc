@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "apl/core.h"
 #include "apl/settings.h"
@@ -35,14 +36,19 @@ AplEngine::AplEngine(std::filesystem::path settings_path,
 
 AplEngine::~AplEngine() { properties_.Unref(); }
 
-void AplEngine::SpawnDetached(const std::string& path) {
-  char* argv[] = {const_cast<char*>(path.c_str()), nullptr};
+void AplEngine::SpawnDetached(const std::vector<std::string>& argv) {
+  std::vector<char*> args;
+  for (const std::string& arg : argv) {
+    args.push_back(const_cast<char*>(arg.c_str()));
+  }
+  args.push_back(nullptr);
   GError* error = nullptr;
   // Without G_SPAWN_DO_NOT_REAP_CHILD, GLib reaps the program itself, so it
   // is not left as a zombie child of the engine.
-  if (!g_spawn_async(nullptr, argv, nullptr, G_SPAWN_DEFAULT, nullptr,
+  if (!g_spawn_async(nullptr, args.data(), nullptr, G_SPAWN_DEFAULT, nullptr,
                      nullptr, nullptr, &error)) {
-    std::cerr << "Cannot start " << path << ": " << error->message << std::endl;
+    std::cerr << "Cannot start " << args[0] << ": " << error->message
+              << std::endl;
     g_error_free(error);
   }
 }
@@ -61,7 +67,18 @@ void AplEngine::PropertyActivate(IbusEngineWrapper* engine,
       setup_path_.empty() || !spawn_) {
     return;
   }
-  spawn_(setup_path_);
+  // The program shows what is wrong with the settings file, if anything. Take
+  // the error, so that it is not reported again when the program gets focus.
+  ReloadSettings();
+  settings_file_.TakeError();
+  spawn_({setup_path_});
+}
+
+void AplEngine::ReportSettingsError() {
+  // The program reads the file again and shows what is wrong with it itself.
+  if (!settings_file_.TakeError().empty() && !setup_path_.empty() && spawn_) {
+    spawn_({setup_path_, "--report-error"});
+  }
 }
 
 void AplEngine::ReloadSettings() {
@@ -75,6 +92,7 @@ void AplEngine::Enable(IbusEngineWrapper* engine) {
   tracker_.Clear();
   core_.Reset();
   ReloadSettings();
+  ReportSettingsError();
   RegisterProperties(engine);
 }
 
@@ -87,6 +105,7 @@ void AplEngine::FocusIn(IbusEngineWrapper* engine) {
   tracker_.Clear();
   core_.Reset();
   ReloadSettings();
+  ReportSettingsError();
   RegisterProperties(engine);
 }
 

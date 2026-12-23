@@ -3,7 +3,6 @@
 
 #include "apl/settings.h"
 
-#include <expected>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -55,31 +54,31 @@ class SettingsFileTest : public ::testing::Test {
 };
 
 TEST_F(SettingsFileTest, MissingFileGivesDefaults) {
-  std::expected<Settings, std::string> settings = LoadSettings(path_);
-  ASSERT_TRUE(settings.has_value()) << settings.error();
-  EXPECT_EQ(*settings, Settings());
+  const LoadedSettings settings = LoadSettings(path_);
+  EXPECT_EQ(settings.error, "");
+  EXPECT_EQ(settings.settings, Settings());
 }
 
 TEST_F(SettingsFileTest, MissingKeysKeepTheirDefaults) {
   WriteRaw("{}");
-  std::expected<Settings, std::string> settings = LoadSettings(path_);
-  ASSERT_TRUE(settings.has_value()) << settings.error();
-  EXPECT_EQ(*settings, Settings());
+  LoadedSettings settings = LoadSettings(path_);
+  EXPECT_EQ(settings.error, "");
+  EXPECT_EQ(settings.settings, Settings());
 
   WriteRaw(R"({"shift_left_ctrl": true})");
   settings = LoadSettings(path_);
-  ASSERT_TRUE(settings.has_value()) << settings.error();
-  EXPECT_EQ(settings->layout, "en-GB");
-  EXPECT_FALSE(settings->shift_right_alt);
-  EXPECT_TRUE(settings->shift_left_ctrl);
-  EXPECT_TRUE(settings->shift_right_ctrl);
+  EXPECT_EQ(settings.error, "");
+  EXPECT_EQ(settings.settings.layout, "en-GB");
+  EXPECT_FALSE(settings.settings.shift_right_alt);
+  EXPECT_TRUE(settings.settings.shift_left_ctrl);
+  EXPECT_TRUE(settings.settings.shift_right_ctrl);
 }
 
 TEST_F(SettingsFileTest, EmptyLayoutIsKept) {
   WriteRaw(R"({"layout": ""})");
-  std::expected<Settings, std::string> settings = LoadSettings(path_);
-  ASSERT_TRUE(settings.has_value()) << settings.error();
-  EXPECT_EQ(settings->layout, "");
+  const LoadedSettings settings = LoadSettings(path_);
+  EXPECT_EQ(settings.error, "");
+  EXPECT_EQ(settings.settings.layout, "");
 }
 
 TEST_F(SettingsFileTest, EverySettingRoundTrips) {
@@ -94,9 +93,9 @@ TEST_F(SettingsFileTest, EverySettingRoundTrips) {
   settings.shift_caps_lock = true;
   settings.prefix_key = "\"\\⍺";
   ASSERT_TRUE(SaveSettings(path_, settings).has_value());
-  std::expected<Settings, std::string> loaded = LoadSettings(path_);
-  ASSERT_TRUE(loaded.has_value()) << loaded.error();
-  EXPECT_EQ(*loaded, settings);
+  const LoadedSettings loaded = LoadSettings(path_);
+  EXPECT_EQ(loaded.error, "");
+  EXPECT_EQ(loaded.settings, settings);
 }
 
 // The file format: other programs may read and write it.
@@ -119,9 +118,9 @@ TEST_F(SettingsFileTest, SaveReplacesTextThatIsNotUtf8) {
   Settings settings;
   settings.prefix_key = "\xff";
   ASSERT_TRUE(SaveSettings(path_, settings).has_value());
-  std::expected<Settings, std::string> loaded = LoadSettings(path_);
-  ASSERT_TRUE(loaded.has_value()) << loaded.error();
-  EXPECT_EQ(loaded->prefix_key, "\uFFFD");
+  const LoadedSettings loaded = LoadSettings(path_);
+  EXPECT_EQ(loaded.error, "");
+  EXPECT_EQ(loaded.settings.prefix_key, "\uFFFD");
 }
 
 TEST_F(SettingsFileTest, SaveCreatesTheDirectoryAndLoadReadsItBack) {
@@ -137,9 +136,9 @@ TEST_F(SettingsFileTest, SaveCreatesTheDirectoryAndLoadReadsItBack) {
             fs::perms::owner_all);
 #endif  // _WIN32
 
-  std::expected<Settings, std::string> loaded = LoadSettings(path_);
-  ASSERT_TRUE(loaded.has_value()) << loaded.error();
-  EXPECT_EQ(*loaded, settings);
+  const LoadedSettings loaded = LoadSettings(path_);
+  EXPECT_EQ(loaded.error, "");
+  EXPECT_EQ(loaded.settings, settings);
 }
 
 TEST_F(SettingsFileTest, SaveKeepsOtherKeys) {
@@ -147,25 +146,48 @@ TEST_F(SettingsFileTest, SaveKeepsOtherKeys) {
   ASSERT_TRUE(SaveSettings(path_, Settings()).has_value());
   const std::string content = ReadRaw();
   EXPECT_NE(content.find("\"later\": {"), std::string::npos) << content;
-  std::expected<Settings, std::string> loaded = LoadSettings(path_);
-  ASSERT_TRUE(loaded.has_value()) << loaded.error();
-  EXPECT_EQ(loaded->layout, "en-GB");
+  const LoadedSettings loaded = LoadSettings(path_);
+  EXPECT_EQ(loaded.error, "");
+  EXPECT_EQ(loaded.settings.layout, "en-GB");
+}
+
+TEST_F(SettingsFileTest, BadValuesDoNotAffectTheOthers) {
+  WriteRaw(R"({"layout": 1, "prefix_key": "`", "shift_right_ctrl": 0,
+               "shift_meta": true, "shift_left_alt": null, "later": 2})");
+  const LoadedSettings loaded = LoadSettings(path_);
+  Settings settings;  // The defaults for the bad values.
+  settings.prefix_key = "`";
+  settings.shift_meta = true;
+  EXPECT_EQ(loaded.settings, settings);
+  EXPECT_TRUE(loaded.error.ends_with(
+      "settings.json: \"layout\" is not a string, "
+      "\"shift_left_alt\" is not true or false, "
+      "\"shift_right_ctrl\" is not true or false"))
+      << loaded.error;
+
+  // Saving what was loaded repairs the file and keeps the rest.
+  ASSERT_TRUE(SaveSettings(path_, loaded.settings).has_value());
+  const LoadedSettings saved = LoadSettings(path_);
+  EXPECT_EQ(saved.error, "");
+  EXPECT_EQ(saved.settings, settings);
+  EXPECT_NE(ReadRaw().find("\"later\": 2"), std::string::npos) << ReadRaw();
 }
 
 TEST_F(SettingsFileTest, BrokenFileIsAnErrorAndIsReplacedOnSave) {
-  for (const char* content :
-       {"", "{\"layout\": \"en-", "[]", "null", "{\"layout\": 1}",
-        "{\"shift_meta\": \"true\"}", "{\"layout\": \"\xff\"}"}) {
+  for (const char* content : {"", "{\"layout\": \"en-", "[]", "null",
+                              "{\"layout\": \"\xff\"}"}) {
     WriteRaw(content);
-    EXPECT_FALSE(LoadSettings(path_).has_value()) << content;
+    const LoadedSettings loaded = LoadSettings(path_);
+    EXPECT_NE(loaded.error, "") << content;
+    EXPECT_EQ(loaded.settings, Settings()) << content;
   }
 
   Settings settings;
   settings.shift_left_ctrl = true;
   ASSERT_TRUE(SaveSettings(path_, settings).has_value());
-  std::expected<Settings, std::string> loaded = LoadSettings(path_);
-  ASSERT_TRUE(loaded.has_value()) << loaded.error();
-  EXPECT_EQ(*loaded, settings);
+  const LoadedSettings loaded = LoadSettings(path_);
+  EXPECT_EQ(loaded.error, "");
+  EXPECT_EQ(loaded.settings, settings);
 }
 
 TEST_F(SettingsFileTest, ReloadIfChanged) {
@@ -198,6 +220,32 @@ TEST_F(SettingsFileTest, ReloadIfChanged) {
   fs::remove(path_);
   EXPECT_TRUE(file.ReloadIfChanged());
   EXPECT_EQ(file.settings(), Settings());
+}
+
+TEST_F(SettingsFileTest, TakeErrorOncePerChange) {
+  SettingsFile file(path_);
+  file.ReloadIfChanged();
+  EXPECT_EQ(file.TakeError(), "");  // No file.
+
+  WriteRaw(R"({"shift_meta": 1})");
+  // The bad value has its default, so the settings are the same as before.
+  EXPECT_FALSE(file.ReloadIfChanged());
+  EXPECT_NE(file.TakeError(), "");
+  EXPECT_EQ(file.TakeError(), "");
+  EXPECT_FALSE(file.ReloadIfChanged());
+  EXPECT_EQ(file.TakeError(), "");
+
+  // Another bad version is another error.
+  WriteRaw(R"({"shift_meta": "yes"})");
+  file.ReloadIfChanged();
+  EXPECT_NE(file.TakeError(), "");
+
+  // An error that nobody took is gone once the file is fine.
+  WriteRaw(R"({"shift_meta": 1, "layout": ""})");
+  EXPECT_TRUE(file.ReloadIfChanged());
+  WriteRaw(R"({"shift_meta": true})");
+  EXPECT_TRUE(file.ReloadIfChanged());
+  EXPECT_EQ(file.TakeError(), "");
 }
 
 }  // namespace

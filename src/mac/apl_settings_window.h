@@ -18,6 +18,12 @@
 // unless the window is already open, and brings it to the front.
 + (void)showWithSettingsPath:(const std::filesystem::path &)path;
 
+// Reads the file at |path|, and if something is wrong with it, opens the
+// settings window (or keeps the open one, with its unsaved changes) and shows
+// what. Does nothing if the file is fine by now, e.g. because an editor was
+// still writing it.
++ (void)reportErrorWithSettingsPath:(const std::filesystem::path &)path;
+
 // Loads the settings from |path| into a new window, which is not shown.
 - (instancetype)initWithSettingsPath:(const std::filesystem::path &)path;
 

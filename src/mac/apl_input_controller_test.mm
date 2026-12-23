@@ -9,8 +9,8 @@
 #import <Carbon/Carbon.h>
 #import <Cocoa/Cocoa.h>
 
-#include <expected>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 #include "apl/settings.h"
@@ -187,17 +187,28 @@ TEST_F(AplInputControllerTest, SettingsWindowShowsAndSaves) {
   [window.layoutPopUp selectItemWithTitle:@"UK"];
   window.prefixField.stringValue = @"§x";
   ASSERT_TRUE([window save]);
-  const std::expected<mozc::apl::Settings, std::string> saved = mozc::apl::LoadSettings(path_);
-  ASSERT_TRUE(saved.has_value()) << saved.error();
+  const mozc::apl::LoadedSettings saved = mozc::apl::LoadSettings(path_);
+  EXPECT_EQ(saved.error, "");
   settings.layout = "en-GB";
   settings.shift_right_alt = true;
   settings.prefix_key = "§";
-  EXPECT_EQ(*saved, settings);
+  EXPECT_EQ(saved.settings, settings);
 
   // The input method picks the change up on its next activation.
   [controller_ activateServer:client_];
   EXPECT_TRUE(Handle(KeyDown(kVK_ANSI_R, kRightOption, @"®")));
   EXPECT_EQ(Str(client_.text), "⍴");
+}
+
+TEST_F(AplInputControllerTest, SettingsWindowKeepsTheGoodSettings) {
+  fs::create_directories(dir_);
+  std::ofstream(path_) << R"({"layout": "en-US", "shift_right_ctrl": 1, "shift_right_alt": true})";
+  AplSettingsWindowController *window =
+      [[AplSettingsWindowController alloc] initWithSettingsPath:path_];
+  mozc::apl::Settings settings;
+  settings.layout = "en-US";
+  settings.shift_right_alt = true;
+  EXPECT_EQ([window settingsFromControls], settings);
 }
 
 TEST_F(AplInputControllerTest, SettingsWindowWarnsWithoutShiftKeys) {
