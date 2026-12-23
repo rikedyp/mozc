@@ -40,11 +40,15 @@ fs::path ProfileDirectory() {
   const std::string dot_name = "." + std::string(kProfileDirName);
   const std::string home = GetEnv("HOME");
   if (home.empty()) {
-    const struct passwd* user = ::getpwuid(::geteuid());
-    if (user == nullptr || user->pw_dir == nullptr || *user->pw_dir == '\0') {
+    // Not getpwuid(), which is not safe once other threads run.
+    struct passwd user;
+    struct passwd* found = nullptr;
+    char buffer[16 * 1024];
+    if (::getpwuid_r(::geteuid(), &user, buffer, sizeof(buffer), &found) != 0 ||
+        found == nullptr || user.pw_dir == nullptr || *user.pw_dir == '\0') {
       return fs::path();
     }
-    return fs::path(user->pw_dir) / dot_name;
+    return fs::path(user.pw_dir) / dot_name;
   }
   std::error_code ec;
   if (const fs::path dir = fs::path(home) / dot_name;
